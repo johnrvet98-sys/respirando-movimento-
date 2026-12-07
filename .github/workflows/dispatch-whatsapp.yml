@@ -1,0 +1,32 @@
+name: Fila do WhatsApp
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dispatch-whatsapp
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Processar mensagens vencidas
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::Configure APP_BASE_URL e CRON_SECRET em Settings → Secrets → Actions."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 45 \
+            -X POST "${APP_BASE_URL%/}/api/public/jobs/dispatch-whatsapp" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" -d '{}'

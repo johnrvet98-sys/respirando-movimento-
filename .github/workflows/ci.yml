@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - name: Instalar dependências
+        run: bun install --frozen-lockfile
+      - name: Testes
+        run: bun run test
+      - name: Build
+        run: bun run build
+        env:
+          VITE_SUPABASE_URL: https://rhjdxiireqesqqczukjp.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_4Et0Ep7kW_Sv9wGLPzaBBw_HrcCBKHT

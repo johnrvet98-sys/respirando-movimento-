@@ -1,0 +1,345 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Plus, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import type { AppRole, CrmEtapaRow, ProfissionalRow, ServicoRow } from "@/integrations/supabase/types";
+import { unwrap, useEtapas, useProfissionais, useServicos, useSettings } from "@/lib/queries";
+import { ROLE_LABEL, useMe } from "@/lib/session";
+import { errMsg } from "@/lib/format";
+import { Card, Field, Modal, NativeSelect, PageHeader, Pill } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export const Route = createFileRoute("/_app/configuracoes")({ component: Configuracoes });
+
+function Configuracoes() {
+  const me = useMe();
+  return (
+    <div>
+      <PageHeader title="Configurações" subtitle={me.isAdmin ? undefined : "Somente administradores podem alterar estas configurações."} />
+      <Tabs defaultValue="profissionais">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="profissionais">Profissionais</TabsTrigger>
+          <TabsTrigger value="servicos">Serviços</TabsTrigger>
+          <TabsTrigger value="funil">Etapas do funil</TabsTrigger>
+          <TabsTrigger value="clinica">Clínica</TabsTrigger>
+          {me.isAdmin && <TabsTrigger value="usuarios">Usuários</TabsTrigger>}
+        </TabsList>
+        <TabsContent value="profissionais" className="mt-4"><Profissionais /></TabsContent>
+        <TabsContent value="servicos" className="mt-4"><Servicos /></TabsContent>
+        <TabsContent value="funil" className="mt-4"><Etapas /></TabsContent>
+        <TabsContent value="clinica" className="mt-4"><Clinica /></TabsContent>
+        {me.isAdmin && <TabsContent value="usuarios" className="mt-4"><Usuarios /></TabsContent>}
+      </Tabs>
+    </div>
+  );
+}
+
+const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function Profissionais() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const { data: profs = [] } = useProfissionais(false);
+  const [edit, setEdit] = useState<Partial<ProfissionalRow> | null>(null);
+  const horarios = useQuery({ queryKey: ["horarios"], queryFn: () => unwrap(supabase.from("profissional_horarios").select("*").order("dia_semana")) });
+  const [novoH, setNovoH] = useState({ dia: "1", inicio: "08:00", fim: "18:00" });
+
+  async function salvar() {
+    if (!edit?.nome?.trim()) return void toast.error("Informe o nome");
+    const row = {
+      nome: edit.nome.trim(),
+      especialidade: edit.especialidade || null,
+      registro: edit.registro || null,
+      telefone: edit.telefone || null,
+      email: edit.email || null,
+      cor: edit.cor || "#0784CC",
+      ativo: edit.ativo ?? true,
+    };
+    const { error } = edit.id ? await supabase.from("profissionais").update(row).eq("id", edit.id) : await supabase.from("profissionais").insert(row);
+    if (error) return void toast.error(errMsg(error));
+    toast.success("Profissional salvo");
+    void qc.invalidateQueries({ queryKey: ["profissionais"] });
+    setEdit(null);
+  }
+
+  async function addHorario() {
+    if (!edit?.id) return;
+    const { error } = await supabase.from("profissional_horarios").insert({ profissional_id: edit.id, dia_semana: Number(novoH.dia), inicio: novoH.inicio, fim: novoH.fim });
+    if (error) return void toast.error(errMsg(error));
+    void horarios.refetch();
+  }
+
+  return (
+    <div>
+      {me.isAdmin && <Button className="mb-4" onClick={() => setEdit({ cor: "#0784CC", ativo: true })}><Plus /> Novo profissional</Button>}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {profs.map((p) => (
+          <Card key={p.id} className={p.ativo ? "" : "opacity-60"}>
+            <div className="flex items-center gap-3">
+              <span className="h-10 w-10 shrink-0 rounded-full" style={{ background: p.cor }} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{p.nome}</div>
+                <div className="text-xs text-muted-foreground">{[p.especialidade, p.registro].filter(Boolean).join(" · ") || "—"}</div>
+              </div>
+              {me.isAdmin && <Button size="sm" variant="outline" onClick={() => setEdit(p)}>Editar</Button>}
+            </div>
+            <div className="mt-2 text-xs text-muted-foreground">
+              {(horarios.data ?? []).filter((h) => h.profissional_id === p.id).map((h) => `${DIAS[h.dia_semana]} ${h.inicio.slice(0, 5)}–${h.fim.slice(0, 5)}`).join(" · ") || "Horários não definidos"}
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <Modal open={edit !== null} onClose={() => setEdit(null)} title={edit?.id ? "Editar profissional" : "Novo profissional"}>
+        {edit && (
+          <div className="space-y-3">
+            <Field label="Nome"><Input value={edit.nome ?? ""} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Especialidade"><Input value={edit.especialidade ?? ""} onChange={(e) => setEdit({ ...edit, especialidade: e.target.value })} placeholder="Fisioterapia, Pilates…" /></Field>
+              <Field label="CREFITO"><Input value={edit.registro ?? ""} onChange={(e) => setEdit({ ...edit, registro: e.target.value })} /></Field>
+              <Field label="Telefone"><Input value={edit.telefone ?? ""} onChange={(e) => setEdit({ ...edit, telefone: e.target.value })} /></Field>
+              <Field label="E-mail"><Input value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
+              <Field label="Cor na agenda"><Input type="color" value={edit.cor ?? "#0784CC"} onChange={(e) => setEdit({ ...edit, cor: e.target.value })} className="h-9 p-1" /></Field>
+              <label className="flex items-end gap-2 pb-2 text-sm">
+                <input type="checkbox" checked={edit.ativo ?? true} onChange={(e) => setEdit({ ...edit, ativo: e.target.checked })} /> Ativo
+              </label>
+            </div>
+            {edit.id && (
+              <div className="rounded-lg border p-3">
+                <div className="mb-2 text-sm font-medium">Horários de atendimento</div>
+                <ul className="mb-2 space-y-1 text-sm">
+                  {(horarios.data ?? []).filter((h) => h.profissional_id === edit.id).map((h) => (
+                    <li key={h.id} className="flex items-center justify-between">
+                      {DIAS[h.dia_semana]} {h.inicio.slice(0, 5)}–{h.fim.slice(0, 5)}
+                      <button className="text-destructive" aria-label="Remover horário" onClick={() => void supabase.from("profissional_horarios").delete().eq("id", h.id).then(() => horarios.refetch())}>
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex gap-2">
+                  <NativeSelect value={novoH.dia} onChange={(e) => setNovoH({ ...novoH, dia: e.target.value })} className="w-24">
+                    {DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  </NativeSelect>
+                  <Input type="time" value={novoH.inicio} onChange={(e) => setNovoH({ ...novoH, inicio: e.target.value })} />
+                  <Input type="time" value={novoH.fim} onChange={(e) => setNovoH({ ...novoH, fim: e.target.value })} />
+                  <Button size="sm" variant="outline" onClick={() => void addHorario()}>Adicionar</Button>
+                </div>
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
+              <Button onClick={() => void salvar()}>Salvar</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function Servicos() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const { data: servicos = [] } = useServicos();
+  const [edit, setEdit] = useState<Partial<ServicoRow> | null>(null);
+  async function salvar() {
+    if (!edit?.nome?.trim()) return void toast.error("Informe o nome");
+    const row = { nome: edit.nome.trim(), duracao_min: edit.duracao_min ?? 50, valor: edit.valor ?? null, cor: edit.cor ?? "#8DBA1E", ativo: edit.ativo ?? true };
+    const { error } = edit.id ? await supabase.from("servicos").update(row).eq("id", edit.id) : await supabase.from("servicos").insert(row);
+    if (error) return void toast.error(errMsg(error));
+    void qc.invalidateQueries({ queryKey: ["servicos"] });
+    setEdit(null);
+  }
+  return (
+    <div>
+      {me.isAdmin && <Button className="mb-4" onClick={() => setEdit({ duracao_min: 50, ativo: true })}><Plus /> Novo serviço</Button>}
+      <Card className="p-0">
+        <ul className="divide-y">
+          {servicos.map((s) => (
+            <li key={s.id} className={`flex items-center gap-3 px-4 py-3 ${s.ativo ? "" : "opacity-50"}`}>
+              <span className="h-3 w-3 rounded-full" style={{ background: s.cor }} />
+              <span className="flex-1 text-sm font-medium">{s.nome}</span>
+              <span className="text-sm text-muted-foreground">{s.duracao_min} min</span>
+              <span className="w-24 text-right text-sm">{s.valor != null ? s.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}</span>
+              {me.isAdmin && <Button size="sm" variant="ghost" onClick={() => setEdit(s)}>Editar</Button>}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Modal open={edit !== null} onClose={() => setEdit(null)} title="Serviço">
+        {edit && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Nome" className="col-span-2"><Input value={edit.nome ?? ""} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} /></Field>
+            <Field label="Duração (min)"><Input type="number" value={edit.duracao_min ?? 50} onChange={(e) => setEdit({ ...edit, duracao_min: Number(e.target.value) || 50 })} /></Field>
+            <Field label="Valor (R$)"><Input inputMode="decimal" value={edit.valor ?? ""} onChange={(e) => setEdit({ ...edit, valor: e.target.value ? Number(e.target.value.replace(",", ".")) : null })} /></Field>
+            <Field label="Cor"><Input type="color" value={edit.cor ?? "#8DBA1E"} onChange={(e) => setEdit({ ...edit, cor: e.target.value })} className="h-9 p-1" /></Field>
+            <label className="flex items-end gap-2 pb-2 text-sm"><input type="checkbox" checked={edit.ativo ?? true} onChange={(e) => setEdit({ ...edit, ativo: e.target.checked })} /> Ativo</label>
+            <div className="col-span-2 flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
+              <Button onClick={() => void salvar()}>Salvar</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}
+
+function Etapas() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const { data: etapas = [] } = useEtapas();
+  const [lista, setLista] = useState<CrmEtapaRow[]>([]);
+  useEffect(() => setLista(etapas), [etapas]);
+
+  async function salvar() {
+    for (const [i, e] of lista.entries()) {
+      const row = { nome: e.nome, cor: e.cor, tipo: e.tipo, ordem: i + 1 };
+      const { error } = e.id.startsWith("novo_")
+        ? await supabase.from("crm_etapas").insert(row)
+        : await supabase.from("crm_etapas").update(row).eq("id", e.id);
+      if (error) return void toast.error(errMsg(error));
+    }
+    toast.success("Funil salvo");
+    void qc.invalidateQueries({ queryKey: ["crm_etapas"] });
+  }
+
+  async function remover(e: CrmEtapaRow) {
+    if (e.id.startsWith("novo_")) return setLista(lista.filter((x) => x.id !== e.id));
+    const { error } = await supabase.from("crm_etapas").delete().eq("id", e.id);
+    if (error) return void toast.error("Mova os leads desta etapa antes de removê-la.");
+    void qc.invalidateQueries({ queryKey: ["crm_etapas"] });
+  }
+
+  return (
+    <Card>
+      <p className="mb-3 text-sm text-muted-foreground">A primeira etapa “aberta” recebe os novos contatos do WhatsApp. A etapa “ganho” é usada quando o lead vira paciente.</p>
+      <ul className="space-y-2">
+        {lista.map((e, i) => (
+          <li key={e.id} className="flex items-center gap-2">
+            <span className="w-6 text-xs text-muted-foreground">{i + 1}</span>
+            <Input type="color" value={e.cor} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, cor: ev.target.value } : x)))} className="h-9 w-12 p-1" />
+            <Input value={e.nome} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, nome: ev.target.value } : x)))} />
+            <NativeSelect value={e.tipo} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, tipo: ev.target.value } : x)))} className="w-32">
+              <option value="aberta">Aberta</option><option value="ganho">Ganho</option><option value="perdido">Perdido</option>
+            </NativeSelect>
+            {me.isAdmin && (
+              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remover(e)} aria-label="Remover etapa"><Trash2 /></Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {me.isAdmin && (
+        <div className="mt-4 flex gap-2">
+          <Button variant="outline" onClick={() => setLista([...lista, { id: `novo_${Date.now()}`, nome: "Nova etapa", cor: "#0784CC", tipo: "aberta", ordem: lista.length + 1, created_at: "" }])}>
+            <Plus /> Etapa
+          </Button>
+          <Button onClick={() => void salvar()}>Salvar funil</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function Clinica() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const { data: s } = useSettings();
+  const [f, setF] = useState({ nome: "", subtitulo: "", telefone: "", endereco: "" });
+  useEffect(() => {
+    if (s) setF({ nome: s.nome, subtitulo: s.subtitulo, telefone: s.telefone ?? "", endereco: s.endereco ?? "" });
+  }, [s]);
+  async function salvar() {
+    const { error } = await supabase.from("clinic_settings").update({ nome: f.nome, subtitulo: f.subtitulo, telefone: f.telefone || null, endereco: f.endereco || null }).eq("id", 1);
+    if (error) return void toast.error(errMsg(error));
+    toast.success("Dados salvos");
+    void qc.invalidateQueries({ queryKey: ["settings"] });
+  }
+  return (
+    <Card className="max-w-xl">
+      <div className="mb-4 flex items-center gap-3">
+        <img src="/logo.png" alt="" className="h-20 w-20 object-contain" />
+        <p className="text-xs text-muted-foreground">Para trocar a logo, substitua o arquivo public/logo.png no repositório.</p>
+      </div>
+      <div className="space-y-3">
+        <Field label="Nome"><Input disabled={!me.isAdmin} value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Field>
+        <Field label="Subtítulo"><Input disabled={!me.isAdmin} value={f.subtitulo} onChange={(e) => setF({ ...f, subtitulo: e.target.value })} /></Field>
+        <Field label="Telefone"><Input disabled={!me.isAdmin} value={f.telefone} onChange={(e) => setF({ ...f, telefone: e.target.value })} /></Field>
+        <Field label="Endereço"><Input disabled={!me.isAdmin} value={f.endereco} onChange={(e) => setF({ ...f, endereco: e.target.value })} /></Field>
+        {me.isAdmin && <Button onClick={() => void salvar()}>Salvar</Button>}
+      </div>
+    </Card>
+  );
+}
+
+function Usuarios() {
+  const me = useMe();
+  const qc = useQueryClient();
+  const { data: profs = [] } = useProfissionais(false);
+  const perfis = useQuery({ queryKey: ["perfis"], queryFn: () => unwrap(supabase.from("profiles").select("*").order("created_at")) });
+  const papeis = useQuery({ queryKey: ["papeis"], queryFn: () => unwrap(supabase.from("user_roles").select("*")) });
+
+  async function toggle(userId: string, role: AppRole, tem: boolean) {
+    if (userId === me.userId && role === "admin" && tem) return void toast.error("Você não pode remover seu próprio acesso de administrador.");
+    const { error } = tem
+      ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role)
+      : await supabase.from("user_roles").insert({ user_id: userId, role });
+    if (error) return void toast.error(errMsg(error));
+    void papeis.refetch();
+  }
+
+  async function vincular(userId: string, profId: string) {
+    await supabase.from("profissionais").update({ user_id: null }).eq("user_id", userId);
+    if (profId) {
+      const { error } = await supabase.from("profissionais").update({ user_id: userId }).eq("id", profId);
+      if (error) return void toast.error(errMsg(error));
+    }
+    toast.success("Vínculo atualizado");
+    void qc.invalidateQueries({ queryKey: ["profissionais"] });
+  }
+
+  return (
+    <Card className="p-0">
+      <p className="px-4 pt-4 text-sm text-muted-foreground">
+        Quem cria acesso na tela de login aparece aqui sem permissão. Marque o papel para liberar. Vincule ao cadastro de profissional para a agenda abrir já filtrada.
+      </p>
+      <ul className="mt-2 divide-y">
+        {(perfis.data ?? []).map((u) => {
+          const roles = (papeis.data ?? []).filter((r) => r.user_id === u.id).map((r) => r.role);
+          return (
+            <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+              <div className="min-w-48 flex-1">
+                <div className="text-sm font-medium">{u.nome}</div>
+                <div className="text-xs text-muted-foreground">{u.email}</div>
+              </div>
+              {roles.length === 0 && <Pill className="bg-warning-soft text-warning">aguardando liberação</Pill>}
+              <div className="flex gap-1">
+                {(["admin", "profissional", "recepcao"] as AppRole[]).map((r) => {
+                  const tem = roles.includes(r);
+                  return (
+                    <button
+                      key={r}
+                      onClick={() => void toggle(u.id, r, tem)}
+                      className={`rounded-full border px-2.5 py-1 text-xs ${tem ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    >
+                      {ROLE_LABEL[r]}
+                    </button>
+                  );
+                })}
+              </div>
+              <NativeSelect value={profs.find((p) => p.user_id === u.id)?.id ?? ""} onChange={(e) => void vincular(u.id, e.target.value)} className="w-48">
+                <option value="">Sem vínculo</option>
+                {profs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              </NativeSelect>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}

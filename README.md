@@ -1,1 +1,45 @@
-# respirando-movimento-
+# Respirando Movimento — Fisioterapia e Pilates
+
+Sistema de gestão da clínica: pacientes, agenda por profissional, fichas de avaliação personalizáveis, CRM (funil de vendas) e WhatsApp.
+
+Mesmo padrão técnico do Notify: TanStack Start + React + Tailwind, banco no Supabase, fila de WhatsApp processada por um worker chamado pelo GitHub Actions.
+
+## O que tem
+
+| Módulo | Resumo |
+|---|---|
+| **Agenda** | Visão dia (uma coluna por profissional) e semana. Filtro por profissional. O banco bloqueia dois atendimentos no mesmo horário para o mesmo profissional. Status: agendado, confirmado, compareceu, faltou, cancelado. |
+| **Pacientes** | Cadastro completo, histórico de agenda, avaliações, conversa do WhatsApp e autorização (LGPD) para receber mensagens. |
+| **Fichas de avaliação** | Editor de modelos: seções e perguntas de texto, texto longo, número, data, sim/não, escolha única, múltipla escolha e escala de dor 0–10. Já vem com Anamnese inicial, Avaliação fisioterapêutica e Avaliação de Pilates. Cada avaliação guarda uma cópia do modelo, então editar o modelo não altera as antigas. Impressão/PDF com assinatura do profissional. |
+| **Ficha por link** | Gera um link (14 dias, uso único) para o paciente ou lead preencher no celular; a resposta cai direto na ficha dele. |
+| **CRM / Funil** | Quadro Kanban com etapas configuráveis (arrastar e soltar). Quem manda mensagem no WhatsApp vira lead automaticamente, com resposta de boas-vindas. Conversa, histórico, anotações, “virar paciente” e “agendar avaliação”. |
+| **WhatsApp** | Conversas em tempo real, fila de envio, lembrete automático X horas antes da consulta (o paciente responde “CONFIRMO” e a agenda confirma sozinha), modo simulado e modo teste. |
+| **Usuários** | Papéis admin, profissional e recepção. O primeiro cadastro vira admin; os demais aguardam liberação. |
+
+## Banco de dados
+
+Projeto Supabase **Respirando Movimento** (`rhjdxiireqesqqczukjp`, região São Paulo). As migrações em `supabase/migrations/` já foram aplicadas. Todas as tabelas têm RLS: só usuários com papel acessam dados; a escrita das conversas e da fila é feita apenas pelo servidor.
+
+## Rodar localmente
+
+```sh
+cp .env.example .env      # preencha SUPABASE_SERVICE_ROLE_KEY (Supabase → Project Settings → API)
+bun install               # ou npm install
+bun run dev
+```
+
+## Publicar
+
+1. Hospede o app (o build gera um servidor/Worker; ex.: Cloudflare Workers ou Vercel) e configure no servidor as variáveis do `.env.example`.
+2. No GitHub, em **Settings → Secrets and variables → Actions**, crie `APP_BASE_URL` (URL pública, sem barra no fim) e `CRON_SECRET` (o mesmo do servidor). O workflow **Fila do WhatsApp** roda a cada 5 minutos.
+3. Primeiro acesso: crie a conta em `/login` → ela vira administradora.
+
+## Conectar o WhatsApp (Meta — API oficial)
+
+1. Em developers.facebook.com crie um app do tipo **Business** e adicione o produto **WhatsApp**. Cadastre o número da clínica.
+2. Gere um **token permanente** (usuário do sistema no Business Manager) → `WHATSAPP_ACCESS_TOKEN`. Copie o **Phone number ID** → `WHATSAPP_PHONE_NUMBER_ID`. O **App secret** → `META_APP_SECRET`. Invente uma senha qualquer → `WHATSAPP_VERIFY_TOKEN`.
+3. Em WhatsApp → Configuração, coloque a URL do webhook (aparece no sistema em WhatsApp → Conexão) e o verify token; assine o campo **messages**.
+4. Crie e aprove o template do lembrete (categoria Utilidade) com 4 variáveis: paciente, data, hora, profissional. Coloque o nome dele em WhatsApp → Mensagens automáticas.
+5. No sistema: WhatsApp → Conexão → **Testar**, depois provedor “Meta”, ligue o envio e use o modo teste com seu número antes de liberar para os pacientes.
+
+Regra da Meta: texto livre só é entregue até 24 h depois da última mensagem do contato. Fora dessa janela, use template (o lembrete já usa).

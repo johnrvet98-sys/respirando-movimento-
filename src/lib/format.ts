@@ -1,0 +1,122 @@
+// Funções puras usadas pela interface, pelo servidor e pelos testes.
+
+export const TZ = "America/Sao_Paulo";
+
+/** Normaliza telefone brasileiro para E.164 sem "+" (formato da Meta). Retorna null se inválido. */
+export function normalizePhoneBR(raw: unknown): string | null {
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  let digits = String(raw).replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.length === 10 || digits.length === 11) digits = "55" + digits;
+  if (!/^[1-9]\d{9,14}$/.test(digits)) return null;
+  if (digits.startsWith("55") && !(digits.length === 12 || digits.length === 13)) return null;
+  return digits;
+}
+
+/** (31) 98822-9875 */
+export function formatPhone(e164OrRaw: string | null | undefined): string {
+  if (!e164OrRaw) return "—";
+  let d = e164OrRaw.replace(/\D/g, "");
+  if (d.startsWith("55") && (d.length === 12 || d.length === 13)) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return e164OrRaw;
+}
+
+export function waLink(phone: string | null | undefined, text?: string): string | null {
+  const n = normalizePhoneBR(phone ?? "");
+  if (!n) return null;
+  return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
+}
+
+export function fmtDate(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = iso.length === 10 ? new Date(iso + "T12:00:00") : new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("pt-BR", { timeZone: TZ });
+}
+
+export function fmtTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+}
+
+export function fmtDateTime(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  return `${fmtDate(iso)} ${fmtTime(iso)}`;
+}
+
+export function fmtMoney(v: number | null | undefined): string {
+  if (v == null) return "—";
+  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+export function idade(dataNascimento: string | null | undefined): number | null {
+  if (!dataNascimento) return null;
+  const n = new Date(dataNascimento + "T12:00:00");
+  if (Number.isNaN(n.getTime())) return null;
+  const h = new Date();
+  let a = h.getFullYear() - n.getFullYear();
+  const m = h.getMonth() - n.getMonth();
+  if (m < 0 || (m === 0 && h.getDate() < n.getDate())) a--;
+  return a;
+}
+
+/** Data local (YYYY-MM-DD) em São Paulo. */
+export function todayISO(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+
+/** Offset de São Paulo é fixo em -03:00 (sem horário de verão desde 2019). */
+export function localToISO(dateISO: string, time: string): string {
+  return new Date(`${dateISO}T${time.length === 5 ? time + ":00" : time}-03:00`).toISOString();
+}
+
+export function addDaysISO(dateISO: string, days: number): string {
+  const d = new Date(dateISO + "T12:00:00-03:00");
+  d.setUTCDate(d.getUTCDate() + days);
+  return todayISO(d);
+}
+
+/** Segunda-feira da semana da data informada. */
+export function startOfWeekISO(dateISO: string): string {
+  const d = new Date(dateISO + "T12:00:00-03:00");
+  const dow = d.getUTCDay(); // 0 = domingo
+  return addDaysISO(dateISO, dow === 0 ? -6 : 1 - dow);
+}
+
+export function weekdayLabel(dateISO: string): string {
+  return new Date(dateISO + "T12:00:00-03:00").toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "short", day: "2-digit", month: "2-digit" });
+}
+
+/** Substitui {variavel} pelo valor; variáveis ausentes ficam vazias. */
+export function renderTemplate(template: string, vars: Record<string, string | number | null | undefined>): string {
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => {
+    const v = vars[k];
+    return v == null ? "" : String(v);
+  });
+}
+
+export function firstName(full: string | null | undefined): string {
+  return (full ?? "").trim().split(/\s+/)[0] ?? "";
+}
+
+export const STATUS_AGENDAMENTO: Record<string, { label: string; cls: string }> = {
+  agendado: { label: "Agendado", cls: "bg-primary-soft text-primary" },
+  confirmado: { label: "Confirmado", cls: "bg-accent text-accent-foreground" },
+  compareceu: { label: "Compareceu", cls: "bg-success-soft text-success" },
+  faltou: { label: "Faltou", cls: "bg-warning-soft text-warning" },
+  cancelado: { label: "Cancelado", cls: "bg-muted text-muted-foreground line-through" },
+};
+
+export function errMsg(e: unknown): string {
+  if (e && typeof e === "object" && "message" in e) {
+    const m = String((e as { message: unknown }).message);
+    if (m.includes("agendamentos_sem_conflito")) return "Esse profissional já tem um atendimento nesse horário.";
+    if (m.includes("leads_telefone_unico")) return "Já existe um lead com esse telefone.";
+    return m;
+  }
+  return "Erro inesperado";
+}

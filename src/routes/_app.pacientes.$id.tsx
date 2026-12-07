@@ -1,0 +1,220 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { ArrowLeft, CalendarPlus, ClipboardList, Link2, MessageCircle, Pencil } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { unwrap, useModelos, useProfissionais } from "@/lib/queries";
+import { useMe } from "@/lib/session";
+import { parseEstrutura } from "@/lib/avaliacao";
+import { errMsg, fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
+import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
+import { PacienteFormModal } from "@/components/PacienteFormModal";
+import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/components/AgendamentoModal";
+import { EnviarFichaModal } from "@/components/EnviarFichaModal";
+import { Conversa } from "@/components/Conversa";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+export const Route = createFileRoute("/_app/pacientes/$id")({ component: PacienteDetalhe });
+
+function PacienteDetalhe() {
+  const { id } = Route.useParams();
+  const me = useMe();
+  const navigate = useNavigate();
+  const { data: profs = [] } = useProfissionais(false);
+  const { data: modelos = [] } = useModelos();
+  const [editar, setEditar] = useState(false);
+  const [draft, setDraft] = useState<AgendamentoDraft | null>(null);
+  const [enviarFicha, setEnviarFicha] = useState(false);
+  const [novaAv, setNovaAv] = useState(false);
+  const [modeloId, setModeloId] = useState("");
+
+  const pac = useQuery({ queryKey: ["paciente", id], queryFn: () => unwrap(supabase.from("pacientes").select("*").eq("id", id).single()) });
+  const agenda = useQuery({
+    queryKey: ["paciente-agenda", id],
+    queryFn: () =>
+      unwrap(supabase.from("agendamentos").select("*, servicos(nome), pacientes(nome, telefone, telefone_e164)").eq("paciente_id", id).order("inicio", { ascending: false })),
+  });
+  const avs = useQuery({
+    queryKey: ["paciente-avaliacoes", id],
+    queryFn: () => unwrap(supabase.from("avaliacoes").select("id, modelo_nome, data, status, origem, profissional_id, created_at").eq("paciente_id", id).order("data", { ascending: false })),
+  });
+
+  const p = pac.data;
+  if (pac.isLoading) return <div className="text-sm text-muted-foreground">Carregando…</div>;
+  if (!p) return <Empty>Paciente não encontrado.</Empty>;
+
+  const profNome = (pid: string | null) => profs.find((x) => x.id === pid)?.nome ?? "—";
+  const proximos = (agenda.data ?? []).filter((a) => new Date(a.inicio) > new Date() && a.status !== "cancelado").reverse();
+  const sessoes = (agenda.data ?? []).filter((a) => a.status === "compareceu").length;
+  const faltas = (agenda.data ?? []).filter((a) => a.status === "faltou").length;
+  const wa = waLink(p.telefone_e164 ?? p.telefone);
+
+  async function criarAvaliacao() {
+    const m = modelos.find((x) => x.id === (modeloId || modelos[0]?.id));
+    if (!m) return;
+    const { data, error } = await supabase
+      .from("avaliacoes")
+      .insert({
+        paciente_id: id,
+        modelo_id: m.id,
+        modelo_nome: m.nome,
+        modelo_snapshot: parseEstrutura(m.estrutura) as never,
+        profissional_id: me.profissional?.id ?? null,
+        created_by: me.userId,
+      })
+      .select("id")
+      .single();
+    if (error || !data) return void toast.error(errMsg(error));
+    void navigate({ to: "/avaliacao/$id", params: { id: data.id } });
+  }
+
+  return (
+    <div>
+      <Link to="/pacientes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+        <ArrowLeft className="h-4 w-4" /> Pacientes
+      </Link>
+
+      <Card className="mb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold">{p.nome}</h1>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+              <span>{formatPhone(p.telefone_e164 ?? p.telefone)}</span>
+              {p.data_nascimento && <span>{idade(p.data_nascimento)} anos ({fmtDate(p.data_nascimento)})</span>}
+              {p.email && <span>{p.email}</span>}
+              <span>Resp.: {profNome(p.profissional_responsavel_id)}</span>
+            </div>
+            <div className="mt-2 flex gap-2">
+              <Pill className="bg-success-soft text-success">{sessoes} sessões</Pill>
+              {faltas > 0 && <Pill className="bg-warning-soft text-warning">{faltas} faltas</Pill>}
+              {!p.consentimento_whatsapp_at && <Pill className="bg-muted text-muted-foreground">sem autorização de WhatsApp</Pill>}
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditar(true)}><Pencil /> Editar</Button>
+            <Button size="sm" onClick={() => setDraft({ paciente: { id: p.id, nome: p.nome, telefone: p.telefone_e164 ?? p.telefone } })}>
+              <CalendarPlus /> Agendar
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setNovaAv(true)}><ClipboardList /> Nova avaliação</Button>
+            <Button size="sm" variant="outline" onClick={() => setEnviarFicha(true)}><Link2 /> Enviar ficha</Button>
+            {wa && (
+              <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-sm font-medium text-white">
+                <MessageCircle className="h-4 w-4" /> WhatsApp
+              </a>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      <Tabs defaultValue="avaliacoes">
+        <TabsList>
+          <TabsTrigger value="avaliacoes">Avaliações</TabsTrigger>
+          <TabsTrigger value="agenda">Agenda</TabsTrigger>
+          <TabsTrigger value="dados">Dados</TabsTrigger>
+          <TabsTrigger value="whatsapp">Conversa</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="avaliacoes" className="mt-4">
+          {(avs.data ?? []).length === 0 ? (
+            <Empty>Nenhuma avaliação ainda. Use “Nova avaliação” ou “Enviar ficha” para o paciente preencher pelo celular.</Empty>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {(avs.data ?? []).map((a) => (
+                <Link key={a.id} to="/avaliacao/$id" params={{ id: a.id }} className="rounded-xl border bg-card p-4 shadow-card hover:ring-1 hover:ring-primary">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">{a.modelo_nome}</span>
+                    <Pill className={a.status === "finalizada" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}>
+                      {a.status === "finalizada" ? "Finalizada" : "Rascunho"}
+                    </Pill>
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {fmtDate(a.data)} · {a.origem === "link_publico" ? "preenchida pelo paciente" : profNome(a.profissional_id)}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="agenda" className="mt-4">
+          {proximos.length > 0 && (
+            <Card className="mb-4">
+              <h3 className="mb-2 text-sm font-semibold">Próximos</h3>
+              {proximos.map((a) => (
+                <button key={a.id} onClick={() => setDraft(draftFromRow(a))} className="flex w-full items-center justify-between py-1.5 text-left text-sm hover:text-primary">
+                  <span>{fmtDate(a.inicio)} {fmtTime(a.inicio)} · {a.servicos?.nome ?? "Atendimento"} · {profNome(a.profissional_id)}</span>
+                  <Pill className={STATUS_AGENDAMENTO[a.status]?.cls ?? ""}>{STATUS_AGENDAMENTO[a.status]?.label}</Pill>
+                </button>
+              ))}
+            </Card>
+          )}
+          <Card>
+            <h3 className="mb-2 text-sm font-semibold">Histórico</h3>
+            {(agenda.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">Sem agendamentos.</p>
+            ) : (
+              <ul className="divide-y text-sm">
+                {(agenda.data ?? []).map((a) => (
+                  <li key={a.id} className="flex items-center justify-between py-2">
+                    <button className="text-left hover:text-primary" onClick={() => setDraft(draftFromRow(a))}>
+                      {fmtDateTime(a.inicio)} · {a.servicos?.nome ?? "Atendimento"} · {profNome(a.profissional_id)}
+                    </button>
+                    <Pill className={STATUS_AGENDAMENTO[a.status]?.cls ?? ""}>{STATUS_AGENDAMENTO[a.status]?.label}</Pill>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="dados" className="mt-4">
+          <Card>
+            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+              {[
+                ["CPF", p.cpf], ["Sexo", p.sexo], ["Profissão", p.profissao], ["Endereço", p.endereco],
+                ["Contato de emergência", p.contato_emergencia], ["Origem", p.origem],
+                ["Autorização WhatsApp", p.consentimento_whatsapp_at ? `Sim, desde ${fmtDate(p.consentimento_whatsapp_at)}` : "Não"],
+                ["Cadastro", fmtDate(p.created_at)],
+              ].map(([k, v]) => (
+                <div key={k}><dt className="text-xs text-muted-foreground">{k}</dt><dd>{v || "—"}</dd></div>
+              ))}
+              <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Observações</dt><dd className="whitespace-pre-wrap">{p.observacoes || "—"}</dd></div>
+            </dl>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="whatsapp" className="mt-4">
+          <Card>
+            {p.telefone_e164 ? (
+              <Conversa telefone={p.telefone_e164} pacienteId={p.id} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Cadastre um celular válido para conversar pelo WhatsApp.</p>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <PacienteFormModal open={editar} onClose={() => setEditar(false)} paciente={p} />
+      <AgendamentoModal draft={draft} onClose={() => setDraft(null)} />
+      <EnviarFichaModal
+        open={enviarFicha}
+        onClose={() => setEnviarFicha(false)}
+        destino={{ pacienteId: p.id, nome: p.nome, telefone: p.telefone_e164 ?? p.telefone }}
+      />
+      <Modal open={novaAv} onClose={() => setNovaAv(false)} title="Nova avaliação">
+        <div className="space-y-4">
+          <Field label="Ficha">
+            <NativeSelect value={modeloId} onChange={(e) => setModeloId(e.target.value)}>
+              {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+            </NativeSelect>
+          </Field>
+          <div className="flex justify-end">
+            <Button onClick={() => void criarAvaliacao()} disabled={modelos.length === 0}>Começar</Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}
