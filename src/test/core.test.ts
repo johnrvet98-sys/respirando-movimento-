@@ -49,3 +49,24 @@ describe("avaliações", () => {
     expect(sanitizarRespostas(secoes, { a: "14", m: ["x", "z"], extra: 1 })).toEqual({ a: 10, m: ["x"] });
   });
 });
+
+import { horariosLivres } from "@/lib/slots";
+
+describe("agendamento online", () => {
+  const janelas = [{ profissional_id: "p1", dia_semana: 1, inicio: "08:00", fim: "10:00" }];
+  it("gera horários dentro da janela e respeita duração", () => {
+    const s = horariosLivres({ data: "2026-12-14", duracaoMin: 50, janelas, ocupados: [], agora: new Date("2026-12-01T00:00:00Z"), antecedenciaMin: 0 });
+    expect(s.map((x) => x.inicio)).toEqual(["2026-12-14T11:00:00.000Z", "2026-12-14T11:30:00.000Z", "2026-12-14T12:00:00.000Z"]);
+  });
+  it("remove horários ocupados e os que já passaram", () => {
+    const s = horariosLivres({
+      data: "2026-12-14",
+      duracaoMin: 50,
+      janelas,
+      ocupados: [{ profissional_id: "p1", inicio: "2026-12-14T11:30:00.000Z", fim: "2026-12-14T12:20:00.000Z" }],
+      agora: new Date("2026-12-14T10:50:00Z"),
+      antecedenciaMin: 30,
+    });
+    expect(s).toEqual([]);
+  });
+});

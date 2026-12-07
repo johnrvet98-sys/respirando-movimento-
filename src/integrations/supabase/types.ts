@@ -7,7 +7,7 @@ type Rel = { foreignKeyName: string; columns: string[]; isOneToOne: boolean; ref
 
 type Table<R, I, U = Partial<I>> = { Row: R; Insert: I; Update: U; Relationships: Rel[] };
 
-export type AgendamentoStatus = "agendado" | "confirmado" | "compareceu" | "faltou" | "cancelado";
+export type AgendamentoStatus = "solicitado" | "agendado" | "confirmado" | "compareceu" | "faltou" | "cancelado";
 export type AppRole = "admin" | "profissional" | "recepcao";
 
 export type AgendamentoRow = {
@@ -27,7 +27,7 @@ export type AvaliacaoModeloRow = {
 export type AvaliacaoRow = {
   created_at: string; created_by: string | null; data: string; id: string; modelo_id: string | null;
   modelo_nome: string; modelo_snapshot: Json; origem: string; paciente_id: string; profissional_id: string | null;
-  respostas: Json; status: string; updated_at: string;
+  respostas: Json; status: string; updated_at: string; revisada_em: string | null; revisada_por: string | null;
 };
 export type ClinicSettingsRow = {
   boas_vindas_template_name: string | null; boas_vindas_texto: string; crm_criar_lead_automatico: boolean;
@@ -35,6 +35,8 @@ export type ClinicSettingsRow = {
   lembrete_template_name: string | null; lembrete_texto: string; nome: string; subtitulo: string;
   telefone: string | null; updated_at: string; whatsapp_envio_ativo: boolean; whatsapp_modo_teste: boolean;
   whatsapp_numero_teste: string | null; whatsapp_provider: string; whatsapp_template_language: string;
+  cidade: string | null; cnpj: string | null; agendamento_online_ativo: boolean; agendamento_antecedencia_horas: number;
+  agendamento_dias_max: number;
 };
 export type CrmEtapaRow = { cor: string; created_at: string; id: string; nome: string; ordem: number; tipo: string };
 export type LeadAtividadeRow = {
@@ -67,16 +69,68 @@ export type ProfileRow = { created_at: string; email: string | null; id: string;
 export type ProfissionalRow = {
   ativo: boolean; cor: string; created_at: string; email: string | null; especialidade: string | null; id: string;
   nome: string; registro: string | null; telefone: string | null; updated_at: string; user_id: string | null;
+  cpf: string | null; endereco: string | null; foto_path: string | null; assinatura_path: string | null;
 };
 export type ProfissionalHorarioRow = { dia_semana: number; fim: string; id: string; inicio: string; profissional_id: string };
 export type ServicoRow = {
   ativo: boolean; cor: string; created_at: string; duracao_min: number; id: string; nome: string; valor: number | null;
+  descricao: string | null; agendamento_online: boolean;
 };
 export type UserRoleRow = { id: string; role: AppRole; user_id: string };
 export type WhatsappMensagemRow = {
   corpo: string | null; created_at: string; direcao: string; enviado_por: string | null; erro: string | null;
   id: string; lead_id: string | null; paciente_id: string | null; status: string; telefone_e164: string;
   tipo: string; wa_message_id: string | null;
+};
+
+type Auditoria = { created_at: string; updated_at: string; updated_by: string | null };
+export type ExameFisicoRow = Auditoria & {
+  id: string; paciente_id: string; profissional_id: string | null; pressao_arterial: string | null;
+  freq_cardiaca: number | null; freq_respiratoria: number | null; temperatura: number | null; peso: number | null;
+  altura: number | null; dor_eva: number | null; dor_obs: string | null; fez_cirurgia: boolean | null; cirurgias: string | null;
+  usa_medicamentos: boolean | null; medicamentos: string | null; tem_exames: boolean | null; exames: string | null;
+  apresentacao: string | null; inspecao_palpacao: string | null; marcha: string | null; adm: string | null; forca: string | null;
+  testes_especiais: string | null; semiologia: string | null; observacoes: string | null;
+};
+export type DiagnosticoRow = Auditoria & {
+  id: string; paciente_id: string; profissional_id: string | null; queixa_principal: string | null;
+  diagnostico_clinico: string | null; cid: string | null; diagnostico_fisio: string | null;
+};
+export type PlanoRow = Auditoria & {
+  id: string; paciente_id: string; profissional_id: string | null; objetivos: string | null; recursos: string | null;
+  conduta: string | null; frequencia: string | null; sessoes_previstas: number | null;
+};
+export type EvolucaoRow = Auditoria & {
+  id: string; paciente_id: string; profissional_id: string | null; agendamento_id: string | null; data: string;
+  conduta: string; dor_eva: number | null; deleted_at: string | null; deleted_by: string | null; created_by: string | null;
+};
+export type DocumentoRow = Auditoria & {
+  id: string; paciente_id: string; profissional_id: string | null; tipo: string; titulo: string; conteudo: string;
+  data: string; deleted_at: string | null; deleted_by: string | null; created_by: string | null;
+};
+export type PacienteArquivoRow = {
+  id: string; paciente_id: string; evolucao_id: string | null; categoria: string; nome: string; path: string;
+  mime: string | null; tamanho: number | null; created_by: string | null; created_at: string;
+};
+export type ProntuarioVersaoRow = {
+  id: string; tabela: string; registro_id: string; paciente_id: string | null; acao: string; dados: Json;
+  alterado_por: string | null; created_at: string;
+};
+export type RecebimentoRow = {
+  id: string; data: string; paciente_id: string | null; profissional_id: string | null; agendamento_id: string | null;
+  descricao: string | null; valor: number; forma: string; parcelas: number; comprovante_path: string | null;
+  comprovante_nome: string | null; nota_fiscal_emitida: boolean; observacoes: string | null; created_by: string | null;
+  created_at: string; updated_at: string;
+};
+export type DespesaRow = {
+  id: string; descricao: string; fornecedor: string | null; categoria: string; valor: number; vencimento: string;
+  pago: boolean; pago_em: string | null; anexo_path: string | null; anexo_nome: string | null; observacoes: string | null;
+  created_by: string | null; created_at: string; updated_at: string;
+};
+export type PlanoPagamentoRow = {
+  id: string; paciente_id: string; modalidade: string; valor: number | null; dia_semana: number | null; dia_mes: number | null;
+  sessoes_pacote: number | null; proximo_vencimento: string | null; ativo: boolean; observacoes: string | null;
+  updated_by: string | null; created_at: string; updated_at: string;
 };
 
 type Ins<R, Required extends keyof R> = Pick<R, Required> & Partial<Omit<R, Required>>;
@@ -102,6 +156,16 @@ export type Database = {
       servicos: Table<ServicoRow, Ins<ServicoRow, "nome">>;
       user_roles: Table<UserRoleRow, Ins<UserRoleRow, "role" | "user_id">>;
       whatsapp_mensagens: Table<WhatsappMensagemRow, Ins<WhatsappMensagemRow, "direcao" | "telefone_e164">>;
+      prontuario_exame_fisico: Table<ExameFisicoRow, Ins<ExameFisicoRow, "paciente_id">>;
+      prontuario_diagnostico: Table<DiagnosticoRow, Ins<DiagnosticoRow, "paciente_id">>;
+      prontuario_plano: Table<PlanoRow, Ins<PlanoRow, "paciente_id">>;
+      evolucoes: Table<EvolucaoRow, Ins<EvolucaoRow, "paciente_id" | "conduta">>;
+      documentos: Table<DocumentoRow, Ins<DocumentoRow, "paciente_id" | "tipo" | "titulo">>;
+      paciente_arquivos: Table<PacienteArquivoRow, Ins<PacienteArquivoRow, "paciente_id" | "nome" | "path">>;
+      prontuario_versoes: Table<ProntuarioVersaoRow, Ins<ProntuarioVersaoRow, "tabela" | "registro_id" | "acao" | "dados">>;
+      fin_recebimentos: Table<RecebimentoRow, Ins<RecebimentoRow, "valor" | "forma">>;
+      fin_despesas: Table<DespesaRow, Ins<DespesaRow, "descricao" | "valor" | "vencimento">>;
+      paciente_planos_pagamento: Table<PlanoPagamentoRow, Ins<PlanoPagamentoRow, "paciente_id" | "modalidade">>;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -109,6 +173,7 @@ export type Database = {
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
       has_role: { Args: { _role: AppRole; _user_id: string }; Returns: boolean };
       is_staff: { Args: { _user_id: string }; Returns: boolean };
+      is_clinico: { Args: { _user_id: string }; Returns: boolean };
       registrar_whatsapp_recebido: {
         Args: { _corpo: string; _nome: string; _telefone_e164: string; _tipo: string; _wa_message_id: string };
         Returns: Json;

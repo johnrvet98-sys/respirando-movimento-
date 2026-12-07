@@ -13,6 +13,11 @@ import { PacienteFormModal } from "@/components/PacienteFormModal";
 import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/components/AgendamentoModal";
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
 import { Conversa } from "@/components/Conversa";
+import { RegistroUnico, CAMPOS_DIAGNOSTICO, CAMPOS_EXAME, CAMPOS_PLANO } from "@/components/prontuario/RegistroUnico";
+import { Evolucoes } from "@/components/prontuario/Evolucoes";
+import { Documentos } from "@/components/prontuario/Documentos";
+import { Arquivos } from "@/components/prontuario/Arquivos";
+import { PacienteFinanceiro } from "@/components/financeiro/PacienteFinanceiro";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -108,13 +113,38 @@ function PacienteDetalhe() {
         </div>
       </Card>
 
-      <Tabs defaultValue="avaliacoes">
-        <TabsList>
-          <TabsTrigger value="avaliacoes">Avaliações</TabsTrigger>
-          <TabsTrigger value="agenda">Agenda</TabsTrigger>
-          <TabsTrigger value="dados">Dados</TabsTrigger>
-          <TabsTrigger value="whatsapp">Conversa</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue={me.isClinico ? "prontuario" : "agenda"}>
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <TabsList className="w-max">
+            {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
+            {me.isClinico && <TabsTrigger value="evolucoes">Evoluções</TabsTrigger>}
+            <TabsTrigger value="avaliacoes">Fichas</TabsTrigger>
+            {me.isClinico && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
+            {me.isClinico && <TabsTrigger value="arquivos">Arquivos</TabsTrigger>}
+            <TabsTrigger value="agenda">Agenda</TabsTrigger>
+            <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
+            <TabsTrigger value="dados">Dados</TabsTrigger>
+            <TabsTrigger value="whatsapp">Conversa</TabsTrigger>
+          </TabsList>
+        </div>
+
+        {me.isClinico && (
+          <TabsContent value="prontuario" className="mt-4 space-y-4">
+            <RegistroUnico tabela="prontuario_diagnostico" titulo="Diagnóstico" campos={CAMPOS_DIAGNOSTICO} pacienteId={p.id} pacienteNome={p.nome} />
+            <RegistroUnico tabela="prontuario_exame_fisico" titulo="Exame físico" campos={CAMPOS_EXAME} pacienteId={p.id} pacienteNome={p.nome} />
+            <RegistroUnico tabela="prontuario_plano" titulo="Plano terapêutico" campos={CAMPOS_PLANO} pacienteId={p.id} pacienteNome={p.nome} />
+          </TabsContent>
+        )}
+        {me.isClinico && (
+          <TabsContent value="evolucoes" className="mt-4"><Evolucoes pacienteId={p.id} pacienteNome={p.nome} /></TabsContent>
+        )}
+        {me.isClinico && (
+          <TabsContent value="documentos" className="mt-4"><Documentos paciente={p} /></TabsContent>
+        )}
+        {me.isClinico && (
+          <TabsContent value="arquivos" className="mt-4"><Arquivos pacienteId={p.id} /></TabsContent>
+        )}
+        <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">
           {(avs.data ?? []).length === 0 ? (

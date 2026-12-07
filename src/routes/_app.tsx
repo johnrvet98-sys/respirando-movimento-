@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tan
 import { useEffect, useState } from "react";
 import {
   Calendar,
+  ClipboardCheck,
   ClipboardList,
   Filter,
   LayoutDashboard,
@@ -10,21 +11,26 @@ import {
   MessageCircle,
   Settings,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, ROLE_LABEL } from "@/lib/session";
 import { useSettings } from "@/lib/queries";
+import { urlAssinada } from "@/lib/storage";
 
 export const Route = createFileRoute("/_app")({ ssr: false, component: AppLayout });
 
 const NAV = [
   { to: "/", label: "Início", icon: LayoutDashboard },
   { to: "/agenda", label: "Agenda", icon: Calendar },
+  { to: "/solicitacoes", label: "Aguardando aprovação", icon: ClipboardCheck },
   { to: "/pacientes", label: "Pacientes", icon: Users },
   { to: "/avaliacoes", label: "Fichas de avaliação", icon: ClipboardList },
   { to: "/crm", label: "CRM / Funil", icon: Filter },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
+  { to: "/financeiro", label: "Financeiro", icon: Wallet },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
@@ -44,6 +50,17 @@ function Brand() {
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pendentes = useQuery({
+    queryKey: ["nav-pendentes"],
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const [a, f] = await Promise.all([
+        supabase.from("agendamentos").select("id", { count: "exact", head: true }).eq("status", "solicitado"),
+        supabase.from("avaliacoes").select("id", { count: "exact", head: true }).eq("origem", "link_publico").is("revisada_em", null),
+      ]);
+      return (a.count ?? 0) + (f.count ?? 0);
+    },
+  });
   return (
     <nav className="flex flex-col gap-1 px-3">
       {NAV.map((item) => {
@@ -57,7 +74,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "nav-link-active" : "nav-link"}`}
           >
             <Icon className="h-[18px] w-[18px]" />
-            {item.label}
+            <span className="flex-1">{item.label}</span>
+            {item.to === "/solicitacoes" && (pendentes.data ?? 0) > 0 && (
+              <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white">{pendentes.data}</span>
+            )}
           </Link>
         );
       })}
@@ -67,12 +87,16 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 function UserBlock() {
   const me = useMe();
+  const [foto, setFoto] = useState<string | null>(null);
+  useEffect(() => {
+    void urlAssinada(me.profissional?.foto_path).then(setFoto);
+  }, [me.profissional?.foto_path]);
   const iniciais = me.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
     <div className="brand-divider px-4 py-3">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rm-blue/30 bg-white text-xs font-bold text-rm-blue">
-          {iniciais || "?"}
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rm-blue/30 bg-white text-xs font-bold text-rm-blue">
+          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : iniciais || "?"}
         </div>
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-semibold text-rm-ink">{me.nome}</div>

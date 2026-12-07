@@ -170,7 +170,7 @@ function Agenda() {
                           key={a.id}
                           type="button"
                           onClick={() => setDraft(draftFromRow(a))}
-                          className="absolute inset-x-1 overflow-hidden rounded-lg border-l-4 bg-white px-2 py-1 text-left text-xs shadow-sm ring-1 ring-black/5 hover:ring-primary"
+                          className={`absolute inset-x-1 overflow-hidden rounded-lg border-l-4 px-2 py-1 text-left text-xs shadow-sm ring-1 hover:ring-primary ${a.status === "solicitado" ? "bg-warning-soft/70 ring-warning/40 ring-dashed" : "bg-white ring-black/5"}`}
                           style={{ top: Math.max(0, ini * PX_POR_MIN), height: Math.max(22, dur * PX_POR_MIN - 2), borderLeftColor: p?.cor ?? "#0784CC" }}
                         >
                           <div className="truncate font-semibold">{a.pacientes?.nome}</div>

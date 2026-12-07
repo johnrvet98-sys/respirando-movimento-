@@ -14,6 +14,12 @@ Mesmo padrão técnico do Notify: TanStack Start + React + Tailwind, banco no Su
 | **Ficha por link** | Gera um link (14 dias, uso único) para o paciente ou lead preencher no celular; a resposta cai direto na ficha dele. |
 | **CRM / Funil** | Quadro Kanban com etapas configuráveis (arrastar e soltar). Quem manda mensagem no WhatsApp vira lead automaticamente, com resposta de boas-vindas. Conversa, histórico, anotações, “virar paciente” e “agendar avaliação”. |
 | **WhatsApp** | Conversas em tempo real, fila de envio, lembrete automático X horas antes da consulta (o paciente responde “CONFIRMO” e a agenda confirma sozinha), modo simulado e modo teste. |
+| **Prontuário** | Diagnóstico, exame físico (sinais vitais, EVA, cirurgias, medicamentos, ADM, força, testes) e plano terapêutico. Cada alteração guarda a versão anterior. Só administradores e profissionais acessam (sigilo clínico). |
+| **Evoluções** | Linha do tempo por sessão, com profissional, atendimento relacionado, EVA e fotos/anexos. Histórico completo em PDF. |
+| **Documentos** | Atestado, declaração de comparecimento, encaminhamento, termos, orientações, recibo… o texto já vem preenchido; sai em papel timbrado com a assinatura digitalizada do profissional. |
+| **Arquivos do paciente** | Exames, laudos e fotos guardados de forma privada (links temporários). |
+| **Financeiro** | Recebimentos com comprovante e controle de nota fiscal (copia nome/CPF/endereço), mensalidades com vencimento e botão de cobrança no WhatsApp, despesas a pagar, relatório por mês/ano/período (por profissional, forma de pagamento e categoria). A equipe lança; só o admin vê tudo. |
+| **Agendamento online** | Página pública `/agendar`: o paciente escolhe serviço, profissional e um horário livre (calculado pelos horários de atendimento de cada profissional). O pedido cai em “Aguardando aprovação”; ao confirmar, entra na agenda e o lembrete é programado. |
 | **Usuários** | Papéis admin, profissional e recepção. O primeiro cadastro vira admin; os demais aguardam liberação. |
 
 ## Banco de dados

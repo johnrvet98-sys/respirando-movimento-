@@ -12,6 +12,7 @@ export type Me = {
   roles: AppRole[];
   isAdmin: boolean;
   isStaff: boolean;
+  isClinico: boolean;
   profissional: ProfissionalRow | null;
   refresh: () => Promise<void>;
 };
@@ -64,6 +65,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     roles,
     isAdmin: roles.includes("admin"),
     isStaff: roles.length > 0,
+    isClinico: roles.includes("admin") || roles.includes("profissional"),
     profissional,
     refresh: async () => {
       const { data } = await supabase.auth.getSession();

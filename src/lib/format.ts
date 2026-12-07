@@ -104,6 +104,7 @@ export function firstName(full: string | null | undefined): string {
 }
 
 export const STATUS_AGENDAMENTO: Record<string, { label: string; cls: string }> = {
+  solicitado: { label: "Solicitado online", cls: "bg-warning-soft text-warning" },
   agendado: { label: "Agendado", cls: "bg-primary-soft text-primary" },
   confirmado: { label: "Confirmado", cls: "bg-accent text-accent-foreground" },
   compareceu: { label: "Compareceu", cls: "bg-success-soft text-success" },
@@ -120,3 +121,49 @@ export function errMsg(e: unknown): string {
   }
   return "Erro inesperado";
 }
+
+export const FORMAS_PAGAMENTO: Record<string, string> = {
+  pix: "Pix",
+  dinheiro: "Dinheiro",
+  credito: "Cartão de crédito",
+  debito: "Cartão de débito",
+  transferencia: "Transferência",
+  boleto: "Boleto",
+  outro: "Outro",
+};
+
+/** "2026-12" → "dezembro de 2026" */
+export function nomeDoMes(ym: string): string {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(Date.UTC(y ?? 2000, (m ?? 1) - 1, 15)).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** Próximo vencimento a partir de uma data (YYYY-MM-DD), para planos semanal/mensal. */
+export function proximoVencimento(modalidade: string, base: string, diaSemana?: number | null, diaMes?: number | null): string | null {
+  const [y, m, d] = base.slice(0, 10).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (modalidade === "semanal") {
+    if (diaSemana == null) return null;
+    const delta = (diaSemana - dt.getUTCDay() + 7) % 7 || 7;
+    dt.setUTCDate(dt.getUTCDate() + delta);
+    return dt.toISOString().slice(0, 10);
+  }
+  if (modalidade === "mensal") {
+    if (diaMes == null) return null;
+    const ultimo = (yy: number, mm: number) => new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+    const atual = new Date(Date.UTC(y, m - 1, Math.min(diaMes, ultimo(y, m - 1))));
+    if (atual > dt) return atual.toISOString().slice(0, 10);
+    const ny = m === 12 ? y + 1 : y;
+    const nm = m === 12 ? 0 : m;
+    return new Date(Date.UTC(ny, nm, Math.min(diaMes, ultimo(ny, nm)))).toISOString().slice(0, 10);
+  }
+  return null;
+}
+
+/** Diferença em dias entre hoje (São Paulo) e a data. */
+export function diasAte(dateISO: string): number {
+  const hoje = new Date(todayISO() + "T00:00:00Z").getTime();
+  return Math.round((new Date(dateISO + "T00:00:00Z").getTime() - hoje) / 86400000);
+}
+
