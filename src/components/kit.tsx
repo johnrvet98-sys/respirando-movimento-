@@ -6,8 +6,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-[1.7rem]">{title}</h1>
+        <div className="brand-rule mt-2" />
+        {subtitle && <p className="mt-3 max-w-3xl text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -15,7 +16,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-2xl border bg-card p-5 shadow-card", className)}>{children}</div>;
+  return <div className={cn("card-elegant p-5", className)}>{children}</div>;
 }
 
 export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
@@ -75,8 +76,8 @@ export function Pill({ className, children }: { className?: string; children: Re
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <Card>
-      <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-      <div className="mt-2 text-3xl font-semibold">{value}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-rm-gray">{label}</div>
+      <div className="mt-2 font-display text-3xl font-extrabold text-rm-blue">{value}</div>
       {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
     </Card>
   );

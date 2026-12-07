@@ -103,7 +103,7 @@ export function FormRenderer({
   return (
     <div className="space-y-6">
       {secoes.map((s) => (
-        <section key={s.id} className="rounded-2xl border bg-card p-5 shadow-card">
+        <section key={s.id} className="card-elegant p-5">
           <h3 className="mb-4 font-semibold text-primary">{s.titulo}</h3>
           <div className="space-y-5">
             {s.campos.map((c) => (

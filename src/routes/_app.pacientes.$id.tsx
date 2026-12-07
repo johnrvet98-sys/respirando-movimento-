@@ -122,7 +122,7 @@ function PacienteDetalhe() {
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {(avs.data ?? []).map((a) => (
-                <Link key={a.id} to="/avaliacao/$id" params={{ id: a.id }} className="rounded-xl border bg-card p-4 shadow-card hover:ring-1 hover:ring-primary">
+                <Link key={a.id} to="/avaliacao/$id" params={{ id: a.id }} className="card-elegant p-4 hover:ring-1 hover:ring-primary">
                   <div className="flex items-center justify-between">
                     <span className="font-medium">{a.modelo_nome}</span>
                     <Pill className={a.status === "finalizada" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}>

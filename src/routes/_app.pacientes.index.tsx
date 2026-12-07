@@ -31,9 +31,9 @@ function Pacientes() {
       {isLoading ? null : data.length === 0 ? (
         <Empty>Nenhum paciente encontrado.</Empty>
       ) : (
-        <div className="overflow-hidden rounded-2xl border bg-card shadow-card">
+        <div className="overflow-hidden card-elegant">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] tracking-wide text-muted-foreground">
               <tr>
                 <th className="px-4 py-3">Nome</th>
                 <th className="hidden px-4 py-3 sm:table-cell">Telefone</th>

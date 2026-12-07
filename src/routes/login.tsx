@@ -53,10 +53,11 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-primary-soft via-background to-accent px-4">
-      <div className="w-full max-w-sm rounded-2xl border bg-card p-8 shadow-card">
+    <div className="silk-surface flex min-h-screen items-center justify-center px-4">
+      <div className="card-elegant w-full max-w-sm p-8">
         <img src="/logo.png" alt="Respirando Movimento" className="mx-auto h-36 w-36 object-contain" />
-        <h1 className="mt-2 text-center text-lg font-semibold">
+        <div className="brand-rule mx-auto mt-1" />
+        <h1 className="mt-4 text-center text-lg">
           {modo === "entrar" ? "Entrar no sistema" : modo === "cadastrar" ? "Criar acesso" : "Recuperar senha"}
         </h1>
         <form onSubmit={submit} className="mt-6 space-y-4">

@@ -19,7 +19,7 @@ function NovaSenha() {
   }
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={salvar} className="w-full max-w-sm space-y-4 rounded-2xl border bg-card p-8 shadow-card">
+      <form onSubmit={salvar} className="w-full max-w-sm space-y-4 card-elegant p-8">
         <h1 className="text-lg font-semibold">Definir nova senha</h1>
         <Input type="password" minLength={8} value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Nova senha (mín. 8)" required />
         <Button type="submit" className="w-full">Salvar</Button>

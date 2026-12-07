@@ -111,9 +111,9 @@ function Dashboard() {
                     </div>
                     <div className="text-xs text-muted-foreground">{formatPhone(l.telefone_e164 ?? l.telefone)}</div>
                   </div>
-                  <Pill className="text-white" >
-                    <span className="rounded-full px-2 py-0.5" style={{ background: l.crm_etapas?.cor ?? "#999" }}>{l.crm_etapas?.nome}</span>
-                  </Pill>
+                  <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: l.crm_etapas?.cor ?? "#999" }}>
+                    {l.crm_etapas?.nome}
+                  </span>
                 </li>
               ))}
             </ul>

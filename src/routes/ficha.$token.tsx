@@ -15,7 +15,7 @@ export const Route = createFileRoute("/ficha/$token")({
 
 function Moldura({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary-soft to-background px-4 py-8">
+    <div className="silk-surface min-h-screen px-4 py-8">
       <div className="mx-auto max-w-2xl">
         <img src="/logo.png" alt="Respirando Movimento" className="mx-auto h-32 w-32 object-contain" />
         {children}
@@ -41,7 +41,7 @@ function FichaPublica() {
           : "Link inválido.";
     return (
       <Moldura>
-        <div className="mt-6 rounded-2xl border bg-card p-8 text-center shadow-card">
+        <div className="mt-6 card-elegant p-8 text-center">
           {(ok || info.status === "respondido") && <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[#8DBA1E]" />}
           <p className="font-medium">{msg}</p>
         </div>

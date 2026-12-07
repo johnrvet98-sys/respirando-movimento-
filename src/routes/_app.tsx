@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe, ROLE_LABEL } from "@/lib/session";
+import { useSettings } from "@/lib/queries";
 
 export const Route = createFileRoute("/_app")({ ssr: false, component: AppLayout });
 
@@ -30,11 +31,12 @@ const NAV = [
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-5 py-5">
-      <img src="/logo.png" alt="" className="h-14 w-14 shrink-0 object-contain" />
+      <img src="/logo.png" alt="Respirando Movimento" className="h-16 w-16 shrink-0 object-contain" />
       <div className="leading-tight">
-        <div className="text-base font-bold text-primary">Respirando</div>
-        <div className="text-base font-bold text-[#7FA81A]">Movimento</div>
-        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Fisioterapia e Pilates</div>
+        <div className="font-display text-lg font-extrabold tracking-[0.01em]">
+          <span className="text-rm-blue">Respirando</span> <span className="text-rm-green-deep">Movimento</span>
+        </div>
+        <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-rm-gray">Fisioterapia e Pilates</div>
       </div>
     </div>
   );
@@ -52,11 +54,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             key={item.to}
             to={item.to}
             onClick={onNavigate}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-              active ? "bg-sidebar-accent text-sidebar-accent-foreground" : "text-sidebar-foreground hover:bg-muted"
-            }`}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "nav-link-active" : "nav-link"}`}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className="h-[18px] w-[18px]" />
             {item.label}
           </Link>
         );
@@ -67,18 +67,37 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 function UserBlock() {
   const me = useMe();
+  const iniciais = me.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
-    <div className="border-t px-4 py-3">
-      <div className="truncate text-sm font-semibold">{me.nome}</div>
-      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-        {me.roles.map((r) => ROLE_LABEL[r]).join(" · ")}
+    <div className="brand-divider px-4 py-3">
+      <div className="flex items-center gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-rm-blue/30 bg-white text-xs font-bold text-rm-blue">
+          {iniciais || "?"}
+        </div>
+        <div className="min-w-0 leading-tight">
+          <div className="truncate text-sm font-semibold text-rm-ink">{me.nome}</div>
+          <div className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-rm-gray">
+            {me.roles.map((r) => ROLE_LABEL[r]).join(" · ")}
+          </div>
+        </div>
       </div>
       <button
         onClick={() => void supabase.auth.signOut()}
-        className="mt-2 flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted"
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-rm-blue/25 px-2 py-1.5 text-[11px] font-semibold text-rm-gray hover:bg-rm-blue-soft/60"
       >
         <LogOut className="h-3.5 w-3.5" /> Sair
       </button>
+    </div>
+  );
+}
+
+function Rodape() {
+  const { data: s } = useSettings();
+  return (
+    <div className="brand-divider p-5 text-[11px] leading-relaxed text-rm-gray">
+      {s?.endereco && <div>{s.endereco}</div>}
+      {s?.telefone && <div>{s.telefone}</div>}
+      <span className="mt-1 block opacity-60">Respirando Movimento © {new Date().getFullYear()}</span>
     </div>
   );
 }
@@ -99,7 +118,7 @@ function AppLayout() {
   if (!me.isStaff) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-sm rounded-2xl border bg-card p-8 text-center shadow-card">
+        <div className="max-w-sm card-elegant p-8 text-center">
           <img src="/logo.png" alt="" className="mx-auto h-24 w-24 object-contain" />
           <h1 className="mt-4 font-semibold">Acesso aguardando liberação</h1>
           <p className="mt-2 text-sm text-muted-foreground">
@@ -115,45 +134,52 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-sidebar lg:flex print:!hidden">
+    <div className="min-h-screen lg:flex">
+      <aside className="silk-surface brand-border-r sticky top-0 hidden h-screen lg:flex lg:w-72 lg:shrink-0 lg:flex-col print:!hidden">
         <Brand />
-        <div className="flex-1 overflow-y-auto">
+        <div className="brand-divider mt-1 flex-1 overflow-y-auto pt-3">
           <NavList />
         </div>
         <UserBlock />
+        <Rodape />
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-card px-4 py-2 lg:hidden print:hidden">
+      <header className="silk-bar brand-border-b sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 lg:hidden print:hidden">
         <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="" className="h-10 w-10 object-contain" />
-          <span className="font-semibold text-primary">Respirando Movimento</span>
+          <img src="/logo.png" alt="Respirando Movimento" className="h-11 w-11 shrink-0 object-contain" />
+          <div className="leading-tight">
+            <div className="font-display text-base font-extrabold">
+              <span className="text-rm-blue">Respirando</span> <span className="text-rm-green-deep">Movimento</span>
+            </div>
+            <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-rm-gray">Fisioterapia e Pilates</div>
+          </div>
         </div>
-        <button onClick={() => setOpen(true)} aria-label="Abrir menu" className="rounded-md p-2 hover:bg-muted">
-          <Menu className="h-5 w-5" />
+        <button onClick={() => setOpen(true)} aria-label="Abrir menu" className="rounded-lg p-2 text-rm-ink hover:bg-rm-blue-soft/60">
+          <Menu className="h-6 w-6" />
         </button>
       </header>
 
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-sidebar shadow-xl">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <aside className="silk-surface brand-border-r relative z-10 flex w-72 flex-col">
+            <div className="flex items-center justify-between">
               <Brand />
-              <button onClick={() => setOpen(false)} className="m-3 rounded-md p-2 hover:bg-muted" aria-label="Fechar menu">
+              <button onClick={() => setOpen(false)} className="mr-3 rounded-lg p-2 text-rm-ink hover:bg-rm-blue-soft/60" aria-label="Fechar menu">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="brand-divider flex-1 overflow-y-auto pt-3">
               <NavList onNavigate={() => setOpen(false)} />
             </div>
             <UserBlock />
+            <Rodape />
           </aside>
         </div>
       )}
 
-      <main className="lg:pl-64 print:pl-0">
-        <div className="mx-auto max-w-7xl px-4 py-6 lg:px-8">
+      <main className="min-w-0 flex-1">
+        <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8 print:p-0">
           <Outlet />
         </div>
       </main>

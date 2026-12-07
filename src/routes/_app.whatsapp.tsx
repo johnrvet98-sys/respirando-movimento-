@@ -162,9 +162,9 @@ function Fila() {
       {(fila.data ?? []).length === 0 ? (
         <Empty>Fila vazia. Cada agendamento gera um lembrete automático.</Empty>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-card shadow-card">
+        <div className="overflow-x-auto card-elegant">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+            <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
               <tr><th className="px-3 py-2">Para</th><th className="px-3 py-2">Tipo</th><th className="px-3 py-2">Quando</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Detalhe</th></tr>
             </thead>
             <tbody className="divide-y">

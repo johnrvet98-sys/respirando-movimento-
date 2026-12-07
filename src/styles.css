@@ -4,10 +4,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Identidade Respirando Movimento — mesma linguagem elegante da Fisio Ouro
+ * (superfície "seda", fios finos, bordas translúcidas, Manrope + Inter),
+ * nas cores da logo: azul movimento, verde vitalidade e cinza grafite.
+ */
 @theme inline {
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-display: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -35,8 +39,6 @@
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger-soft: var(--danger-soft);
-  --color-demo: var(--demo);
-  --color-demo-foreground: var(--demo-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -54,62 +56,101 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Paleta da marca */
+  --color-rm-blue: #0784CC;
+  --color-rm-blue-deep: #0568A3;
+  --color-rm-blue-soft: #E3F1FA;
+  --color-rm-green: #8DBA1E;
+  --color-rm-green-deep: #6E9416;
+  --color-rm-green-soft: #EEF6DC;
+  --color-rm-ink: #33393F;
+  --color-rm-gray: #5F666D;
+  --color-rm-mist: #F6F9FB;
 }
 
 :root {
-  --radius: 0.75rem;
-  --background: oklch(0.985 0.004 240);
-  --foreground: oklch(0.22 0.03 200);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 200);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 200);
-  --primary: oklch(0.58 0.15 245);
-  --primary-foreground: oklch(0.985 0.005 180);
-  --primary-soft: oklch(0.95 0.03 240);
-  --secondary: oklch(0.955 0.008 180);
-  --secondary-foreground: oklch(0.3 0.04 195);
-  --muted: oklch(0.955 0.006 180);
-  --muted-foreground: oklch(0.5 0.02 200);
-  --accent: oklch(0.95 0.06 125);
-  --accent-foreground: oklch(0.38 0.1 130);
-  --destructive: oklch(0.57 0.2 27);
-  --destructive-foreground: oklch(0.985 0 0);
-  --danger-soft: oklch(0.95 0.035 25);
-  --success: oklch(0.55 0.13 155);
-  --success-soft: oklch(0.95 0.04 155);
-  --warning: oklch(0.68 0.14 70);
-  --warning-soft: oklch(0.96 0.05 85);
-  --demo: oklch(0.9 0.09 85);
-  --demo-foreground: oklch(0.35 0.07 65);
-  --border: oklch(0.91 0.01 190);
-  --input: oklch(0.89 0.012 190);
-  --ring: oklch(0.58 0.15 245);
-  --chart-1: oklch(0.58 0.15 245);
-  --chart-2: oklch(0.72 0.17 125);
-  --chart-3: oklch(0.68 0.14 70);
-  --chart-4: oklch(0.57 0.2 27);
-  --chart-5: oklch(0.5 0.02 200);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.35 0.03 245);
-  --sidebar-primary: oklch(0.58 0.15 245);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.95 0.03 240);
-  --sidebar-accent-foreground: oklch(0.45 0.13 245);
-  --sidebar-border: oklch(0.92 0.01 240);
-  --sidebar-ring: oklch(0.58 0.15 245);
-  --gradient-brand: linear-gradient(135deg, oklch(0.58 0.15 245), oklch(0.72 0.17 125));
-  --shadow-card: 0 1px 2px oklch(0.22 0.03 200 / 0.04), 0 8px 24px -12px oklch(0.22 0.03 200 / 0.12);
+  --radius: 0.875rem;
+  --background: #F6F9FB;
+  --foreground: #33393F;
+  --card: #FFFFFF;
+  --card-foreground: #33393F;
+  --popover: #FFFFFF;
+  --popover-foreground: #33393F;
+  --primary: #0784CC;
+  --primary-foreground: #FFFFFF;
+  --primary-soft: #E3F1FA;
+  --secondary: #E3F1FA;
+  --secondary-foreground: #0568A3;
+  --muted: #EEF3F6;
+  --muted-foreground: #5F666D;
+  --accent: #EEF6DC;
+  --accent-foreground: #5C7D12;
+  --destructive: #C75C5C;
+  --destructive-foreground: #FFFFFF;
+  --danger-soft: #F8E6E6;
+  --success: #5C7D12;
+  --success-soft: #EEF6DC;
+  --warning: #B7791F;
+  --warning-soft: #FBF1DE;
+  --border: rgba(7, 132, 204, 0.16);
+  --input: rgba(7, 132, 204, 0.22);
+  --ring: #0784CC;
+  --chart-1: #0784CC;
+  --chart-2: #8DBA1E;
+  --chart-3: #3BA3DB;
+  --chart-4: #B7791F;
+  --chart-5: #5F666D;
+  --sidebar: #FBFDFE;
+  --sidebar-foreground: #3F464D;
+  --sidebar-primary: #0784CC;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #FFFFFF;
+  --sidebar-accent-foreground: #0568A3;
+  --sidebar-border: rgba(7, 132, 204, 0.16);
+  --sidebar-ring: #0784CC;
+  --gradient-brand: linear-gradient(135deg, #0784CC 0%, #3BA3DB 55%, #8DBA1E 100%);
+  --shadow-card: 0 1px 2px rgba(20, 60, 90, 0.04), 0 10px 28px -16px rgba(7, 104, 163, 0.22);
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
   }
+  html,
+  body {
+    height: 100%;
+  }
   body {
     background-color: var(--color-background);
+    /* brilho suave nas cores da marca, quase imperceptível */
+    background-image:
+      radial-gradient(60% 45% at 18% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0) 60%),
+      radial-gradient(45% 40% at 100% 0%, rgba(7, 132, 204, 0.06) 0%, rgba(255, 255, 255, 0) 70%),
+      radial-gradient(50% 40% at 100% 100%, rgba(141, 186, 30, 0.08) 0%, rgba(255, 255, 255, 0) 70%);
+    background-attachment: fixed;
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--color-rm-ink);
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline-color: var(--color-rm-blue);
+  }
+  @media print {
+    body {
+      background: #fff;
+    }
   }
 }
 
@@ -121,4 +162,91 @@
 }
 @utility font-display {
   font-family: var(--font-display);
+}
+
+/* ---- Superfície "seda" com fios em azul e verde, ecoando o arco da logo ---- */
+@utility silk-surface {
+  position: relative;
+  isolation: isolate;
+  background-color: #FBFDFE;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='288' height='900' viewBox='0 0 288 900' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath d='M-20 120 C 80 200, 40 320, 150 400 S 260 560, 200 760' stroke='%230784CC' stroke-opacity='0.20'/%3E%3Cpath d='M60 -20 C 140 120, 60 260, 190 360 S 300 620, 240 900' stroke='%238DBA1E' stroke-opacity='0.26'/%3E%3Cpath d='M-40 420 C 60 480, 120 520, 120 640 S 40 800, 110 940' stroke='%233BA3DB' stroke-opacity='0.14'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(120% 60% at 15% 8%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 60%),
+    radial-gradient(90% 50% at 95% 35%, rgba(227, 241, 250, 0.75) 0%, rgba(255, 255, 255, 0) 65%),
+    radial-gradient(100% 45% at 10% 85%, rgba(238, 246, 220, 0.7) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(105deg, #FFFFFF 0%, #F7FBFD 28%, #FFFFFF 48%, #F5FAF0 72%, #FFFFFF 100%);
+  background-size: 100% 100%, auto, auto, auto, auto;
+  background-repeat: no-repeat;
+  color: #33393F;
+}
+
+@utility silk-bar {
+  position: relative;
+  isolation: isolate;
+  background-color: #FBFDFE;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='80' viewBox='0 0 900 80' preserveAspectRatio='none'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath d='M-20 62 C 160 20, 300 70, 470 34 S 780 8, 940 46' stroke='%230784CC' stroke-opacity='0.20'/%3E%3Cpath d='M-20 22 C 200 66, 360 12, 560 52 S 820 72, 940 18' stroke='%238DBA1E' stroke-opacity='0.24'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(70% 120% at 10% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(100deg, #FFFFFF 0%, #F7FBFD 40%, #FFFFFF 70%, #F5FAF0 100%);
+  background-size: 100% 100%, auto, auto;
+  background-repeat: no-repeat;
+  color: #33393F;
+}
+
+@utility brand-border-r {
+  border-right: 1px solid rgba(7, 132, 204, 0.16);
+}
+@utility brand-border-b {
+  border-bottom: 1px solid rgba(7, 132, 204, 0.16);
+}
+@utility brand-divider {
+  border-top: 1px solid rgba(7, 132, 204, 0.12);
+}
+
+/* Fio duplo azul→verde, usado sob títulos de página */
+@utility brand-rule {
+  height: 3px;
+  width: 56px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0784CC 0%, #0784CC 55%, #8DBA1E 55%, #8DBA1E 100%);
+}
+
+@utility nav-link {
+  color: #4A5158;
+  border: 1px solid transparent;
+  & svg {
+    color: #0784CC;
+    opacity: 0.85;
+  }
+  &:hover {
+    background-color: rgba(227, 241, 250, 0.6);
+    border-color: rgba(7, 132, 204, 0.14);
+    color: #33393F;
+  }
+}
+@utility nav-link-active {
+  color: #0568A3;
+  background-color: #FFFFFF;
+  border: 1px solid rgba(7, 132, 204, 0.35);
+  box-shadow:
+    inset 3px 0 0 #8DBA1E,
+    0 1px 8px -3px rgba(7, 104, 163, 0.35);
+  & svg {
+    color: #0784CC;
+  }
+}
+
+@utility card-elegant {
+  border-radius: 1.125rem;
+  background-color: #FFFFFF;
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(7, 132, 204, 0.12);
+}
+
+@utility btn-whats {
+  background-color: #25D366;
+  color: #fff;
+  &:hover {
+    background-color: #1ebe57;
+  }
 }

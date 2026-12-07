@@ -126,7 +126,7 @@ function Agenda() {
           Cadastre os profissionais em Configurações para começar a agendar.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-card shadow-card">
+        <div className="overflow-x-auto card-elegant">
           <div className="flex min-w-max">
             <div className="sticky left-0 z-10 w-14 shrink-0 border-r bg-card">
               <div className="h-10 border-b" />
