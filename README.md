@@ -30,7 +30,8 @@ bun run dev
 
 ## Publicar
 
-1. Hospede o app (o build gera um servidor/Worker; ex.: Cloudflare Workers ou Vercel) e configure no servidor as variáveis do `.env.example`.
+1. O build gera um Worker da Cloudflare (`.output/server/wrangler.json`). Publique com `bun run build && npx wrangler deploy` (conta gratuita da Cloudflare) e cadastre as variáveis do `.env.example` no Worker (`npx wrangler secret put NOME`).
+   No Supabase → Authentication → URL Configuration, coloque a URL publicada como Site URL.
 2. No GitHub, em **Settings → Secrets and variables → Actions**, crie `APP_BASE_URL` (URL pública, sem barra no fim) e `CRON_SECRET` (o mesmo do servidor). O workflow **Fila do WhatsApp** roda a cada 5 minutos.
 3. Primeiro acesso: crie a conta em `/login` → ela vira administradora.
 
