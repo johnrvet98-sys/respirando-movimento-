@@ -78,6 +78,14 @@ export type ProfissionalRow = {
   ativo: boolean; cor: string; created_at: string; email: string | null; especialidade: string | null; id: string;
   nome: string; registro: string | null; telefone: string | null; updated_at: string; user_id: string | null;
   cpf: string | null; endereco: string | null; foto_path: string | null; assinatura_path: string | null;
+  rg: string | null; registro_uf: string | null; cep: string | null; numero: string | null; complemento: string | null;
+  bairro: string | null; cidade: string | null; uf: string | null;
+};
+export type SolicitacaoAcessoRow = {
+  id: string; user_id: string; nome: string; email: string | null; cpf: string | null; telefone: string | null;
+  registro: string | null; registro_uf: string | null; especialidade: string | null;
+  status: "pendente" | "aprovado" | "recusado"; motivo_recusa: string | null; nivel: AppRole | null;
+  profissional_id: string | null; revisado_por: string | null; revisado_em: string | null; created_at: string;
 };
 export type ProfissionalHorarioRow = { dia_semana: number; fim: string; id: string; inicio: string; profissional_id: string };
 export type ServicoRow = {
@@ -154,6 +162,7 @@ export type Database = {
       clinic_settings: Table<ClinicSettingsRow, Partial<ClinicSettingsRow>>;
       crm_etapas: Table<CrmEtapaRow, Ins<CrmEtapaRow, "nome">>;
       crm_motivos_perda: Table<CrmMotivoPerdaRow, Ins<CrmMotivoPerdaRow, "nome">>;
+      solicitacoes_acesso: Table<SolicitacaoAcessoRow, Ins<SolicitacaoAcessoRow, "user_id" | "nome">>;
       crm_mensagens_prontas: Table<CrmMensagemProntaRow, Ins<CrmMensagemProntaRow, "titulo" | "texto">>;
       lead_atividades: Table<LeadAtividadeRow, Ins<LeadAtividadeRow, "descricao" | "lead_id" | "tipo">>;
       leads: Table<LeadRow, Ins<LeadRow, "etapa_id" | "nome">>;
@@ -182,6 +191,9 @@ export type Database = {
     Functions: {
       claim_due_messages: { Args: { _limit?: number }; Returns: MessageQueueRow[] };
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
+      aprovar_solicitacao_acesso: { Args: { _id: string; _nivel: AppRole; _profissional_id?: string | null; _criar_profissional?: boolean }; Returns: string | null };
+      recusar_solicitacao_acesso: { Args: { _id: string; _motivo?: string | null }; Returns: undefined };
+      reenviar_solicitacao_acesso: { Args: Record<string, never>; Returns: undefined };
       has_role: { Args: { _role: AppRole; _user_id: string }; Returns: boolean };
       is_staff: { Args: { _user_id: string }; Returns: boolean };
       is_clinico: { Args: { _user_id: string }; Returns: boolean };

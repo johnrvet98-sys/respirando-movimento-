@@ -10,6 +10,8 @@ import {
   Menu,
   MessageCircle,
   Settings,
+  Stethoscope,
+  UserCircle,
   Users,
   Wallet,
   X,
@@ -30,6 +32,7 @@ const NAV = [
   { to: "/avaliacoes", label: "Fichas de avaliação", icon: ClipboardList },
   { to: "/crm", label: "CRM / Funil", icon: Filter },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
+  { to: "/fisioterapeutas", label: "Fisioterapeutas", icon: Stethoscope },
   { to: "/financeiro", label: "Financeiro", icon: Wallet },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
@@ -50,6 +53,16 @@ function Brand() {
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const me = useMe();
+  const acessos = useQuery({
+    queryKey: ["nav-acessos"],
+    enabled: me.isAdmin,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { count } = await supabase.from("solicitacoes_acesso").select("id", { count: "exact", head: true }).eq("status", "pendente");
+      return count ?? 0;
+    },
+  });
   const pendentes = useQuery({
     queryKey: ["nav-pendentes"],
     refetchInterval: 60_000,
@@ -78,6 +91,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             {item.to === "/solicitacoes" && (pendentes.data ?? 0) > 0 && (
               <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white">{pendentes.data}</span>
             )}
+            {item.to === "/fisioterapeutas" && (acessos.data ?? 0) > 0 && (
+              <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white" title="Solicitações de acesso">{acessos.data}</span>
+            )}
           </Link>
         );
       })}
@@ -94,7 +110,7 @@ function UserBlock() {
   const iniciais = me.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
     <div className="brand-divider px-4 py-3">
-      <div className="flex items-center gap-3">
+      <Link to="/meu-perfil" className="flex items-center gap-3 rounded-lg hover:bg-rm-blue-soft/40" title="Meu perfil">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rm-blue/30 bg-white text-xs font-bold text-rm-blue">
           {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : iniciais || "?"}
         </div>
@@ -104,7 +120,8 @@ function UserBlock() {
             {me.roles.map((r) => ROLE_LABEL[r]).join(" · ")}
           </div>
         </div>
-      </div>
+        <UserCircle className="ml-auto h-4 w-4 shrink-0 text-rm-gray" />
+      </Link>
       <button
         onClick={() => void supabase.auth.signOut()}
         className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-rm-blue/25 px-2 py-1.5 text-[11px] font-semibold text-rm-gray hover:bg-rm-blue-soft/60"
@@ -139,23 +156,7 @@ function AppLayout() {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div>;
   }
 
-  if (!me.isStaff) {
-    return (
-      <div className="flex min-h-screen items-center justify-center px-4">
-        <div className="max-w-sm card-elegant p-8 text-center">
-          <img src="/logo.png" alt="" className="mx-auto h-24 w-24 object-contain" />
-          <h1 className="mt-4 font-semibold">Acesso aguardando liberação</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Seu cadastro foi criado. Peça a um administrador da clínica para liberar seu acesso em Configurações → Usuários.
-          </p>
-          <div className="mt-6 flex justify-center gap-2">
-            <button className="rounded-md border px-3 py-2 text-sm" onClick={() => void me.refresh()}>Verificar novamente</button>
-            <button className="rounded-md border px-3 py-2 text-sm" onClick={() => void supabase.auth.signOut()}>Sair</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!me.isStaff) return <AcessoPendente />;
 
   return (
     <div className="min-h-screen lg:flex">
@@ -207,6 +208,40 @@ function AppLayout() {
           <Outlet />
         </div>
       </main>
+    </div>
+  );
+}
+
+function AcessoPendente() {
+  const me = useMe();
+  const q = useQuery({
+    queryKey: ["minha-solicitacao", me.userId],
+    queryFn: async () => (await supabase.from("solicitacoes_acesso").select("*").eq("user_id", me.userId ?? "").maybeSingle()).data,
+  });
+  const s = q.data;
+  const recusado = s?.status === "recusado";
+  async function pedirDeNovo() {
+    await supabase.rpc("reenviar_solicitacao_acesso", {});
+    void q.refetch();
+  }
+  return (
+    <div className="silk-surface flex min-h-screen items-center justify-center px-4">
+      <div className="card-elegant max-w-sm p-8 text-center">
+        <img src="/logo.png" alt="" className="mx-auto h-24 w-24 object-contain" />
+        <h1 className="mt-4 font-semibold">{recusado ? "Solicitação recusada" : "Acesso aguardando aprovação"}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {recusado
+            ? s?.motivo_recusa
+              ? `Motivo: ${s.motivo_recusa}`
+              : "Um administrador recusou o pedido. Fale com a clínica se achar que foi engano."
+            : "Seu pedido foi enviado. Um administrador da clínica vai aprovar em Fisioterapeutas → Solicitações de acesso."}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {recusado && <button className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" onClick={() => void pedirDeNovo()}>Pedir de novo</button>}
+          <button className="rounded-md border px-3 py-2 text-sm" onClick={() => { void me.refresh(); void q.refetch(); }}>Verificar novamente</button>
+          <button className="rounded-md border px-3 py-2 text-sm" onClick={() => void supabase.auth.signOut()}>Sair</button>
+        </div>
+      </div>
     </div>
   );
 }

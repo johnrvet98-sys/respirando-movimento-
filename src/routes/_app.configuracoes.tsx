@@ -1,15 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { AppRole, CrmEtapaRow, ProfissionalRow, ServicoRow } from "@/integrations/supabase/types";
-import { unwrap, useEtapas, useProfissionais, useServicos, useSettings } from "@/lib/queries";
-import { ROLE_LABEL, useMe } from "@/lib/session";
+import type { CrmEtapaRow, ServicoRow } from "@/integrations/supabase/types";
+import { unwrap, useEtapas, useServicos, useSettings } from "@/lib/queries";
+import { useMe } from "@/lib/session";
 import { errMsg } from "@/lib/format";
-import { enviarArquivo, urlAssinada } from "@/lib/storage";
-import { Card, Field, Modal, NativeSelect, PageHeader, Pill } from "@/components/kit";
+import { Card, Field, Modal, NativeSelect, PageHeader } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,192 +21,19 @@ function Configuracoes() {
   return (
     <div>
       <PageHeader title="Configurações" subtitle={me.isAdmin ? undefined : "Somente administradores podem alterar estas configurações."} />
-      <Tabs defaultValue="profissionais">
+      <p className="mb-3 text-sm text-muted-foreground">
+        Fisioterapeutas, logins e aprovação de acessos ficam no menu <Link to="/fisioterapeutas" className="font-medium text-primary hover:underline">Fisioterapeutas</Link>.
+      </p>
+      <Tabs defaultValue="servicos">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="profissionais">Profissionais</TabsTrigger>
           <TabsTrigger value="servicos">Serviços</TabsTrigger>
           <TabsTrigger value="funil">Etapas do funil</TabsTrigger>
           <TabsTrigger value="clinica">Clínica</TabsTrigger>
-          {me.isAdmin && <TabsTrigger value="usuarios">Usuários</TabsTrigger>}
         </TabsList>
-        <TabsContent value="profissionais" className="mt-4"><Profissionais /></TabsContent>
         <TabsContent value="servicos" className="mt-4"><Servicos /></TabsContent>
         <TabsContent value="funil" className="mt-4"><Etapas /></TabsContent>
         <TabsContent value="clinica" className="mt-4"><Clinica /></TabsContent>
-        {me.isAdmin && <TabsContent value="usuarios" className="mt-4"><Usuarios /></TabsContent>}
       </Tabs>
-    </div>
-  );
-}
-
-const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-
-function Profissionais() {
-  const me = useMe();
-  const qc = useQueryClient();
-  const { data: profs = [] } = useProfissionais(false);
-  const [edit, setEdit] = useState<Partial<ProfissionalRow> | null>(null);
-  const horarios = useQuery({ queryKey: ["horarios"], queryFn: () => unwrap(supabase.from("profissional_horarios").select("*").order("dia_semana")) });
-  const [novoH, setNovoH] = useState({ dia: "1", inicio: "08:00", fim: "18:00" });
-
-  async function salvar() {
-    if (!edit?.nome?.trim()) return void toast.error("Informe o nome");
-    const row = {
-      nome: edit.nome.trim(),
-      especialidade: edit.especialidade || null,
-      registro: edit.registro || null,
-      telefone: edit.telefone || null,
-      email: edit.email || null,
-      cor: edit.cor || "#0784CC",
-      ativo: edit.ativo ?? true,
-      cpf: edit.cpf || null,
-      endereco: edit.endereco || null,
-    };
-    const { error } = edit.id ? await supabase.from("profissionais").update(row).eq("id", edit.id) : await supabase.from("profissionais").insert(row);
-    if (error) return void toast.error(errMsg(error));
-    toast.success("Profissional salvo");
-    void qc.invalidateQueries({ queryKey: ["profissionais"] });
-    setEdit(null);
-  }
-
-  async function addHorario() {
-    if (!edit?.id) return;
-    const { error } = await supabase.from("profissional_horarios").insert({ profissional_id: edit.id, dia_semana: Number(novoH.dia), inicio: novoH.inicio, fim: novoH.fim });
-    if (error) return void toast.error(errMsg(error));
-    void horarios.refetch();
-  }
-
-  return (
-    <div>
-      {me.isAdmin && <Button className="mb-4" onClick={() => setEdit({ cor: "#0784CC", ativo: true })}><Plus /> Novo profissional</Button>}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {profs.map((p) => (
-          <Card key={p.id} className={p.ativo ? "" : "opacity-60"}>
-            <div className="flex items-center gap-3">
-              <FotoProfissional prof={p} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-medium">{p.nome}</div>
-                <div className="text-xs text-muted-foreground">{[p.especialidade, p.registro].filter(Boolean).join(" · ") || "—"}</div>
-              </div>
-              {me.isAdmin && <Button size="sm" variant="outline" onClick={() => setEdit(p)}>Editar</Button>}
-            </div>
-            <div className="mt-2 text-xs text-muted-foreground">
-              {(horarios.data ?? []).filter((h) => h.profissional_id === p.id).map((h) => `${DIAS[h.dia_semana]} ${h.inicio.slice(0, 5)}–${h.fim.slice(0, 5)}`).join(" · ") || "Horários não definidos"}
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      <Modal open={edit !== null} onClose={() => setEdit(null)} title={edit?.id ? "Editar profissional" : "Novo profissional"}>
-        {edit && (
-          <div className="space-y-3">
-            <Field label="Nome"><Input value={edit.nome ?? ""} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} /></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Especialidade"><Input value={edit.especialidade ?? ""} onChange={(e) => setEdit({ ...edit, especialidade: e.target.value })} placeholder="Fisioterapia, Pilates…" /></Field>
-              <Field label="CREFITO"><Input value={edit.registro ?? ""} onChange={(e) => setEdit({ ...edit, registro: e.target.value })} /></Field>
-              <Field label="Telefone"><Input value={edit.telefone ?? ""} onChange={(e) => setEdit({ ...edit, telefone: e.target.value })} /></Field>
-              <Field label="E-mail"><Input value={edit.email ?? ""} onChange={(e) => setEdit({ ...edit, email: e.target.value })} /></Field>
-              <Field label="CPF"><Input value={edit.cpf ?? ""} onChange={(e) => setEdit({ ...edit, cpf: e.target.value })} /></Field>
-              <Field label="Endereço"><Input value={edit.endereco ?? ""} onChange={(e) => setEdit({ ...edit, endereco: e.target.value })} /></Field>
-              <Field label="Cor na agenda"><Input type="color" value={edit.cor ?? "#0784CC"} onChange={(e) => setEdit({ ...edit, cor: e.target.value })} className="h-9 p-1" /></Field>
-              <label className="flex items-end gap-2 pb-2 text-sm">
-                <input type="checkbox" checked={edit.ativo ?? true} onChange={(e) => setEdit({ ...edit, ativo: e.target.checked })} /> Ativo
-              </label>
-            </div>
-            {edit.id && <FotoAssinatura prof={edit as ProfissionalRow} onChange={(patch) => setEdit({ ...edit, ...patch })} />}
-            {edit.id && (
-              <div className="rounded-lg border p-3">
-                <div className="mb-2 text-sm font-medium">Horários de atendimento (usados no agendamento online)</div>
-                <ul className="mb-2 space-y-1 text-sm">
-                  {(horarios.data ?? []).filter((h) => h.profissional_id === edit.id).map((h) => (
-                    <li key={h.id} className="flex items-center justify-between">
-                      {DIAS[h.dia_semana]} {h.inicio.slice(0, 5)}–{h.fim.slice(0, 5)}
-                      <button className="text-destructive" aria-label="Remover horário" onClick={() => void supabase.from("profissional_horarios").delete().eq("id", h.id).then(() => horarios.refetch())}>
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex gap-2">
-                  <NativeSelect value={novoH.dia} onChange={(e) => setNovoH({ ...novoH, dia: e.target.value })} className="w-24">
-                    {DIAS.map((d, i) => <option key={d} value={i}>{d}</option>)}
-                  </NativeSelect>
-                  <Input type="time" value={novoH.inicio} onChange={(e) => setNovoH({ ...novoH, inicio: e.target.value })} />
-                  <Input type="time" value={novoH.fim} onChange={(e) => setNovoH({ ...novoH, fim: e.target.value })} />
-                  <Button size="sm" variant="outline" onClick={() => void addHorario()}>Adicionar</Button>
-                </div>
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
-              <Button onClick={() => void salvar()}>Salvar</Button>
-            </div>
-          </div>
-        )}
-      </Modal>
-    </div>
-  );
-}
-
-function FotoProfissional({ prof }: { prof: ProfissionalRow }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    void urlAssinada(prof.foto_path).then((u) => vivo && setUrl(u));
-    return () => {
-      vivo = false;
-    };
-  }, [prof.foto_path]);
-  return url ? (
-    <img src={url} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" style={{ boxShadow: `0 0 0 2px #fff, 0 0 0 4px ${prof.cor}` }} />
-  ) : (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: prof.cor }}>
-      {prof.nome.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
-
-function FotoAssinatura({ prof, onChange }: { prof: ProfissionalRow; onChange: (p: Partial<ProfissionalRow>) => void }) {
-  const qc = useQueryClient();
-  const [assinUrl, setAssinUrl] = useState<string | null>(null);
-  useEffect(() => {
-    void urlAssinada(prof.assinatura_path).then(setAssinUrl);
-  }, [prof.assinatura_path]);
-
-  async function enviar(campo: "foto_path" | "assinatura_path", file: File | undefined) {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) return void toast.error("Envie uma imagem (PNG ou JPG)");
-    try {
-      const up = await enviarArquivo(`profissionais/${prof.id}`, file);
-      const { error } = await supabase.from("profissionais").update({ [campo]: up.path }).eq("id", prof.id);
-      if (error) throw error;
-      onChange({ [campo]: up.path });
-      void qc.invalidateQueries({ queryKey: ["profissionais"] });
-      toast.success(campo === "foto_path" ? "Foto atualizada" : "Assinatura atualizada");
-    } catch (e) {
-      toast.error(errMsg(e));
-    }
-  }
-
-  return (
-    <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-      <div className="flex items-center gap-3">
-        <FotoProfissional prof={prof} />
-        <label className="cursor-pointer text-sm font-medium text-primary hover:underline">
-          Trocar foto
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => void enviar("foto_path", e.target.files?.[0])} />
-        </label>
-      </div>
-      <div>
-        <div className="mb-1 text-xs text-muted-foreground">Assinatura digitalizada (sai nos documentos)</div>
-        <div className="flex items-center gap-3">
-          {assinUrl ? <img src={assinUrl} alt="Assinatura" className="h-12 max-w-40 rounded border bg-white object-contain" /> : <span className="text-xs text-muted-foreground">Nenhuma</span>}
-          <label className="cursor-pointer text-sm font-medium text-primary hover:underline">
-            Enviar
-            <input type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => void enviar("assinatura_path", e.target.files?.[0])} />
-          </label>
-        </div>
-      </div>
     </div>
   );
 }
@@ -495,73 +321,6 @@ function Clinica() {
         </div>
         {me.isAdmin && <Button onClick={() => void salvar()}>Salvar</Button>}
       </div>
-    </Card>
-  );
-}
-
-function Usuarios() {
-  const me = useMe();
-  const qc = useQueryClient();
-  const { data: profs = [] } = useProfissionais(false);
-  const perfis = useQuery({ queryKey: ["perfis"], queryFn: () => unwrap(supabase.from("profiles").select("*").order("created_at")) });
-  const papeis = useQuery({ queryKey: ["papeis"], queryFn: () => unwrap(supabase.from("user_roles").select("*")) });
-
-  async function toggle(userId: string, role: AppRole, tem: boolean) {
-    if (userId === me.userId && role === "admin" && tem) return void toast.error("Você não pode remover seu próprio acesso de administrador.");
-    const { error } = tem
-      ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role)
-      : await supabase.from("user_roles").insert({ user_id: userId, role });
-    if (error) return void toast.error(errMsg(error));
-    void papeis.refetch();
-  }
-
-  async function vincular(userId: string, profId: string) {
-    await supabase.from("profissionais").update({ user_id: null }).eq("user_id", userId);
-    if (profId) {
-      const { error } = await supabase.from("profissionais").update({ user_id: userId }).eq("id", profId);
-      if (error) return void toast.error(errMsg(error));
-    }
-    toast.success("Vínculo atualizado");
-    void qc.invalidateQueries({ queryKey: ["profissionais"] });
-  }
-
-  return (
-    <Card className="p-0">
-      <p className="px-4 pt-4 text-sm text-muted-foreground">
-        Quem cria acesso na tela de login aparece aqui sem permissão. Marque o papel para liberar. Vincule ao cadastro de profissional para a agenda abrir já filtrada.
-      </p>
-      <ul className="mt-2 divide-y">
-        {(perfis.data ?? []).map((u) => {
-          const roles = (papeis.data ?? []).filter((r) => r.user_id === u.id).map((r) => r.role);
-          return (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-48 flex-1">
-                <div className="text-sm font-medium">{u.nome}</div>
-                <div className="text-xs text-muted-foreground">{u.email}</div>
-              </div>
-              {roles.length === 0 && <Pill className="bg-warning-soft text-warning">aguardando liberação</Pill>}
-              <div className="flex gap-1">
-                {(["admin", "profissional", "recepcao"] as AppRole[]).map((r) => {
-                  const tem = roles.includes(r);
-                  return (
-                    <button
-                      key={r}
-                      onClick={() => void toggle(u.id, r, tem)}
-                      className={`rounded-full border px-2.5 py-1 text-xs ${tem ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                    >
-                      {ROLE_LABEL[r]}
-                    </button>
-                  );
-                })}
-              </div>
-              <NativeSelect value={profs.find((p) => p.user_id === u.id)?.id ?? ""} onChange={(e) => void vincular(u.id, e.target.value)} className="w-48">
-                <option value="">Sem vínculo</option>
-                {profs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-              </NativeSelect>
-            </li>
-          );
-        })}
-      </ul>
     </Card>
   );
 }
