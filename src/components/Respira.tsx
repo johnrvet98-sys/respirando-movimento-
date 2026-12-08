@@ -6,7 +6,7 @@ import { conversarRespira, executarAcaoRespira, type AcaoRespira } from "@/lib/r
 import { errMsg } from "@/lib/format";
 import { useMe } from "@/lib/session";
 
-type Msg = { role: "user" | "assistant"; content: string; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; sugestoes?: string[]; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
 type Canto = "tl" | "tr" | "bl" | "br";
 
 const TAM = 58;
@@ -37,7 +37,7 @@ function posicaoDoCanto(c: Canto) {
   return { x: c.endsWith("l") ? MARGEM : w - TAM - MARGEM, y: c.startsWith("t") ? MARGEM + 64 : baixo };
 }
 
-const SUGESTOES = ["Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h"];
+const SUGESTOES = ["Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h pilates", "Cancelar Joaquim Vilela amanhã"];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reconhecedor = any;
@@ -153,7 +153,7 @@ function RespiraBolha() {
           content: (m.content + (m.acoes?.length ? `\n[Cartões: ${m.acoes.map((a) => `${a.resumo} → ${a.estado === "ok" ? "confirmado" : a.estado === "cancelada" ? "descartado" : "aguardando"}`).join("; ")}]` : "")).slice(0, 4000),
         }));
       const r = await conversarRespira({ data: { mensagens: historico } });
-      setMsgs((m) => [...m, { role: "assistant", content: r.texto, acoes: r.acoes }]);
+      setMsgs((m) => [...m, { role: "assistant", content: r.texto, acoes: r.acoes, sugestoes: r.sugestoes }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "assistant", content: errMsg(e), erro: true }]);
     } finally {
@@ -228,7 +228,7 @@ function RespiraBolha() {
             {msgs.length === 0 && (
               <div className="space-y-3 pt-2 text-sm">
                 <p className="text-muted-foreground">
-                  Oi! Eu sou a <strong className="text-rm-blue">Respira</strong>. Peça por texto ou pelo microfone. Para agendar, remarcar ou cancelar eu preparo e você só confirma.
+                  Oi! Eu sou a <strong className="text-rm-blue">Respira</strong>. Fale ou escreva comandos como os de baixo. Para agendar, remarcar ou cancelar eu preparo e você só confirma.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {SUGESTOES.map((s) => (
@@ -249,6 +249,15 @@ function RespiraBolha() {
                   >
                     {m.content}
                   </div>
+                  {i === msgs.length - 1 && m.sugestoes && m.sugestoes.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.sugestoes.map((s) => (
+                        <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border border-rm-blue/40 bg-card px-3 py-1.5 text-left text-xs text-rm-blue hover:bg-rm-blue-soft">
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {m.acoes?.map((a) => (
                     <div key={a.id} className="rounded-xl border bg-card p-3 text-sm shadow-sm">
                       <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rm-blue">

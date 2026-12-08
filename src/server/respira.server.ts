@@ -1,0 +1,358 @@
+// Ferramentas da Respira (consultas e propostas de ação) — só no servidor, com o login do usuário (RLS).
+import { fmtDate, fmtTime, localToISO, TZ } from "@/lib/format";
+import { horariosLivres } from "@/lib/slots";
+import { EXEMPLOS, entenderComando, type Intencao } from "@/lib/respira-comandos";
+
+const DURACAO_PADRAO = 50;
+
+export type AcaoRespira =
+  | { id: string; tipo: "agendar"; resumo: string; paciente_id: string | null; paciente_novo: { nome: string; telefone: string | null } | null; profissional_id: string; servico_id: string | null; inicio: string; fim: string; observacoes: string | null }
+  | { id: string; tipo: "remarcar"; resumo: string; agendamento_id: string; profissional_id: string; inicio: string; fim: string }
+  | { id: string; tipo: "cancelar"; resumo: string; agendamento_id: string };
+
+export type Ctx = { supabase: any; userId: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+export const norm = (s: string | null | undefined) =>
+  (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+export const dataLocal = (iso: string) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(new Date(iso));
+export const diaSemana = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long" }).format(new Date(iso));
+
+export type Entrada = Record<string, string | boolean | undefined>;
+
+async function temConflito(ctx: Ctx, profissionalId: string, inicio: string, fim: string, ignorar?: string) {
+  let q = ctx.supabase
+    .from("agendamentos")
+    .select("id, inicio, fim, pacientes(nome)")
+    .eq("profissional_id", profissionalId)
+    .neq("status", "cancelado")
+    .lt("inicio", fim)
+    .gt("fim", inicio);
+  if (ignorar) q = q.neq("id", ignorar);
+  const { data } = await q.limit(1);
+  return (data ?? [])[0] as { inicio: string; pacientes: { nome: string } | null } | undefined;
+}
+
+export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, acoes: AcaoRespira[]): Promise<unknown> {
+  const db = ctx.supabase;
+  switch (nome) {
+    case "buscar_pacientes": {
+      const busca = String(e["busca"] ?? "");
+      const dig = busca.replace(/\D/g, "");
+      const palavras = norm(busca).split(" ").filter((w) => w.length > 1);
+      let q = db.from("pacientes").select("id, nome, telefone_e164, data_nascimento, ativo").limit(400);
+      if (dig.length >= 8) q = q.ilike("telefone_e164", `%${dig.slice(-8)}%`);
+      const { data } = await q.order("nome");
+      const lista = (data ?? []) as { id: string; nome: string; telefone_e164: string | null; data_nascimento: string | null; ativo: boolean }[];
+      const achados = dig.length >= 8 ? lista : lista.filter((p) => palavras.every((w) => norm(p.nome).split(" ").some((n) => n.startsWith(w))));
+      const parciais = achados.length ? achados : lista.filter((p) => palavras.some((w) => w.length > 2 && norm(p.nome).includes(w)));
+      return { encontrados: parciais.slice(0, 8), aviso: achados.length ? undefined : parciais.length ? "Sem correspondência exata; estes são parecidos." : "Nenhum paciente encontrado." };
+    }
+    case "listar_profissionais_e_servicos": {
+      const [p, s] = await Promise.all([
+        db.from("profissionais").select("id, nome, especialidade").eq("ativo", true).order("nome"),
+        db.from("servicos").select("id, nome, duracao_min").eq("ativo", true).order("nome"),
+      ]);
+      return { profissionais: p.data ?? [], servicos: s.data ?? [] };
+    }
+    case "consultar_agenda": {
+      const ini = String(e["data_inicio"]);
+      const fim = String(e["data_fim"] ?? ini);
+      let q = db
+        .from("agendamentos")
+        .select("id, inicio, fim, status, observacoes, pacientes(id, nome), profissionais(id, nome), servicos(nome)")
+        .gte("inicio", localToISO(ini, "00:00"))
+        .lt("inicio", localToISO(fim, "23:59"))
+        .order("inicio")
+        .limit(80);
+      if (e["paciente_id"]) q = q.eq("paciente_id", e["paciente_id"]);
+      if (e["profissional_id"]) q = q.eq("profissional_id", e["profissional_id"]);
+      if (!e["incluir_cancelados"]) q = q.neq("status", "cancelado");
+      const { data, error } = await q;
+      if (error) return { erro: error.message };
+      return {
+        atendimentos: (data ?? []).map((a: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+          agendamento_id: a.id,
+          data: fmtDate(a.inicio),
+          dia: diaSemana(a.inicio),
+          hora: `${fmtTime(a.inicio)}–${fmtTime(a.fim)}`,
+          status: a.status,
+          paciente: a.pacientes?.nome,
+          profissional: a.profissionais?.nome,
+          servico: a.servicos?.nome ?? null,
+          obs: a.observacoes,
+        })),
+      };
+    }
+    case "horarios_livres": {
+      const data = String(e["data"]);
+      let duracao = DURACAO_PADRAO;
+      if (e["servico_id"]) {
+        const { data: s } = await db.from("servicos").select("duracao_min").eq("id", e["servico_id"]).maybeSingle();
+        duracao = s?.duracao_min ?? duracao;
+      }
+      let jq = db.from("profissional_horarios").select("profissional_id, dia_semana, inicio, fim, profissionais!inner(ativo)").eq("profissionais.ativo", true);
+      if (e["profissional_id"]) jq = jq.eq("profissional_id", e["profissional_id"]);
+      const [{ data: janelas }, { data: ocupados }, { data: profs }] = await Promise.all([
+        jq,
+        db.from("agendamentos").select("profissional_id, inicio, fim").neq("status", "cancelado").gte("inicio", localToISO(data, "00:00")).lt("inicio", localToISO(data, "23:59")),
+        db.from("profissionais").select("id, nome"),
+      ]);
+      if (!janelas?.length) return { aviso: "Nenhum horário de atendimento cadastrado para isso (Fisioterapeutas → Editar → Horários). Pode agendar mesmo assim num horário que o usuário escolher." };
+      const slots = horariosLivres({ data, duracaoMin: duracao, janelas, ocupados: ocupados ?? [], agora: new Date(), antecedenciaMin: 0 });
+      const nomes = new Map((profs ?? []).map((p: { id: string; nome: string }) => [p.id, p.nome]));
+      const porProf: Record<string, string[]> = {};
+      for (const s of slots) (porProf[String(nomes.get(s.profissional_id) ?? s.profissional_id)] ??= []).push(fmtTime(s.inicio));
+      return { data, duracao_min: duracao, livres: porProf };
+    }
+    case "propor_agendamento": {
+      const data = String(e["data"] ?? "");
+      const hora = String(e["hora"] ?? "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !/^\d{1,2}:\d{2}$/.test(hora)) return { erro: "Data ou hora inválida" };
+      const [{ data: prof }, serv, pac] = await Promise.all([
+        db.from("profissionais").select("id, nome, ativo").eq("id", e["profissional_id"]).maybeSingle(),
+        e["servico_id"] ? db.from("servicos").select("id, nome, duracao_min").eq("id", e["servico_id"]).maybeSingle() : Promise.resolve({ data: null }),
+        e["paciente_id"] ? db.from("pacientes").select("id, nome").eq("id", e["paciente_id"]).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      if (!prof) return { erro: "Profissional não encontrado" };
+      if (e["paciente_id"] && !pac.data) return { erro: "Paciente não encontrado" };
+      const novoNome = String(e["paciente_novo_nome"] ?? "").trim();
+      if (!pac.data && !novoNome) return { erro: "Informe o paciente (busque com buscar_pacientes)" };
+      const inicio = localToISO(data, hora.padStart(5, "0"));
+      if (new Date(inicio).getTime() < Date.now() - 5 * 60000) return { erro: "Esse horário já passou" };
+      const fim = new Date(new Date(inicio).getTime() + (serv.data?.duracao_min ?? DURACAO_PADRAO) * 60000).toISOString();
+      const c = await temConflito(ctx, prof.id, inicio, fim);
+      if (c) return { erro: `${prof.nome} já tem ${c.pacientes?.nome ?? "um atendimento"} às ${fmtTime(c.inicio)}. Sugira outro horário (use horarios_livres).` };
+      const nomePac = pac.data?.nome ?? `${novoNome} (paciente novo)`;
+      const acao: AcaoRespira = {
+        id: crypto.randomUUID(),
+        tipo: "agendar",
+        resumo: `${nomePac} · ${serv.data?.nome ?? "Atendimento"} com ${prof.nome} · ${diaSemana(inicio)}, ${fmtDate(inicio)} às ${fmtTime(inicio)}`,
+        paciente_id: pac.data?.id ?? null,
+        paciente_novo: pac.data ? null : { nome: novoNome, telefone: String(e["paciente_novo_telefone"] ?? "") || null },
+        profissional_id: prof.id,
+        servico_id: serv.data?.id ?? null,
+        inicio,
+        fim,
+        observacoes: String(e["observacoes"] ?? "") || null,
+      };
+      acoes.push(acao);
+      return { ok: true, mostrado_para_confirmar: acao.resumo };
+    }
+    case "propor_remarcacao": {
+      const { data: a } = await db.from("agendamentos").select("id, inicio, fim, profissional_id, status, pacientes(nome), profissionais(nome)").eq("id", e["agendamento_id"]).maybeSingle();
+      if (!a) return { erro: "Atendimento não encontrado" };
+      const profId = String(e["profissional_id"] ?? a.profissional_id);
+      const inicio = localToISO(String(e["data"]), String(e["hora"]).padStart(5, "0"));
+      const fim = new Date(new Date(inicio).getTime() + (new Date(a.fim).getTime() - new Date(a.inicio).getTime())).toISOString();
+      const c = await temConflito(ctx, profId, inicio, fim, a.id);
+      if (c) return { erro: `Conflito com ${c.pacientes?.nome ?? "outro atendimento"} às ${fmtTime(c.inicio)}.` };
+      const acao: AcaoRespira = {
+        id: crypto.randomUUID(),
+        tipo: "remarcar",
+        resumo: `${a.pacientes?.nome}: de ${fmtDate(a.inicio)} ${fmtTime(a.inicio)} para ${diaSemana(inicio)}, ${fmtDate(inicio)} às ${fmtTime(inicio)}`,
+        agendamento_id: a.id,
+        profissional_id: profId,
+        inicio,
+        fim,
+      };
+      acoes.push(acao);
+      return { ok: true, mostrado_para_confirmar: acao.resumo };
+    }
+    case "propor_cancelamento": {
+      const { data: a } = await db.from("agendamentos").select("id, inicio, pacientes(nome), profissionais(nome)").eq("id", e["agendamento_id"]).maybeSingle();
+      if (!a) return { erro: "Atendimento não encontrado" };
+      const acao: AcaoRespira = {
+        id: crypto.randomUUID(),
+        tipo: "cancelar",
+        resumo: `Cancelar ${a.pacientes?.nome} · ${fmtDate(a.inicio)} às ${fmtTime(a.inicio)} com ${a.profissionais?.nome}`,
+        agendamento_id: a.id,
+      };
+      acoes.push(acao);
+      return { ok: true, mostrado_para_confirmar: acao.resumo };
+    }
+  }
+  return { erro: "Ferramenta desconhecida" };
+}
+
+
+// ---------------------------------------------------------------------------
+// Modo comandos (sem IA): entende frases fixas e usa as mesmas ferramentas acima.
+// ---------------------------------------------------------------------------
+
+type Resposta = { texto: string; sugestoes: string[] };
+type PacienteAchado = { id: string; nome: string };
+const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+async function acharPaciente(ctx: Ctx, nome: string): Promise<{ um?: PacienteAchado; varios?: PacienteAchado[] }> {
+  const r = (await executarFerramenta(ctx, "buscar_pacientes", { busca: nome }, [])) as { encontrados: PacienteAchado[]; aviso?: string };
+  const lista = r.encontrados ?? [];
+  const exato = lista.filter((p) => norm(p.nome) === norm(nome));
+  if (exato.length === 1) return { um: exato[0] };
+  if (lista.length === 1 && !r.aviso) return { um: lista[0] };
+  return { varios: lista };
+}
+
+function comandoAgendar(i: Extract<Intencao, { tipo: "agendar" }>, o: Partial<{ nome: string; data: string; hora: string; servico: string; profissional: string; novo: boolean }> = {}) {
+  const v = { ...i, ...o };
+  return [
+    "agendar",
+    v.novo ? "novo paciente" : "",
+    v.nome,
+    v.data ? `dia ${ddmm(v.data)}` : "",
+    v.hora ? `às ${v.hora.replace(":00", "h").replace(":", "h")}` : "",
+    v.servico ?? "",
+    v.profissional ? `com ${v.profissional}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function linhasAgenda(itens: { data: string; dia: string; hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], comData: boolean) {
+  return itens
+    .map((a) => `• ${comData ? `${a.dia.split("-")[0]} ${a.data.slice(0, 5)} ` : ""}${a.hora.split("–")[0]} ${a.paciente ?? ""}${a.servico ? ` (${a.servico})` : ""} – ${a.profissional?.split(" ")[0] ?? ""}${a.status === "confirmado" ? " ✓" : a.status === "solicitado" ? " ⏳" : ""}`)
+    .join("\n");
+}
+
+export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespira[]): Promise<Resposta> {
+  const db = ctx.supabase;
+  const hoje = dataLocal(new Date().toISOString());
+  const [{ data: servs }, { data: profs }, { data: meuProf }] = await Promise.all([
+    db.from("servicos").select("id, nome").eq("ativo", true).order("nome"),
+    db.from("profissionais").select("id, nome").eq("ativo", true).order("nome"),
+    db.from("profissionais").select("id, nome").eq("user_id", ctx.userId).eq("ativo", true).maybeSingle(),
+  ]);
+  const servicos = (servs ?? []) as { id: string; nome: string }[];
+  const profissionais = (profs ?? []) as { id: string; nome: string }[];
+  const i = entenderComando(texto, hoje, { servicos: servicos.map((s) => s.nome), profissionais: profissionais.map((p) => p.nome) });
+  const profId = (nome: string | null) => profissionais.find((p) => p.nome === nome)?.id;
+
+  switch (i.tipo) {
+    case "ajuda":
+      return {
+        texto: "Ainda não entendi esse pedido. Eu entendo comandos como:\n" + EXEMPLOS.map((e) => `• ${e}`).join("\n"),
+        sugestoes: EXEMPLOS.slice(0, 4),
+      };
+
+    case "agenda": {
+      const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
+      const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+      const quem = i.profissional ? ` de ${i.profissional.split(" ")[0]}` : "";
+      const lista = r.atendimentos ?? [];
+      if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+      return { texto: `Agenda${quem} ${periodo} (${lista.length}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+    }
+
+    case "livres": {
+      const r = (await executarFerramenta(ctx, "horarios_livres", { data: i.data, profissional_id: profId(i.profissional), servico_id: servicos.find((s) => s.nome === i.servico)?.id }, [])) as { livres?: Record<string, string[]>; aviso?: string };
+      if (r.aviso) return { texto: r.aviso, sugestoes: [] };
+      const entradas = Object.entries(r.livres ?? {});
+      const dia = i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`;
+      if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: [`Horários livres dia ${ddmm(somaDiasIso(i.data, 1))}`] };
+      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [] };
+    }
+
+    case "consultar_paciente": {
+      const a = await acharPaciente(ctx, i.nome);
+      if (!a.um) {
+        if (!a.varios?.length) return { texto: `Não encontrei paciente com o nome “${nomeOriginal(texto, i.nome)}”.`, sugestoes: [] };
+        return { texto: "Encontrei mais de um. Qual deles?", sugestoes: a.varios.slice(0, 5).map((p) => `Em que horário está ${p.nome}?`) };
+      }
+      const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: hoje, data_fim: somaDiasIso(hoje, 120), paciente_id: a.um.id }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
+      const lista = r.atendimentos ?? [];
+      if (!lista.length) return { texto: `${a.um.nome} não tem atendimentos marcados a partir de hoje.`, sugestoes: [`Agendar ${a.um.nome}`] };
+      return { texto: `Próximos atendimentos de ${a.um.nome}:\n${linhasAgenda(lista.slice(0, 6), true)}`, sugestoes: [] };
+    }
+
+    case "agendar": {
+      if (!i.nome) return { texto: "Qual paciente? Ex.: “Agendar Joaquim Vilela quarta às 15h pilates”.", sugestoes: [] };
+      if (!i.data || !i.hora)
+        return {
+          texto: `Para agendar ${i.nome}, diga também o dia e a hora. Ex.: “${comandoAgendar(i, { data: i.data ?? somaDiasIso(hoje, 1), hora: i.hora ?? "15:00" })}”.`,
+          sugestoes: [],
+        };
+      let pacienteId: string | undefined;
+      let nomeExibido = i.nome;
+      if (!i.novo) {
+        const a = await acharPaciente(ctx, i.nome);
+        if (!a.um) {
+          if (!a.varios?.length) {
+            const nome = nomeOriginal(texto, i.nome);
+            return { texto: `Não encontrei “${nome}”. É paciente novo?`, sugestoes: [comandoAgendar(i, { novo: true, nome })] };
+          }
+          return { texto: "Encontrei mais de um. Qual deles?", sugestoes: a.varios.slice(0, 5).map((p) => comandoAgendar(i, { nome: p.nome })) };
+        }
+        pacienteId = a.um.id;
+        nomeExibido = a.um.nome;
+      }
+      let servico = servicos.find((s) => s.nome === i.servico);
+      if (!servico && servicos.length === 1) servico = servicos[0];
+      if (!servico && servicos.length > 1)
+        return { texto: `Qual procedimento para ${nomeExibido}?`, sugestoes: servicos.slice(0, 6).map((s) => comandoAgendar(i, { nome: nomeExibido, servico: s.nome })) };
+      let prof = profissionais.find((p) => p.nome === i.profissional) ?? (meuProf as { id: string; nome: string } | null) ?? (profissionais.length === 1 ? profissionais[0] : undefined);
+      if (!prof) return { texto: "Com qual fisioterapeuta?", sugestoes: profissionais.slice(0, 6).map((p) => comandoAgendar(i, { nome: nomeExibido, servico: servico?.nome, profissional: p.nome })) };
+      const r = (await executarFerramenta(
+        ctx,
+        "propor_agendamento",
+        {
+          paciente_id: pacienteId,
+          paciente_novo_nome: i.novo ? nomeOriginal(texto, i.nome) : undefined,
+          paciente_novo_telefone: i.telefone ?? undefined,
+          profissional_id: prof.id,
+          servico_id: servico?.id,
+          data: i.data,
+          hora: i.hora,
+        },
+        acoes,
+      )) as { ok?: boolean; erro?: string };
+      if (r.ok) return { texto: "Confira e confirme no cartão abaixo:", sugestoes: [] };
+      const livres = (await executarFerramenta(ctx, "horarios_livres", { data: i.data, profissional_id: prof.id, servico_id: servico?.id }, [])) as { livres?: Record<string, string[]> };
+      const hs = Object.values(livres.livres ?? {})[0] ?? [];
+      const perto = [...hs].sort((x, y) => Math.abs(Number(x.replace(":", "")) - Number(i.hora!.replace(":", ""))) - Math.abs(Number(y.replace(":", "")) - Number(i.hora!.replace(":", "")))).slice(0, 3);
+      return {
+        texto: `${(r.erro ?? "Não foi possível agendar.").replace(/ Sugira outro horário.*$/, "")}${perto.length ? "\nHorários livres próximos:" : ""}`,
+        sugestoes: perto.sort().map((h) => comandoAgendar(i, { nome: nomeExibido, hora: h, servico: servico?.nome, profissional: prof!.nome })),
+      };
+    }
+
+    case "cancelar":
+    case "remarcar": {
+      if (!i.nome) return { texto: `Qual paciente? Ex.: “${i.tipo === "cancelar" ? "Cancelar Joaquim Vilela amanhã" : "Remarcar Alice Silva para sexta às 10h"}”.`, sugestoes: [] };
+      const a = await acharPaciente(ctx, i.nome);
+      if (!a.um) {
+        if (!a.varios?.length) return { texto: `Não encontrei “${nomeOriginal(texto, i.nome)}”.`, sugestoes: [] };
+        return { texto: "Encontrei mais de um. Qual deles?", sugestoes: a.varios.slice(0, 5).map((p) => texto.replace(new RegExp(i.nome.split(" ")[0], "i"), p.nome)) };
+      }
+      const ini = i.tipo === "cancelar" && i.data ? i.data : hoje;
+      const fimP = i.tipo === "cancelar" && i.data ? i.data : somaDiasIso(hoje, 120);
+      const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: ini, data_fim: fimP, paciente_id: a.um.id }, [])) as { atendimentos?: { agendamento_id: string; data: string; hora: string }[] };
+      const lista = (r.atendimentos ?? []).filter((x) => x);
+      if (!lista.length) return { texto: `${a.um.nome} não tem atendimento marcado${i.tipo === "cancelar" && i.data ? ` em ${ddmm(i.data)}` : ""}.`, sugestoes: [] };
+      const alvo = lista[0];
+      if (i.tipo === "cancelar") {
+        if (lista.length > 1 && !i.data)
+          return { texto: `${a.um.nome} tem ${lista.length} atendimentos marcados. Qual cancelar?`, sugestoes: lista.slice(0, 5).map((x) => `cancelar ${a.um!.nome} dia ${x.data.slice(0, 5)}`) };
+        await executarFerramenta(ctx, "propor_cancelamento", { agendamento_id: alvo.agendamento_id }, acoes);
+        return { texto: "Confira e confirme no cartão abaixo:", sugestoes: [] };
+      }
+      if (!i.data || !i.hora) return { texto: `Para quando? Ex.: “Remarcar ${a.um.nome} para sexta às 10h”.`, sugestoes: [] };
+      const rr = (await executarFerramenta(ctx, "propor_remarcacao", { agendamento_id: alvo.agendamento_id, data: i.data, hora: i.hora }, acoes)) as { ok?: boolean; erro?: string };
+      return rr.ok
+        ? { texto: `Vou remarcar o próximo atendimento (${alvo.data.slice(0, 5)} ${alvo.hora.split("–")[0]}). Confira e confirme:`, sugestoes: [] }
+        : { texto: rr.erro ?? "Não foi possível remarcar.", sugestoes: [`Horários livres dia ${ddmm(i.data)}`] };
+    }
+  }
+}
+
+function somaDiasIso(iso: string, n: number) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Recupera o nome como foi escrito/falado (com acentos), a partir da versão normalizada. */
+function nomeOriginal(texto: string, nomeNorm: string): string {
+  const alvo = new Set(nomeNorm.split(" "));
+  const palavras = texto.split(/\s+/).filter((w) => alvo.has(norm(w)));
+  const nome = (palavras.length ? palavras : nomeNorm.split(" ")).join(" ");
+  return nome.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, e: string, c: string) => e + c.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, (m) => m.toLowerCase());
+}

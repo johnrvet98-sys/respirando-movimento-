@@ -3,18 +3,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { fmtDate, fmtTime, localToISO, TZ } from "@/lib/format";
-import { horariosLivres } from "@/lib/slots";
 
 const MODELO_PADRAO = "claude-sonnet-5-5";
-const DURACAO_PADRAO = 50;
 
-export type AcaoRespira =
-  | { id: string; tipo: "agendar"; resumo: string; paciente_id: string | null; paciente_novo: { nome: string; telefone: string | null } | null; profissional_id: string; servico_id: string | null; inicio: string; fim: string; observacoes: string | null }
-  | { id: string; tipo: "remarcar"; resumo: string; agendamento_id: string; profissional_id: string; inicio: string; fim: string }
-  | { id: string; tipo: "cancelar"; resumo: string; agendamento_id: string };
+export type { AcaoRespira } from "@/server/respira.server";
+import type { AcaoRespira, Ctx, Entrada } from "@/server/respira.server";
 
-type Ctx = { supabase: any; userId: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 async function chaveIA(): Promise<string | null> {
   const env = process.env["ANTHROPIC_API_KEY"];
@@ -23,11 +17,6 @@ async function chaveIA(): Promise<string | null> {
   const { data } = await supabaseAdmin.from("app_secrets").select("valor").eq("chave", "ANTHROPIC_API_KEY").maybeSingle();
   return data?.valor || null;
 }
-
-const norm = (s: string | null | undefined) =>
-  (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-const dataLocal = (iso: string) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(new Date(iso));
-const diaSemana = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long" }).format(new Date(iso));
 
 // ---------------------------------------------------------------------------
 const FERRAMENTAS = [
@@ -100,175 +89,27 @@ const FERRAMENTAS = [
   },
 ];
 
-type Entrada = Record<string, string | boolean | undefined>;
-
-async function temConflito(ctx: Ctx, profissionalId: string, inicio: string, fim: string, ignorar?: string) {
-  let q = ctx.supabase
-    .from("agendamentos")
-    .select("id, inicio, fim, pacientes(nome)")
-    .eq("profissional_id", profissionalId)
-    .neq("status", "cancelado")
-    .lt("inicio", fim)
-    .gt("fim", inicio);
-  if (ignorar) q = q.neq("id", ignorar);
-  const { data } = await q.limit(1);
-  return (data ?? [])[0] as { inicio: string; pacientes: { nome: string } | null } | undefined;
-}
-
-async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, acoes: AcaoRespira[]): Promise<unknown> {
-  const db = ctx.supabase;
-  switch (nome) {
-    case "buscar_pacientes": {
-      const busca = String(e["busca"] ?? "");
-      const dig = busca.replace(/\D/g, "");
-      const palavras = norm(busca).split(" ").filter((w) => w.length > 1);
-      let q = db.from("pacientes").select("id, nome, telefone_e164, data_nascimento, ativo").limit(400);
-      if (dig.length >= 8) q = q.ilike("telefone_e164", `%${dig.slice(-8)}%`);
-      const { data } = await q.order("nome");
-      const lista = (data ?? []) as { id: string; nome: string; telefone_e164: string | null; data_nascimento: string | null; ativo: boolean }[];
-      const achados = dig.length >= 8 ? lista : lista.filter((p) => palavras.every((w) => norm(p.nome).split(" ").some((n) => n.startsWith(w))));
-      const parciais = achados.length ? achados : lista.filter((p) => palavras.some((w) => w.length > 2 && norm(p.nome).includes(w)));
-      return { encontrados: parciais.slice(0, 8), aviso: achados.length ? undefined : parciais.length ? "Sem correspondência exata; estes são parecidos." : "Nenhum paciente encontrado." };
-    }
-    case "listar_profissionais_e_servicos": {
-      const [p, s] = await Promise.all([
-        db.from("profissionais").select("id, nome, especialidade").eq("ativo", true).order("nome"),
-        db.from("servicos").select("id, nome, duracao_min").eq("ativo", true).order("nome"),
-      ]);
-      return { profissionais: p.data ?? [], servicos: s.data ?? [] };
-    }
-    case "consultar_agenda": {
-      const ini = String(e["data_inicio"]);
-      const fim = String(e["data_fim"] ?? ini);
-      let q = db
-        .from("agendamentos")
-        .select("id, inicio, fim, status, observacoes, pacientes(id, nome), profissionais(id, nome), servicos(nome)")
-        .gte("inicio", localToISO(ini, "00:00"))
-        .lt("inicio", localToISO(fim, "23:59"))
-        .order("inicio")
-        .limit(80);
-      if (e["paciente_id"]) q = q.eq("paciente_id", e["paciente_id"]);
-      if (e["profissional_id"]) q = q.eq("profissional_id", e["profissional_id"]);
-      if (!e["incluir_cancelados"]) q = q.neq("status", "cancelado");
-      const { data, error } = await q;
-      if (error) return { erro: error.message };
-      return {
-        atendimentos: (data ?? []).map((a: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
-          agendamento_id: a.id,
-          data: fmtDate(a.inicio),
-          dia: diaSemana(a.inicio),
-          hora: `${fmtTime(a.inicio)}–${fmtTime(a.fim)}`,
-          status: a.status,
-          paciente: a.pacientes?.nome,
-          profissional: a.profissionais?.nome,
-          servico: a.servicos?.nome ?? null,
-          obs: a.observacoes,
-        })),
-      };
-    }
-    case "horarios_livres": {
-      const data = String(e["data"]);
-      let duracao = DURACAO_PADRAO;
-      if (e["servico_id"]) {
-        const { data: s } = await db.from("servicos").select("duracao_min").eq("id", e["servico_id"]).maybeSingle();
-        duracao = s?.duracao_min ?? duracao;
-      }
-      let jq = db.from("profissional_horarios").select("profissional_id, dia_semana, inicio, fim, profissionais!inner(ativo)").eq("profissionais.ativo", true);
-      if (e["profissional_id"]) jq = jq.eq("profissional_id", e["profissional_id"]);
-      const [{ data: janelas }, { data: ocupados }, { data: profs }] = await Promise.all([
-        jq,
-        db.from("agendamentos").select("profissional_id, inicio, fim").neq("status", "cancelado").gte("inicio", localToISO(data, "00:00")).lt("inicio", localToISO(data, "23:59")),
-        db.from("profissionais").select("id, nome"),
-      ]);
-      if (!janelas?.length) return { aviso: "Nenhum horário de atendimento cadastrado para isso (Fisioterapeutas → Editar → Horários). Pode agendar mesmo assim num horário que o usuário escolher." };
-      const slots = horariosLivres({ data, duracaoMin: duracao, janelas, ocupados: ocupados ?? [], agora: new Date(), antecedenciaMin: 0 });
-      const nomes = new Map((profs ?? []).map((p: { id: string; nome: string }) => [p.id, p.nome]));
-      const porProf: Record<string, string[]> = {};
-      for (const s of slots) (porProf[String(nomes.get(s.profissional_id) ?? s.profissional_id)] ??= []).push(fmtTime(s.inicio));
-      return { data, duracao_min: duracao, livres: porProf };
-    }
-    case "propor_agendamento": {
-      const data = String(e["data"] ?? "");
-      const hora = String(e["hora"] ?? "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !/^\d{1,2}:\d{2}$/.test(hora)) return { erro: "Data ou hora inválida" };
-      const [{ data: prof }, serv, pac] = await Promise.all([
-        db.from("profissionais").select("id, nome, ativo").eq("id", e["profissional_id"]).maybeSingle(),
-        e["servico_id"] ? db.from("servicos").select("id, nome, duracao_min").eq("id", e["servico_id"]).maybeSingle() : Promise.resolve({ data: null }),
-        e["paciente_id"] ? db.from("pacientes").select("id, nome").eq("id", e["paciente_id"]).maybeSingle() : Promise.resolve({ data: null }),
-      ]);
-      if (!prof) return { erro: "Profissional não encontrado" };
-      if (e["paciente_id"] && !pac.data) return { erro: "Paciente não encontrado" };
-      const novoNome = String(e["paciente_novo_nome"] ?? "").trim();
-      if (!pac.data && !novoNome) return { erro: "Informe o paciente (busque com buscar_pacientes)" };
-      const inicio = localToISO(data, hora.padStart(5, "0"));
-      if (new Date(inicio).getTime() < Date.now() - 5 * 60000) return { erro: "Esse horário já passou" };
-      const fim = new Date(new Date(inicio).getTime() + (serv.data?.duracao_min ?? DURACAO_PADRAO) * 60000).toISOString();
-      const c = await temConflito(ctx, prof.id, inicio, fim);
-      if (c) return { erro: `${prof.nome} já tem ${c.pacientes?.nome ?? "um atendimento"} às ${fmtTime(c.inicio)}. Sugira outro horário (use horarios_livres).` };
-      const nomePac = pac.data?.nome ?? `${novoNome} (paciente novo)`;
-      const acao: AcaoRespira = {
-        id: crypto.randomUUID(),
-        tipo: "agendar",
-        resumo: `${nomePac} · ${serv.data?.nome ?? "Atendimento"} com ${prof.nome} · ${diaSemana(inicio)}, ${fmtDate(inicio)} às ${fmtTime(inicio)}`,
-        paciente_id: pac.data?.id ?? null,
-        paciente_novo: pac.data ? null : { nome: novoNome, telefone: String(e["paciente_novo_telefone"] ?? "") || null },
-        profissional_id: prof.id,
-        servico_id: serv.data?.id ?? null,
-        inicio,
-        fim,
-        observacoes: String(e["observacoes"] ?? "") || null,
-      };
-      acoes.push(acao);
-      return { ok: true, mostrado_para_confirmar: acao.resumo };
-    }
-    case "propor_remarcacao": {
-      const { data: a } = await db.from("agendamentos").select("id, inicio, fim, profissional_id, status, pacientes(nome), profissionais(nome)").eq("id", e["agendamento_id"]).maybeSingle();
-      if (!a) return { erro: "Atendimento não encontrado" };
-      const profId = String(e["profissional_id"] ?? a.profissional_id);
-      const inicio = localToISO(String(e["data"]), String(e["hora"]).padStart(5, "0"));
-      const fim = new Date(new Date(inicio).getTime() + (new Date(a.fim).getTime() - new Date(a.inicio).getTime())).toISOString();
-      const c = await temConflito(ctx, profId, inicio, fim, a.id);
-      if (c) return { erro: `Conflito com ${c.pacientes?.nome ?? "outro atendimento"} às ${fmtTime(c.inicio)}.` };
-      const acao: AcaoRespira = {
-        id: crypto.randomUUID(),
-        tipo: "remarcar",
-        resumo: `${a.pacientes?.nome}: de ${fmtDate(a.inicio)} ${fmtTime(a.inicio)} para ${diaSemana(inicio)}, ${fmtDate(inicio)} às ${fmtTime(inicio)}`,
-        agendamento_id: a.id,
-        profissional_id: profId,
-        inicio,
-        fim,
-      };
-      acoes.push(acao);
-      return { ok: true, mostrado_para_confirmar: acao.resumo };
-    }
-    case "propor_cancelamento": {
-      const { data: a } = await db.from("agendamentos").select("id, inicio, pacientes(nome), profissionais(nome)").eq("id", e["agendamento_id"]).maybeSingle();
-      if (!a) return { erro: "Atendimento não encontrado" };
-      const acao: AcaoRespira = {
-        id: crypto.randomUUID(),
-        tipo: "cancelar",
-        resumo: `Cancelar ${a.pacientes?.nome} · ${fmtDate(a.inicio)} às ${fmtTime(a.inicio)} com ${a.profissionais?.nome}`,
-        agendamento_id: a.id,
-      };
-      acoes.push(acao);
-      return { ok: true, mostrado_para_confirmar: acao.resumo };
-    }
-  }
-  return { erro: "Ferramenta desconhecida" };
-}
-
 // ---------------------------------------------------------------------------
 const msgZ = z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) });
 
 export const conversarRespira = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ mensagens: z.array(msgZ).min(1).max(30) }).parse(d))
-  .handler(async ({ data, context }): Promise<{ texto: string; acoes: AcaoRespira[] }> => {
+  .handler(async ({ data, context }): Promise<{ texto: string; acoes: AcaoRespira[]; sugestoes: string[]; modo: "ia" | "comandos" }> => {
     const ctx = context as unknown as Ctx;
     const { data: staff } = await ctx.supabase.rpc("is_staff", { _user_id: ctx.userId });
     if (!staff) throw new Error("A Respira é para a equipe da clínica");
     const chave = await chaveIA();
-    if (!chave) throw new Error("A Respira ainda não foi ativada. Um administrador precisa salvar a chave da IA em Configurações → Clínica.");
+    const srv = await import("@/server/respira.server");
+    const { executarFerramenta, diaSemana, dataLocal } = srv;
+    const { fmtDate, fmtTime } = await import("@/lib/format");
+    if (!chave) {
+      // Sem chave de IA: modo comandos (grátis), responde à última mensagem.
+      const acoes: AcaoRespira[] = [];
+      const ultima = [...data.mensagens].reverse().find((m) => m.role === "user")?.content ?? "";
+      const r = await srv.responderComando(ctx, ultima, acoes);
+      return { texto: r.texto, acoes, sugestoes: r.sugestoes, modo: "comandos" as const };
+    }
 
     const [{ data: perfil }, { data: prof }, { data: clinica }] = await Promise.all([
       ctx.supabase.from("profiles").select("nome").eq("id", ctx.userId).maybeSingle(),
@@ -316,7 +157,7 @@ Regras:
       const usos = j.content.filter((c) => c.type === "tool_use");
       if (j.stop_reason !== "tool_use" || !usos.length) {
         const texto = j.content.filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-        return { texto: texto || (acoes.length ? "Pronto! É só confirmar no cartão abaixo." : "Certo."), acoes };
+        return { texto: texto || (acoes.length ? "Pronto! É só confirmar no cartão abaixo." : "Certo."), acoes, sugestoes: [], modo: "ia" };
       }
       const resultados = [];
       for (const u of usos) {
@@ -330,7 +171,7 @@ Regras:
       }
       msgs.push({ role: "user", content: resultados });
     }
-    return { texto: "Não consegui concluir. Pode reformular o pedido?", acoes };
+    return { texto: "Não consegui concluir. Pode reformular o pedido?", acoes, sugestoes: [], modo: "ia" };
   });
 
 // ---------------------------------------------------------------------------
