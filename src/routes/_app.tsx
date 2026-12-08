@@ -148,11 +148,15 @@ function AppLayout() {
   const me = useMe();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
+  // Links de confirmação antigos (que apontavam para a página inicial) vão para o login.
+  const [veioDoEmail] = useState(() => typeof window !== "undefined" && /(^|&)type=(signup|email)/.test(window.location.hash.slice(1)));
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!me.loading && !me.session) void navigate({ to: "/login" });
   }, [me.loading, me.session, navigate]);
+
+  if (veioDoEmail) return <Navigate to="/login" search={{ confirmado: "1" } as never} replace />;
 
   if (me.loading || !me.session) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div>;
