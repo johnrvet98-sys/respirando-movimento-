@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { Respira } from "@/components/Respira";
 import { useMe, ROLE_LABEL } from "@/lib/session";
 import { useSettings } from "@/lib/queries";
 import { urlAssinada } from "@/lib/storage";
@@ -217,6 +218,7 @@ function AppLayout() {
           <Outlet />
         </div>
       </main>
+      <Respira />
     </div>
   );
 }

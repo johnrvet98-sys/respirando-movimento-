@@ -334,7 +334,7 @@ function ChaveIA() {
     setBusy(true);
     try {
       await salvarChaveIA({ data: { chave: valor } });
-      toast.success(valor ? "Leitura automática de fichas ativada" : "Chave removida");
+      toast.success(valor ? "IA ativada: Respira e leitura de fichas" : "Chave removida");
       setChave("");
       void q.refetch();
     } catch (e) {
@@ -345,9 +345,9 @@ function ChaveIA() {
   }
   return (
     <Card>
-      <h3 className="mb-1 text-base">Leitura automática de fichas (IA)</h3>
+      <h3 className="mb-1 text-base">Inteligência artificial: Respira e leitura de fichas</h3>
       <p className="mb-3 text-sm text-muted-foreground">
-        Usada no botão “Fazer upload de dados do paciente”, em Pacientes, para ler PDFs, planilhas e documentos de outros sistemas.
+        Ativa a assistente Respira (bolinha flutuante) e o botão “Fazer upload de dados do paciente”, em Pacientes.
         Status: {q.data?.configurada ? <strong className="text-rm-green-deep">ativada</strong> : <strong className="text-destructive">desativada</strong>}
       </p>
       <div className="flex flex-wrap gap-2">

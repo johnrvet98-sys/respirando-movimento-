@@ -1,0 +1,341 @@
+// Respira: bolinha flutuante (arrastável para os cantos) que abre o chat da assistente.
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { CalendarCheck, CalendarX, Check, Loader2, Mic, MicOff, Send, Sparkles, Trash2, X } from "lucide-react";
+import { conversarRespira, executarAcaoRespira, type AcaoRespira } from "@/lib/respira.functions";
+import { errMsg } from "@/lib/format";
+import { useMe } from "@/lib/session";
+
+type Msg = { role: "user" | "assistant"; content: string; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
+type Canto = "tl" | "tr" | "bl" | "br";
+
+const TAM = 58;
+const MARGEM = 16;
+const CHAVE_CANTO = "respira-canto";
+const CHAVE_CONVERSA = "respira-conversa";
+
+function ler<T>(k: string, padrao: T): T {
+  try {
+    const v = localStorage.getItem(k);
+    return v ? (JSON.parse(v) as T) : padrao;
+  } catch {
+    return padrao;
+  }
+}
+function gravar(k: string, v: unknown) {
+  try {
+    localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* modo privado */
+  }
+}
+
+function posicaoDoCanto(c: Canto) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const baixo = h - TAM - MARGEM - 8;
+  return { x: c.endsWith("l") ? MARGEM : w - TAM - MARGEM, y: c.startsWith("t") ? MARGEM + 64 : baixo };
+}
+
+const SUGESTOES = ["Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h"];
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Reconhecedor = any;
+
+export function Respira() {
+  const me = useMe();
+  if (!me.isStaff) return null;
+  return <RespiraBolha />;
+}
+
+function RespiraBolha() {
+  const qc = useQueryClient();
+  const [canto, setCanto] = useState<Canto>(() => (typeof window === "undefined" ? "br" : ler<Canto>(CHAVE_CANTO, "br")));
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const inicioToque = useRef<{ px: number; py: number; x: number; y: number; moveu: boolean } | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [msgs, setMsgs] = useState<Msg[]>(() => (typeof window === "undefined" ? [] : ler<Msg[]>(CHAVE_CONVERSA, [])));
+  const [texto, setTexto] = useState("");
+  const [pensando, setPensando] = useState(false);
+  const [ouvindo, setOuvindo] = useState(false);
+  const rec = useRef<Reconhecedor>(null);
+  const fim = useRef<HTMLDivElement>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
+
+  const temVoz = typeof window !== "undefined" && Boolean((window as Reconhecedor).SpeechRecognition || (window as Reconhecedor).webkitSpeechRecognition);
+
+  useEffect(() => {
+    const ajustar = () => setPos(posicaoDoCanto(canto));
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    return () => window.removeEventListener("resize", ajustar);
+  }, [canto]);
+
+  useEffect(() => gravar(CHAVE_CONVERSA, msgs.slice(-40)), [msgs]);
+  useEffect(() => fim.current?.scrollIntoView({ behavior: "smooth" }), [msgs, pensando, aberto]);
+
+  // ---- arrastar ----
+  function onDown(e: React.PointerEvent) {
+    if (!pos) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    inicioToque.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, moveu: false };
+  }
+  function onMove(e: React.PointerEvent) {
+    const t = inicioToque.current;
+    if (!t) return;
+    const dx = e.clientX - t.px;
+    const dy = e.clientY - t.py;
+    if (!t.moveu && Math.hypot(dx, dy) < 6) return;
+    t.moveu = true;
+    setArrastando(true);
+    setPos({
+      x: Math.min(Math.max(4, t.x + dx), window.innerWidth - TAM - 4),
+      y: Math.min(Math.max(4, t.y + dy), window.innerHeight - TAM - 4),
+    });
+  }
+  function onUp() {
+    const t = inicioToque.current;
+    inicioToque.current = null;
+    setArrastando(false);
+    if (!t) return;
+    if (!t.moveu) return setAberto((a) => !a);
+    if (!pos) return;
+    const c: Canto = `${pos.y + TAM / 2 < window.innerHeight / 2 ? "t" : "b"}${pos.x + TAM / 2 < window.innerWidth / 2 ? "l" : "r"}` as Canto;
+    setCanto(c);
+    setPos(posicaoDoCanto(c));
+    gravar(CHAVE_CANTO, c);
+  }
+
+  // ---- voz ----
+  function alternarVoz() {
+    if (ouvindo) {
+      rec.current?.stop();
+      return;
+    }
+    const R = (window as Reconhecedor).SpeechRecognition || (window as Reconhecedor).webkitSpeechRecognition;
+    if (!R) return;
+    const r = new R();
+    r.lang = "pt-BR";
+    r.interimResults = true;
+    r.continuous = false;
+    const base = texto ? `${texto.trim()} ` : "";
+    r.onresult = (ev: Reconhecedor) => {
+      let t = "";
+      for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
+      setTexto(base + t);
+    };
+    r.onend = () => {
+      setOuvindo(false);
+      campo.current?.focus();
+    };
+    r.onerror = () => setOuvindo(false);
+    rec.current = r;
+    setOuvindo(true);
+    r.start();
+  }
+
+  // ---- conversa ----
+  async function enviar(conteudo?: string) {
+    const t = (conteudo ?? texto).trim();
+    if (!t || pensando) return;
+    rec.current?.stop();
+    const nova: Msg[] = [...msgs, { role: "user", content: t }];
+    setMsgs(nova);
+    setTexto("");
+    setPensando(true);
+    try {
+      const historico = nova
+        .filter((m) => !m.erro)
+        .slice(-16)
+        .map((m) => ({
+          role: m.role,
+          content: (m.content + (m.acoes?.length ? `\n[Cartões: ${m.acoes.map((a) => `${a.resumo} → ${a.estado === "ok" ? "confirmado" : a.estado === "cancelada" ? "descartado" : "aguardando"}`).join("; ")}]` : "")).slice(0, 4000),
+        }));
+      const r = await conversarRespira({ data: { mensagens: historico } });
+      setMsgs((m) => [...m, { role: "assistant", content: r.texto, acoes: r.acoes }]);
+    } catch (e) {
+      setMsgs((m) => [...m, { role: "assistant", content: errMsg(e), erro: true }]);
+    } finally {
+      setPensando(false);
+    }
+  }
+
+  async function confirmar(iMsg: number, acao: AcaoRespira) {
+    const marcar = (estado: "ok" | "cancelada" | "erro", info?: string) =>
+      setMsgs((ms) => ms.map((m, i) => (i === iMsg ? { ...m, acoes: m.acoes?.map((a) => (a.id === acao.id ? { ...a, estado, info } : a)) } : m)));
+    try {
+      const r = await executarAcaoRespira({ data: acao });
+      marcar("ok", r.mensagem);
+      void qc.invalidateQueries();
+    } catch (e) {
+      marcar("erro", errMsg(e));
+    }
+  }
+
+  if (!pos) return null;
+  const painelEmBaixo = canto.startsWith("b");
+  const painelDireita = canto.endsWith("r");
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="Abrir a Respira, assistente da clínica"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        style={{ left: pos.x, top: pos.y, width: TAM, height: TAM, touchAction: "none" }}
+        className={`fixed z-[60] flex select-none items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white/70 print:hidden ${
+          arrastando ? "scale-110 cursor-grabbing" : "cursor-pointer transition-all duration-300 ease-out hover:scale-105"
+        }`}
+      >
+        <span className="absolute inset-0 rounded-full" style={{ background: "linear-gradient(135deg, #0784CC 0%, #8DBA1E 100%)" }} />
+        {!aberto && <span className="absolute inset-0 animate-ping rounded-full bg-rm-blue/20 [animation-duration:3s]" />}
+        <span className="relative flex flex-col items-center leading-none">
+          {aberto ? <X className="h-6 w-6" /> : <Sparkles className="h-5 w-5" />}
+          {!aberto && <span className="mt-0.5 text-[9px] font-bold tracking-wide">Respira</span>}
+        </span>
+      </button>
+
+      {aberto && (
+        <div
+          role="dialog"
+          aria-label="Respira"
+          className={`fixed z-[59] flex flex-col overflow-hidden border bg-card shadow-2xl print:hidden
+            inset-x-2 max-h-[78vh] rounded-2xl sm:inset-x-auto sm:w-[380px] sm:max-h-[600px]
+            ${painelEmBaixo ? "bottom-[88px]" : "top-[148px]"} ${painelDireita ? "sm:right-4" : "sm:left-4"}`}
+          style={{ height: "min(600px, 78vh)" }}
+        >
+          <div className="flex items-center gap-2 px-4 py-3 text-white" style={{ background: "linear-gradient(135deg, #0784CC 0%, #069 60%, #8DBA1E 140%)" }}>
+            <Sparkles className="h-5 w-5" />
+            <div className="flex-1 leading-tight">
+              <div className="font-semibold">Respira</div>
+              <div className="text-[11px] opacity-85">Assistente da clínica · agenda e pacientes</div>
+            </div>
+            {msgs.length > 0 && (
+              <button type="button" onClick={() => setMsgs([])} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Limpar conversa" title="Limpar conversa">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            )}
+            <button type="button" onClick={() => setAberto(false)} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Fechar">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto bg-muted/30 p-3">
+            {msgs.length === 0 && (
+              <div className="space-y-3 pt-2 text-sm">
+                <p className="text-muted-foreground">
+                  Oi! Eu sou a <strong className="text-rm-blue">Respira</strong>. Peça por texto ou pelo microfone. Para agendar, remarcar ou cancelar eu preparo e você só confirma.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {SUGESTOES.map((s) => (
+                    <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border bg-card px-3 py-1.5 text-xs hover:border-rm-blue hover:text-rm-blue">
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {msgs.map((m, i) => (
+              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+                <div className="max-w-[88%] space-y-2">
+                  <div
+                    className={`whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+                      m.role === "user" ? "rounded-br-sm bg-rm-blue text-white" : m.erro ? "rounded-bl-sm bg-danger-soft text-destructive" : "rounded-bl-sm bg-card shadow-sm"
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                  {m.acoes?.map((a) => (
+                    <div key={a.id} className="rounded-xl border bg-card p-3 text-sm shadow-sm">
+                      <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rm-blue">
+                        {a.tipo === "cancelar" ? <CalendarX className="h-3.5 w-3.5 text-destructive" /> : <CalendarCheck className="h-3.5 w-3.5" />}
+                        {a.tipo === "agendar" ? "Novo agendamento" : a.tipo === "remarcar" ? "Remarcar" : "Cancelar atendimento"}
+                      </div>
+                      <div>{a.resumo}</div>
+                      {!a.estado || a.estado === "erro" ? (
+                        <>
+                          {a.estado === "erro" && <div className="mt-1 text-xs text-destructive">{a.info}</div>}
+                          <div className="mt-2 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void confirmar(i, a)}
+                              className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold text-white ${a.tipo === "cancelar" ? "bg-destructive" : "bg-rm-green"}`}
+                            >
+                              <Check className="h-3.5 w-3.5" /> Confirmar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, acoes: x.acoes?.map((y) => (y.id === a.id ? { ...y, estado: "cancelada" } : y)) } : x)))}
+                              className="rounded-md border px-3 py-1.5 text-xs"
+                            >
+                              Descartar
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <div className={`mt-1.5 text-xs font-semibold ${a.estado === "ok" ? "text-rm-green-deep" : "text-muted-foreground"}`}>
+                          {a.estado === "ok" ? a.info : "Descartado"}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {pensando && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" /> Respira está pensando…
+              </div>
+            )}
+            <div ref={fim} />
+          </div>
+
+          <form
+            className="flex items-end gap-2 border-t bg-card p-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void enviar();
+            }}
+          >
+            {temVoz && (
+              <button
+                type="button"
+                onClick={alternarVoz}
+                aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ouvindo ? "animate-pulse bg-destructive text-white" : "bg-rm-blue-soft text-rm-blue"}`}
+              >
+                {ouvindo ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+              </button>
+            )}
+            <textarea
+              ref={campo}
+              rows={1}
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void enviar();
+                }
+              }}
+              placeholder={ouvindo ? "Ouvindo…" : "Peça algo à Respira"}
+              className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-rm-blue sm:text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!texto.trim() || pensando}
+              aria-label="Enviar"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rm-blue text-white disabled:opacity-40"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
