@@ -21,7 +21,7 @@ export type SendResult =
   | { ok: false; error: string; retryable: boolean };
 
 export interface WhatsAppProvider {
-  name: "simulated" | "meta_cloud";
+  name: "simulated" | "meta_cloud" | "qr_code";
   send(input: SendInput): Promise<SendResult>;
 }
 
@@ -88,8 +88,56 @@ const metaProvider: WhatsAppProvider = {
   },
 };
 
+// ---- WhatsApp por QR Code (gateway na Railway, kit do G&P Notify) ----
+// URL e senha do gateway ficam na tabela app_secrets (só o servidor lê).
+let cacheGateway: { url: string; senha: string; em: number } | null = null;
+
+export async function configGateway(): Promise<{ url: string; senha: string } | null> {
+  if (cacheGateway && Date.now() - cacheGateway.em < 60_000) return cacheGateway;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("app_secrets").select("chave, valor").in("chave", ["WHATSAPP_QR_URL", "WHATSAPP_QR_SENHA"]);
+  const m = new Map((data ?? []).map((r) => [r.chave, r.valor]));
+  const url = (m.get("WHATSAPP_QR_URL") ?? "").replace(/\/+$/, "");
+  const senha = m.get("WHATSAPP_QR_SENHA") ?? "";
+  if (!url || !senha) return null;
+  cacheGateway = { url, senha, em: Date.now() };
+  return cacheGateway;
+}
+
+export async function chamarGateway(caminho: string, init?: { method?: string; body?: unknown }) {
+  const g = await configGateway();
+  if (!g) throw new Error("Gateway do WhatsApp não configurado");
+  const res = await fetch(`${g.url}${caminho}`, {
+    method: init?.method ?? "GET",
+    headers: { Authorization: `Bearer ${g.senha}`, "Content-Type": "application/json" },
+    ...(init?.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+    signal: AbortSignal.timeout(70_000),
+  });
+  const corpo = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: res.status, ok: res.ok, corpo };
+}
+
+const qrProvider: WhatsAppProvider = {
+  name: "qr_code",
+  async send(input) {
+    const to = normalizePhoneBR(input.to);
+    if (!to) return { ok: false, retryable: false, error: "Telefone inválido" };
+    try {
+      const r = await chamarGateway("/api/enviar", { method: "POST", body: { telefone: to, texto: input.body } });
+      if (r.ok) return { ok: true, providerMessageId: `qr_${crypto.randomUUID()}` };
+      const erro = String(r.corpo["erro"] ?? `Falha ${r.status} no gateway`);
+      // 503 = WhatsApp desconectado / envio travado: tenta de novo mais tarde.
+      return { ok: false, retryable: r.status >= 500 || r.status === 429, error: erro };
+    } catch (e) {
+      return { ok: false, retryable: true, error: e instanceof Error ? e.message : "Gateway indisponível" };
+    }
+  },
+};
+
 export function getProvider(name: string): WhatsAppProvider {
-  return name === "meta_cloud" ? metaProvider : simulatedProvider;
+  if (name === "meta_cloud") return metaProvider;
+  if (name === "qr_code") return qrProvider;
+  return simulatedProvider;
 }
 
 export async function metaTestConnection(): Promise<{ ok: true; numero: string; nome: string | null } | { ok: false; error: string }> {
@@ -140,7 +188,7 @@ export async function enviarEGravar(
   if (error || !s) return { ok: false, retryable: true, error: "Configurações indisponíveis", provider: "-" };
 
   const provider = getProvider(s.whatsapp_provider);
-  if (!s.whatsapp_envio_ativo && provider.name === "meta_cloud") {
+  if (!s.whatsapp_envio_ativo && provider.name !== "simulated") {
     return { ok: false, retryable: false, error: "Envio de WhatsApp desativado nas configurações", provider: provider.name };
   }
   const destino = s.whatsapp_modo_teste && s.whatsapp_numero_teste ? s.whatsapp_numero_teste : args.telefone;
@@ -161,7 +209,7 @@ export async function enviarEGravar(
     direcao: "out",
     telefone_e164: normalizePhoneBR(args.telefone) ?? e164,
     corpo: args.texto + (s.whatsapp_modo_teste && s.whatsapp_numero_teste ? `\n\n[modo teste → ${e164}]` : ""),
-    tipo: args.templateName ? "template" : "text",
+    tipo: args.templateName && provider.name === "meta_cloud" ? "template" : "text",
     wa_message_id: result.ok ? result.providerMessageId : null,
     status: result.ok ? (provider.name === "simulated" ? "simulated" : "sent") : "failed",
     erro: result.ok ? null : result.error,

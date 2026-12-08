@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { unwrap } from "@/lib/queries";
+import { unwrap, useSettings } from "@/lib/queries";
 import { enviarWhatsApp } from "@/lib/whatsapp.functions";
 import { errMsg, fmtDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ const STATUS_LABEL: Record<string, string> = {
 /** Histórico de WhatsApp de um telefone, com atualização em tempo real e envio. */
 export function Conversa({ telefone, leadId, pacienteId }: { telefone: string; leadId?: string | null; pacienteId?: string | null }) {
   const qc = useQueryClient();
+  const { data: settings } = useSettings();
   const [texto, setTexto] = useState("");
   const [busy, setBusy] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
@@ -83,7 +84,7 @@ export function Conversa({ telefone, leadId, pacienteId }: { telefone: string; l
         ))}
         <div ref={fim} />
       </div>
-      {!janelaAberta && (
+      {!janelaAberta && settings?.whatsapp_provider === "meta_cloud" && (
         <p className="mt-2 text-[11px] text-muted-foreground">
           Pela regra da Meta, texto livre só chega se o contato tiver mandado mensagem nas últimas 24 h. Fora disso, use um modelo aprovado (lembretes) ou o botão “Abrir no WhatsApp”.
         </p>

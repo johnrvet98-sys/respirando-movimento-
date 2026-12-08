@@ -165,6 +165,7 @@ export type Database = {
       prontuario_versoes: Table<ProntuarioVersaoRow, Ins<ProntuarioVersaoRow, "tabela" | "registro_id" | "acao" | "dados">>;
       fin_recebimentos: Table<RecebimentoRow, Ins<RecebimentoRow, "valor" | "forma">>;
       fin_despesas: Table<DespesaRow, Ins<DespesaRow, "descricao" | "valor" | "vencimento">>;
+      app_secrets: Table<{ chave: string; valor: string; updated_at: string }, { chave: string; valor: string; updated_at?: string }>;
       paciente_planos_pagamento: Table<PlanoPagamentoRow, Ins<PlanoPagamentoRow, "paciente_id" | "modalidade">>;
     };
     Views: { [_ in never]: never };

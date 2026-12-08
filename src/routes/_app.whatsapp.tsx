@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { errMsg, fmtDateTime, formatPhone } from "@/lib/format";
-import { processarFilaAgora, testarConexaoWhatsApp } from "@/lib/whatsapp.functions";
+import { desconectarWhatsAppQr, processarFilaAgora, statusWhatsAppQr, testarConexaoWhatsApp } from "@/lib/whatsapp.functions";
 import { Card, Empty, Field, NativeSelect, PageHeader, Pill } from "@/components/kit";
 import { Conversa } from "@/components/Conversa";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ function WhatsAppPage() {
       <PageHeader title="WhatsApp" subtitle="Conversas, lembretes automáticos e conexão com a API oficial da Meta." />
       {s && s.whatsapp_provider === "simulated" && (
         <div className="mb-4 rounded-xl border border-amber-300 bg-warning-soft px-4 py-3 text-sm">
-          <strong>Modo simulado:</strong> o sistema registra tudo, mas nenhuma mensagem real é enviada. Conecte a Meta na aba Conexão.
+          <strong>Modo simulado:</strong> o sistema registra tudo, mas nenhuma mensagem real é enviada. Conecte o WhatsApp da clínica pelo QR Code na aba Conexão.
         </div>
       )}
       <Tabs defaultValue="conversas">
@@ -250,6 +250,63 @@ function Automacoes({ s }: { s: ClinicSettingsRow }) {
   );
 }
 
+function ConexaoQr() {
+  const me = useMe();
+  const q = useQuery({ queryKey: ["whatsapp-qr"], queryFn: () => statusWhatsAppQr(), refetchInterval: 3000 });
+  const d = q.data;
+  const NOMES: Record<string, [string, string]> = {
+    conectado: ["Conectado", "bg-success-soft text-success"],
+    aguardando_qr: ["Aguardando leitura do QR", "bg-warning-soft text-warning"],
+    desconectado: ["Desconectado — reconectando…", "bg-danger-soft text-destructive"],
+  };
+  const st = d && "status" in d ? (NOMES[d.status] ?? [d.status, "bg-muted text-muted-foreground"]) : null;
+
+  async function desconectar() {
+    if (!confirm("Desconectar este número? Vai aparecer um QR novo para conectar outro aparelho.")) return;
+    try {
+      await desconectarWhatsAppQr();
+      toast.success("Desconectado. Leia o novo QR Code.");
+      void q.refetch();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  }
+
+  return (
+    <Card className="lg:col-span-2">
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="min-w-64 flex-1">
+          <h3 className="font-semibold">WhatsApp por QR Code</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Conecta o WhatsApp da clínica como o WhatsApp Web, sem API da Meta. No celular: <strong>WhatsApp → Aparelhos conectados → Conectar aparelho</strong> e aponte para o QR.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {!d ? (
+              <Pill className="bg-muted text-muted-foreground">Verificando…</Pill>
+            ) : !d.configurado ? (
+              <Pill className="bg-muted text-muted-foreground">Servidor do WhatsApp ainda não configurado</Pill>
+            ) : !d.online ? (
+              <Pill className="bg-danger-soft text-destructive">Servidor fora do ar: {d.erro}</Pill>
+            ) : (
+              st && <Pill className={st[1]}>{st[0]}</Pill>
+            )}
+            {d && "numero" in d && d.numero && <span className="text-sm">Número: <strong>{formatPhone(d.numero)}</strong></span>}
+          </div>
+          {d && "status" in d && d.status === "conectado" && me.isAdmin && (
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => void desconectar()}>Desconectar / trocar número</Button>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Depois de conectar, escolha “WhatsApp por QR Code” como provedor abaixo e ligue o envio. Use um número só da clínica e evite mensagens em massa para não ser bloqueado.
+          </p>
+        </div>
+        {d && "qr" in d && d.qr && (
+          <img src={d.qr} alt="QR Code do WhatsApp" className="h-64 w-64 rounded-xl border bg-white p-2" />
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function Conexao({ s }: { s: ClinicSettingsRow }) {
   const me = useMe();
   const salvar = useSalvarSettings();
@@ -268,12 +325,14 @@ function Conexao({ s }: { s: ClinicSettingsRow }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <ConexaoQr />
       <Card>
         <h3 className="mb-3 font-semibold">Envio</h3>
         <div className="space-y-3">
           <Field label="Provedor">
             <NativeSelect disabled={dis} value={f.whatsapp_provider} onChange={(e) => setF({ ...f, whatsapp_provider: e.target.value })}>
               <option value="simulated">Simulado (não envia)</option>
+              <option value="qr_code">WhatsApp por QR Code (celular da clínica)</option>
               <option value="meta_cloud">Meta — WhatsApp Business Cloud API</option>
             </NativeSelect>
           </Field>

@@ -1,0 +1,20 @@
+{
+  "name": "respirando-whatsapp-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Conexão do WhatsApp por QR Code (como o WhatsApp Web) + painel simples para escanear e enviar mensagens.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "express": "5.1.0",
+    "pino": "10.4.0",
+    "qrcode": "1.5.4"
+  }
+}

@@ -61,3 +61,37 @@ export const processarFilaAgora = createServerFn({ method: "POST" })
     const { dispatchDueMessages } = await import("@/server/dispatcher.server");
     return dispatchDueMessages();
   });
+
+/** Status e QR do WhatsApp por QR Code (gateway na Railway). */
+export const statusWhatsAppQr = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await exigirStaff(context);
+    const { chamarGateway, configGateway } = await import("@/server/whatsapp.server");
+    if (!(await configGateway())) return { configurado: false as const };
+    try {
+      const r = await chamarGateway("/api/status");
+      if (!r.ok) return { configurado: true as const, online: false as const, erro: `Gateway respondeu ${r.status}` };
+      return {
+        configurado: true as const,
+        online: true as const,
+        status: String(r.corpo["status"] ?? "desconectado"),
+        qr: typeof r.corpo["qr"] === "string" ? (r.corpo["qr"] as string) : null,
+        numero: typeof r.corpo["numero"] === "string" ? (r.corpo["numero"] as string) : null,
+      };
+    } catch (e) {
+      return { configurado: true as const, online: false as const, erro: e instanceof Error ? e.message : "Gateway indisponível" };
+    }
+  });
+
+/** Desconecta o número atual (gera um QR novo para trocar de aparelho). Só administradores. */
+export const desconectarWhatsAppQr = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data } = await (context.supabase as any).rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (!data) throw new Error("Só administradores podem desconectar o WhatsApp");
+    const { chamarGateway } = await import("@/server/whatsapp.server");
+    const r = await chamarGateway("/api/desconectar", { method: "POST", body: {} });
+    return { ok: r.ok };
+  });
