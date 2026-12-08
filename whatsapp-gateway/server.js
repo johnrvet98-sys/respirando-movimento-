@@ -97,6 +97,22 @@ app.post("/api/desconectar", async (_req, res) => {
 });
 
 const servidor = app.listen(PORTA, () => console.log(`Gateway WhatsApp na porta ${PORTA}`));
+
+// ---- Relógio da fila: pede ao sistema para enviar as mensagens vencidas a cada minuto ----
+// (lembretes saem na hora certa; o GitHub Actions a cada 5 min continua como reserva)
+const DISPATCH_URL = process.env.DISPATCH_URL ?? (WEBHOOK_URL ? new URL("/api/public/jobs/dispatch-whatsapp", WEBHOOK_URL).toString() : "");
+if (DISPATCH_URL && SENHA) {
+  setInterval(() => {
+    fetch(DISPATCH_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${SENHA}` },
+      body: "{}",
+      signal: AbortSignal.timeout(45000),
+    })
+      .then((r) => { if (!r.ok) console.warn(`Fila: o sistema respondeu ${r.status}`); })
+      .catch((e) => console.warn(`Fila indisponível (${e.message}).`));
+  }, 60_000).unref();
+}
 whatsapp.iniciar().catch((e) => console.error("WhatsApp:", e.message));
 
 async function encerrar() {

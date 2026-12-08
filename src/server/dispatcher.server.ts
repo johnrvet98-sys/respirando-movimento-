@@ -29,7 +29,7 @@ export async function dispatchDueMessages() {
     if (msg.tipo === "lembrete_consulta") {
       const { data: a } = await db
         .from("agendamentos")
-        .select("id, inicio, status, paciente_id, pacientes(nome, telefone_e164, consentimento_whatsapp_at), profissionais(nome)")
+        .select("id, inicio, status, paciente_id, pacientes(nome, telefone_e164, consentimento_whatsapp_at), profissionais(nome), servicos(nome)")
         .eq("id", msg.agendamento_id ?? "")
         .maybeSingle();
       const pac = a?.pacientes as { nome: string; telefone_e164: string | null; consentimento_whatsapp_at: string | null } | null;
@@ -50,7 +50,8 @@ export async function dispatchDueMessages() {
       }
       telefone = pac.telefone_e164 ?? telefone;
       const prof = (a.profissionais as { nome: string } | null)?.nome ?? "";
-      const vars = { paciente: firstName(pac.nome), clinica: s.nome, data: fmtDate(a.inicio), hora: fmtTime(a.inicio), profissional: prof };
+      const servico = (a.servicos as { nome: string } | null)?.nome ?? "atendimento";
+      const vars = { paciente: firstName(pac.nome), clinica: s.nome, data: fmtDate(a.inicio), hora: fmtTime(a.inicio), profissional: prof, servico };
       texto = renderTemplate(s.lembrete_texto, vars);
       templateName = s.lembrete_template_name;
       params = [vars.paciente, vars.data, vars.hora, vars.profissional];

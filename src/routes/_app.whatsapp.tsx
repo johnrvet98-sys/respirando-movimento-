@@ -208,9 +208,9 @@ function Automacoes({ s }: { s: ClinicSettingsRow }) {
         <div className="space-y-3">
           <label className="flex items-center gap-2 text-sm"><Switch disabled={dis} checked={f.lembrete_ativo} onCheckedChange={(v) => setF({ ...f, lembrete_ativo: v })} /> Enviar lembrete automático</label>
           <Field label="Quantas horas antes">
-            <Input disabled={dis} type="number" min={1} max={168} value={f.lembrete_horas_antes} onChange={(e) => setF({ ...f, lembrete_horas_antes: Number(e.target.value) || 24 })} className="w-32" />
+            <Input disabled={dis} type="number" min={1} max={168} value={f.lembrete_horas_antes} onChange={(e) => setF({ ...f, lembrete_horas_antes: Number(e.target.value) || 3 })} className="w-32" />
           </Field>
-          <Field label="Texto (variáveis: {paciente} {clinica} {data} {hora} {profissional})">
+          <Field label="Texto (variáveis: {paciente} {servico} {clinica} {data} {hora} {profissional})">
             <Textarea disabled={dis} rows={4} value={f.lembrete_texto} onChange={(e) => setF({ ...f, lembrete_texto: e.target.value })} />
           </Field>
           <Field label="Nome do template aprovado na Meta (obrigatório para envio real)">
