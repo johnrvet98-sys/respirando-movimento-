@@ -6,8 +6,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const MODELO_PADRAO = "claude-sonnet-5-5";
 
-export type { AcaoRespira } from "@/server/respira.server";
-import type { AcaoRespira, Ctx, Entrada } from "@/server/respira.server";
+export type { AcaoRespira, Link } from "@/server/respira.server";
+import type { AcaoRespira, Ctx, Entrada, Link } from "@/server/respira.server";
 
 
 async function chaveIA(): Promise<string | null> {
@@ -94,8 +94,8 @@ const msgZ = z.object({ role: z.enum(["user", "assistant"]), content: z.string()
 
 export const conversarRespira = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ mensagens: z.array(msgZ).min(1).max(30) }).parse(d))
-  .handler(async ({ data, context }): Promise<{ texto: string; acoes: AcaoRespira[]; sugestoes: string[]; modo: "ia" | "comandos" }> => {
+  .inputValidator((d: unknown) => z.object({ mensagens: z.array(msgZ).min(1).max(30), origem: z.string().url().max(200).optional() }).parse(d))
+  .handler(async ({ data, context }): Promise<{ texto: string; acoes: AcaoRespira[]; sugestoes: string[]; links: Link[]; modo: "ia" | "comandos" }> => {
     const ctx = context as unknown as Ctx;
     const { data: staff } = await ctx.supabase.rpc("is_staff", { _user_id: ctx.userId });
     if (!staff) throw new Error("A Respira é para a equipe da clínica");
@@ -103,12 +103,14 @@ export const conversarRespira = createServerFn({ method: "POST" })
     const srv = await import("@/server/respira.server");
     const { executarFerramenta, diaSemana, dataLocal } = srv;
     const { fmtDate, fmtTime } = await import("@/lib/format");
-    if (!chave) {
-      // Sem chave de IA: modo comandos (grátis), responde à última mensagem.
+    // Comandos conhecidos respondem na hora (grátis); a IA, se houver chave, cuida do resto.
+    const ultima = [...data.mensagens].reverse().find((m) => m.role === "user")?.content ?? "";
+    const { entenderComando } = await import("@/lib/respira-comandos");
+    const reconhecido = entenderComando(ultima, dataLocal(new Date().toISOString()), { servicos: [], profissionais: [] }).tipo !== "ajuda";
+    if (!chave || reconhecido) {
       const acoes: AcaoRespira[] = [];
-      const ultima = [...data.mensagens].reverse().find((m) => m.role === "user")?.content ?? "";
-      const r = await srv.responderComando(ctx, ultima, acoes);
-      return { texto: r.texto, acoes, sugestoes: r.sugestoes, modo: "comandos" as const };
+      const r = await srv.responderComando(ctx, ultima, acoes, { origem: data.origem });
+      return { texto: r.texto, acoes, sugestoes: r.sugestoes, links: r.links ?? [], modo: "comandos" as const };
     }
 
     const [{ data: perfil }, { data: prof }, { data: clinica }] = await Promise.all([
@@ -157,7 +159,7 @@ Regras:
       const usos = j.content.filter((c) => c.type === "tool_use");
       if (j.stop_reason !== "tool_use" || !usos.length) {
         const texto = j.content.filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-        return { texto: texto || (acoes.length ? "Pronto! É só confirmar no cartão abaixo." : "Certo."), acoes, sugestoes: [], modo: "ia" };
+        return { texto: texto || (acoes.length ? "Pronto! É só confirmar no cartão abaixo." : "Certo."), acoes, sugestoes: [], links: [], modo: "ia" };
       }
       const resultados = [];
       for (const u of usos) {
@@ -171,7 +173,7 @@ Regras:
       }
       msgs.push({ role: "user", content: resultados });
     }
-    return { texto: "Não consegui concluir. Pode reformular o pedido?", acoes, sugestoes: [], modo: "ia" };
+    return { texto: "Não consegui concluir. Pode reformular o pedido?", acoes, sugestoes: [], links: [], modo: "ia" };
   });
 
 // ---------------------------------------------------------------------------
@@ -188,6 +190,19 @@ const acaoZ = z.discriminatedUnion("tipo", [
   }),
   z.object({ tipo: z.literal("remarcar"), agendamento_id: z.string().uuid(), profissional_id: z.string().uuid(), inicio: z.string().datetime(), fim: z.string().datetime() }),
   z.object({ tipo: z.literal("cancelar"), agendamento_id: z.string().uuid() }),
+  z.object({
+    tipo: z.literal("agendar_serie"),
+    paciente_id: z.string().uuid().nullable(),
+    paciente_novo: z.object({ nome: z.string().min(2).max(200), telefone: z.string().max(40).nullable() }).nullable(),
+    profissional_id: z.string().uuid(),
+    servico_id: z.string().uuid().nullable(),
+    horarios: z.array(z.object({ inicio: z.string().datetime(), fim: z.string().datetime() })).min(1).max(26),
+  }),
+  z.object({ tipo: z.literal("status"), agendamento_id: z.string().uuid(), status: z.enum(["agendado", "confirmado", "faltou", "compareceu"]) }),
+  z.object({ tipo: z.literal("whatsapp"), telefone: z.string().min(8).max(30), texto: z.string().trim().min(1).max(4000), paciente_id: z.string().uuid().nullable(), lead_id: z.string().uuid().nullable() }),
+  z.object({ tipo: z.literal("lembretes"), agendamento_ids: z.array(z.string().uuid()).min(1).max(200) }),
+  z.object({ tipo: z.literal("mover_lead"), lead_id: z.string().uuid(), etapa_id: z.string().uuid() }),
+  z.object({ tipo: z.literal("pagamento"), paciente_id: z.string().uuid(), valor: z.number().positive().max(100000), forma: z.enum(["pix", "dinheiro", "credito", "debito", "transferencia", "boleto", "outro"]) }),
 ]);
 
 /** Executa a ação que o usuário confirmou no cartão. */
@@ -198,6 +213,11 @@ export const executarAcaoRespira = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     const db = ctx.supabase;
     const conflito = (m: string) => (/agendamentos_sem_conflito/.test(m) ? "Esse horário acabou de ser ocupado. Peça outro à Respira." : m);
+    if (a.tipo !== "agendar" && a.tipo !== "remarcar" && a.tipo !== "cancelar") {
+      const { executarExtra } = await import("@/server/respira-extra.server");
+      const msg = await executarExtra(ctx, { ...a, id: "", resumo: "" } as AcaoRespira);
+      return { ok: true as const, mensagem: msg ?? "Feito ✅", agendamento_id: null as string | null };
+    }
     if (a.tipo === "agendar") {
       let pid = a.paciente_id;
       if (!pid && a.paciente_novo) {

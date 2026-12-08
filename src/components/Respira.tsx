@@ -1,13 +1,26 @@
 // Respira: bolinha flutuante (arrastável para os cantos) que abre o chat da assistente.
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { CalendarCheck, CalendarX, Check, Loader2, Mic, MicOff, Send, Sparkles, Trash2, X } from "lucide-react";
-import { conversarRespira, executarAcaoRespira, type AcaoRespira } from "@/lib/respira.functions";
+import { CalendarCheck, CalendarX, Check, ExternalLink, Loader2, MessageCircle, Mic, MicOff, Send, Sparkles, Trash2, UserCheck, Wallet, X } from "lucide-react";
+import { conversarRespira, executarAcaoRespira, type AcaoRespira, type Link as LinkRespira } from "@/lib/respira.functions";
+import { useNavigate } from "@tanstack/react-router";
 import { errMsg } from "@/lib/format";
 import { useMe } from "@/lib/session";
 
-type Msg = { role: "user" | "assistant"; content: string; sugestoes?: string[]; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; sugestoes?: string[]; links?: LinkRespira[]; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
 type Canto = "tl" | "tr" | "bl" | "br";
+
+const TITULO_CARTAO: Record<AcaoRespira["tipo"], string> = {
+  agendar: "Novo agendamento",
+  agendar_serie: "Agendamento fixo semanal",
+  remarcar: "Remarcar",
+  cancelar: "Cancelar atendimento",
+  status: "Atualizar atendimento",
+  whatsapp: "Enviar WhatsApp",
+  lembretes: "Enviar lembretes",
+  mover_lead: "Mover no CRM",
+  pagamento: "Registrar pagamento",
+};
 
 const TAM = 58;
 const MARGEM = 16;
@@ -37,7 +50,7 @@ function posicaoDoCanto(c: Canto) {
   return { x: c.endsWith("l") ? MARGEM : w - TAM - MARGEM, y: c.startsWith("t") ? MARGEM + 64 : baixo };
 }
 
-const SUGESTOES = ["Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h pilates", "Cancelar Joaquim Vilela amanhã"];
+const SUGESTOES = ["Resumo do dia", "Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h pilates", "Cancelar Joaquim Vilela amanhã"];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reconhecedor = any;
@@ -50,6 +63,7 @@ export function Respira() {
 
 function RespiraBolha() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [canto, setCanto] = useState<Canto>(() => (typeof window === "undefined" ? "br" : ler<Canto>(CHAVE_CANTO, "br")));
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [arrastando, setArrastando] = useState(false);
@@ -152,8 +166,8 @@ function RespiraBolha() {
           role: m.role,
           content: (m.content + (m.acoes?.length ? `\n[Cartões: ${m.acoes.map((a) => `${a.resumo} → ${a.estado === "ok" ? "confirmado" : a.estado === "cancelada" ? "descartado" : "aguardando"}`).join("; ")}]` : "")).slice(0, 4000),
         }));
-      const r = await conversarRespira({ data: { mensagens: historico } });
-      setMsgs((m) => [...m, { role: "assistant", content: r.texto, acoes: r.acoes, sugestoes: r.sugestoes }]);
+      const r = await conversarRespira({ data: { mensagens: historico, origem: window.location.origin } });
+      setMsgs((m) => [...m, { role: "assistant", content: r.texto, acoes: r.acoes, sugestoes: r.sugestoes, links: r.links }]);
     } catch (e) {
       setMsgs((m) => [...m, { role: "assistant", content: errMsg(e), erro: true }]);
     } finally {
@@ -249,6 +263,29 @@ function RespiraBolha() {
                   >
                     {m.content}
                   </div>
+                  {m.links && m.links.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {m.links.map((l) =>
+                        l.url ? (
+                          <a key={l.rotulo} href={l.url} target={l.url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-rm-blue px-3 py-1.5 text-xs font-semibold text-white">
+                            <ExternalLink className="h-3.5 w-3.5" /> {l.rotulo}
+                          </a>
+                        ) : (
+                          <button
+                            key={l.rotulo}
+                            type="button"
+                            onClick={() => {
+                              void navigate({ to: l.para as never });
+                              if (window.innerWidth < 640) setAberto(false);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md bg-rm-blue px-3 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" /> {l.rotulo}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
                   {i === msgs.length - 1 && m.sugestoes && m.sugestoes.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {m.sugestoes.map((s) => (
@@ -261,8 +298,18 @@ function RespiraBolha() {
                   {m.acoes?.map((a) => (
                     <div key={a.id} className="rounded-xl border bg-card p-3 text-sm shadow-sm">
                       <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-rm-blue">
-                        {a.tipo === "cancelar" ? <CalendarX className="h-3.5 w-3.5 text-destructive" /> : <CalendarCheck className="h-3.5 w-3.5" />}
-                        {a.tipo === "agendar" ? "Novo agendamento" : a.tipo === "remarcar" ? "Remarcar" : "Cancelar atendimento"}
+                        {a.tipo === "cancelar" ? (
+                          <CalendarX className="h-3.5 w-3.5 text-destructive" />
+                        ) : a.tipo === "whatsapp" || a.tipo === "lembretes" ? (
+                          <MessageCircle className="h-3.5 w-3.5 text-[#25D366]" />
+                        ) : a.tipo === "pagamento" ? (
+                          <Wallet className="h-3.5 w-3.5" />
+                        ) : a.tipo === "mover_lead" || a.tipo === "status" ? (
+                          <UserCheck className="h-3.5 w-3.5" />
+                        ) : (
+                          <CalendarCheck className="h-3.5 w-3.5" />
+                        )}
+                        {TITULO_CARTAO[a.tipo]}
                       </div>
                       <div>{a.resumo}</div>
                       {!a.estado || a.estado === "erro" ? (
@@ -274,7 +321,7 @@ function RespiraBolha() {
                               onClick={() => void confirmar(i, a)}
                               className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold text-white ${a.tipo === "cancelar" ? "bg-destructive" : "bg-rm-green"}`}
                             >
-                              <Check className="h-3.5 w-3.5" /> Confirmar
+                              <Check className="h-3.5 w-3.5" /> {a.tipo === "whatsapp" || a.tipo === "lembretes" ? "Enviar" : "Confirmar"}
                             </button>
                             <button
                               type="button"

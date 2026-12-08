@@ -7,6 +7,30 @@ export type Intencao =
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
+  | { tipo: "agendar_serie"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; semanas: number }
+  | { tipo: "proximo_livre"; profissional: string | null; servico: string | null }
+  | { tipo: "status"; status: "confirmado" | "faltou" | "compareceu"; nome: string; data: string | null }
+  | { tipo: "nao_confirmados"; data: string }
+  | { tipo: "faltas"; data: string; ate: string }
+  | { tipo: "pedidos" }
+  | { tipo: "aprovar"; nome: string }
+  | { tipo: "telefone"; nome: string }
+  | { tipo: "abrir"; nome: string }
+  | { tipo: "aniversariantes"; data: string; ate: string }
+  | { tipo: "inativos"; dias: number }
+  | { tipo: "ultima_evolucao"; nome: string }
+  | { tipo: "mensagem"; nome: string; texto: string }
+  | { tipo: "lembretes"; data: string }
+  | { tipo: "link"; nome: string }
+  | { tipo: "crm_esperando" }
+  | { tipo: "crm_atrasadas" }
+  | { tipo: "crm_novos"; data: string }
+  | { tipo: "mover_lead"; nome: string; etapa: string }
+  | { tipo: "fin_vencidas" }
+  | { tipo: "fin_recebido"; data: string; ate: string; rotulo: string }
+  | { tipo: "fin_nao_pagou" }
+  | { tipo: "pagamento"; nome: string; valor: number | null; forma: string | null }
+  | { tipo: "resumo"; data: string }
   | { tipo: "ajuda" };
 
 export const norm = (s: string) =>
@@ -49,7 +73,7 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
     if (d < hoje) d = `${Number(ano) + 1}${d.slice(4)}`;
     return { data: d, trecho: m[0] };
   }
-  if ((m = new RegExp(`\\b(?:na |no |nesta |nessa |essa |esta |proxima |proximo )?(${Object.keys(DIAS).join("|")})(?: ?feira)?\\b`).exec(t))) {
+  if ((m = new RegExp(`\\b(?:na |no |nesta |nessa |essa |esta |proxima |proximo |toda |todas as |todo |todos os )?(${Object.keys(DIAS).join("|")})s?(?: ?feiras?)?\\b`).exec(t))) {
     const alvo = DIAS[m[1]];
     let n = (alvo - dow(hoje) + 7) % 7;
     if (/proxim/.test(m[0]) && n === 0) n = 7;
@@ -94,7 +118,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  "o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha depois".split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha depois").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -118,8 +142,32 @@ export function acharNaLista(t: string, nomes: string[], prefixo = ""): string |
   return null;
 }
 
+const FORMAS: [RegExp, string][] = [
+  [/\bpix\b/, "pix"],
+  [/\bdinheiro|especie\b/, "dinheiro"],
+  [/\bdebito\b/, "debito"],
+  [/\bcredito|cartao\b/, "credito"],
+  [/\btransferencia|ted|doc\b/, "transferencia"],
+  [/\bboleto\b/, "boleto"],
+];
+
+function numeroPalavra(s: string): number | null {
+  if (/^\d+$/.test(s)) return Number(s);
+  return NUMEROS[s] ?? null;
+}
+
+/** "para Alice: texto" / "pra Alice dizendo que texto" — usa o texto original para manter maiúsculas e acentos. */
+function separarMensagem(original: string): { nome: string; texto: string } {
+  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:mand\w*|envi\w*|escrev\w*)\s+(?:uma\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
+  const m = /^(?:para|pra|pro|ao|à|a)\s+(.+?)(?:\s*[:\-–]\s*|\s+(?:dizendo|falando|avisando|perguntando)(?:\s+que)?\s+)([\s\S]+)$/i.exec(semComando);
+  if (m) return { nome: m[1].trim(), texto: m[2].trim() };
+  return { nome: "", texto: "" };
+}
+
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   const t = norm(texto);
+  const extra = entenderExtra(texto, t, hoje, ctx);
+  if (extra) return extra;
   const data = extrairData(t, hoje);
   const hora = extrairHora(data ? t.replace(data.trecho, " ") : t);
   const servico = acharNaLista(t, ctx.servicos);
@@ -163,6 +211,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
 }
 
 export const EXEMPLOS = [
+  "Resumo do dia",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Horários livres na sexta",
@@ -170,4 +219,122 @@ export const EXEMPLOS = [
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
   "Cancelar Joaquim Vilela amanhã",
+  "Confirmar presença da Alice amanhã",
+  "Marcar falta do Joaquim hoje",
+  "Quem não confirmou amanhã?",
+  "Agendar Joaquim toda quarta às 15h pilates por 4 semanas",
+  "Telefone da Alice Silva",
+  "Aniversariantes da semana",
+  "Mandar mensagem para Alice: chego 10 min atrasado",
+  "Quem está esperando resposta?",
+  "Mensalidades vencidas",
 ];
+
+function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: string; ate: string } {
+  const d = extrairData(t, hoje);
+  if (/\bmes\b/.test(t)) {
+    const [a, m] = hoje.split("-").map(Number);
+    const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+    return { data: `${hoje.slice(0, 8)}01`, ate: `${hoje.slice(0, 8)}${String(ultimo).padStart(2, "0")}` };
+  }
+  if (d?.semana) return { data: hoje, ate: somaDias(hoje, 6) };
+  if (d) return { data: d.data, ate: d.data };
+  return { data: hoje, ate: somaDias(hoje, padraoDias) };
+}
+
+/** Comandos de pacientes, WhatsApp, CRM, financeiro, presença e resumo. null = seguir para agenda/agendar. */
+function entenderExtra(original: string, t: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao | null {
+  const data = extrairData(t, hoje);
+  const nome = (re: RegExp) => limparNome(t.replace(re, " ").replace(/\s+/g, " "), [data?.trecho ?? ""]);
+
+  // Resumo
+  if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta) (o |meu )?dia\b|\bpanorama\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
+
+  // WhatsApp
+  if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
+  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t)) {
+    return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };
+  }
+  if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
+    const m = separarMensagem(original);
+    return { tipo: "mensagem", nome: norm(m.nome), texto: m.texto };
+  }
+
+  // Financeiro
+  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|\bpagou\b.*\d/.test(t)) {
+    const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/.exec(t.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
+    const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
+    return {
+      tipo: "pagamento",
+      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|pagou|reais|real|r)\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
+      valor: v ? Number(v[1].replace(",", ".")) : null,
+      forma,
+    };
+  }
+  if (/\b(nao pag\w*|falta(m)? pagar|em aberto|deve(m)?|devendo)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*/.test(t)) return { tipo: "fin_vencidas" };
+  if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b/.test(t)) {
+    if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
+    if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
+    const d = data?.data ?? hoje;
+    return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
+  }
+
+  // CRM
+  if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b/.test(t)) return { tipo: "crm_esperando" };
+  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b/.test(t)) return { tipo: "crm_atrasadas" };
+  if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
+  if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t)) {
+    const [antes, depois] = t.split(/\b(?:para|pra)\b/, 2);
+    return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead)\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
+  }
+
+  // Pedidos de agendamento online
+  if (/\b(pedidos?|solicitac\w*|aguardando aprovacao)\b/.test(t) || /\baprov\w*\b/.test(t)) {
+    const n = nome(/\b(pedidos?|solicitac\w*|aguardando|aprovacao|aprov\w*|tem|algum|para|online|agendamento)\b/g);
+    return n && /\baprov(ar|e|a)\b/.test(t) ? { tipo: "aprovar", nome: n } : { tipo: "pedidos" };
+  }
+
+  // Pacientes
+  if (/\baniversari\w*/.test(t)) {
+    const r = intervaloPadrao(t, hoje, 6);
+    return { tipo: "aniversariantes", ...r };
+  }
+  if (/\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumid\w*|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
+    const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
+    let dias = 30;
+    if (n) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
+    return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
+  }
+  if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
+  if (/\b(telefone|numero|celular|contato|whatsapp|zap|fone)\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|zap|fone|passa|me)\b/g) };
+  if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil)\b/g) };
+
+  // Presença
+  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
+  if (/\bfaltas\b|\bquem faltou\b/.test(t)) {
+    if (data?.semana || /\bsemana\b/.test(t)) return { tipo: "faltas", data: somaDias(hoje, -6), ate: hoje };
+    if (/\bmes\b/.test(t)) return { tipo: "faltas", data: `${hoje.slice(0, 8)}01`, ate: hoje };
+    const d = data?.data ?? hoje;
+    return { tipo: "faltas", data: d, ate: d };
+  }
+  if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
+  if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
+  if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
+
+  // Próximo horário livre
+  if (/\bproxim\w* (horario |vaga )?(livre|vaga|disponivel)\b|\bprimeira vaga\b/.test(t)) {
+    const prof = /\b(?:do|da|de|com) ([a-z ]+)$/.exec(t);
+    return { tipo: "proximo_livre", profissional: prof ? acharNaLista(prof[1], ctx.profissionais) : acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+  }
+
+  // Agendamento fixo semanal
+  if (/\b(agend\w*|marc\w*)\b/.test(t) && /\b(toda|todas|todo|todos|semanal|fixo|fixa|por \w+ (semanas|meses|mes))\b/.test(t)) {
+    const base = entenderComando(original.replace(/\b(toda|todas|todo|todos)\b/gi, " ").replace(/\b(as|os)\b(?=\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo))/gi, " ").replace(/\bpor\s+\S+\s+(semanas|meses|m[eê]s)\b/gi, " ").replace(/\b(semanal|fixo|fixa)\b/gi, " "), hoje, ctx);
+    const n = /\bpor (\w+) (semanas|meses|mes)\b/.exec(t);
+    let semanas = 4;
+    if (n) semanas = (numeroPalavra(n[1]) ?? 4) * (/mes/.test(n[2]) ? 4 : 1);
+    if (base.tipo === "agendar") return { ...base, tipo: "agendar_serie", semanas: Math.min(Math.max(semanas, 2), 26) };
+  }
+  return null;
+}

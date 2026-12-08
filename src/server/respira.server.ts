@@ -8,7 +8,15 @@ const DURACAO_PADRAO = 50;
 export type AcaoRespira =
   | { id: string; tipo: "agendar"; resumo: string; paciente_id: string | null; paciente_novo: { nome: string; telefone: string | null } | null; profissional_id: string; servico_id: string | null; inicio: string; fim: string; observacoes: string | null }
   | { id: string; tipo: "remarcar"; resumo: string; agendamento_id: string; profissional_id: string; inicio: string; fim: string }
-  | { id: string; tipo: "cancelar"; resumo: string; agendamento_id: string };
+  | { id: string; tipo: "cancelar"; resumo: string; agendamento_id: string }
+  | { id: string; tipo: "agendar_serie"; resumo: string; paciente_id: string | null; paciente_novo: { nome: string; telefone: string | null } | null; profissional_id: string; servico_id: string | null; horarios: { inicio: string; fim: string }[] }
+  | { id: string; tipo: "status"; resumo: string; agendamento_id: string; status: "agendado" | "confirmado" | "faltou" | "compareceu" }
+  | { id: string; tipo: "whatsapp"; resumo: string; telefone: string; texto: string; paciente_id: string | null; lead_id: string | null }
+  | { id: string; tipo: "lembretes"; resumo: string; agendamento_ids: string[] }
+  | { id: string; tipo: "mover_lead"; resumo: string; lead_id: string; etapa_id: string }
+  | { id: string; tipo: "pagamento"; resumo: string; paciente_id: string; valor: number; forma: string };
+
+export type Link = { rotulo: string; para?: string; url?: string };
 
 export type Ctx = { supabase: any; userId: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -179,11 +187,11 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
 // Modo comandos (sem IA): entende frases fixas e usa as mesmas ferramentas acima.
 // ---------------------------------------------------------------------------
 
-type Resposta = { texto: string; sugestoes: string[] };
-type PacienteAchado = { id: string; nome: string };
-const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+export type Resposta = { texto: string; sugestoes: string[]; links?: Link[] };
+export type PacienteAchado = { id: string; nome: string };
+export const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
-async function acharPaciente(ctx: Ctx, nome: string): Promise<{ um?: PacienteAchado; varios?: PacienteAchado[] }> {
+export async function acharPaciente(ctx: Ctx, nome: string): Promise<{ um?: PacienteAchado; varios?: PacienteAchado[] }> {
   const r = (await executarFerramenta(ctx, "buscar_pacientes", { busca: nome }, [])) as { encontrados: PacienteAchado[]; aviso?: string };
   const lista = r.encontrados ?? [];
   const exato = lista.filter((p) => norm(p.nome) === norm(nome));
@@ -192,7 +200,7 @@ async function acharPaciente(ctx: Ctx, nome: string): Promise<{ um?: PacienteAch
   return { varios: lista };
 }
 
-function comandoAgendar(i: Extract<Intencao, { tipo: "agendar" }>, o: Partial<{ nome: string; data: string; hora: string; servico: string; profissional: string; novo: boolean }> = {}) {
+export function comandoAgendar(i: Extract<Intencao, { tipo: "agendar" }> | Omit<Extract<Intencao, { tipo: "agendar_serie" }>, "tipo">, o: Partial<{ nome: string; data: string; hora: string; servico: string; profissional: string; novo: boolean }> = {}) {
   const v = { ...i, ...o };
   return [
     "agendar",
@@ -207,13 +215,13 @@ function comandoAgendar(i: Extract<Intencao, { tipo: "agendar" }>, o: Partial<{ 
     .join(" ");
 }
 
-function linhasAgenda(itens: { data: string; dia: string; hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], comData: boolean) {
+export function linhasAgenda(itens: { data: string; dia: string; hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], comData: boolean) {
   return itens
     .map((a) => `• ${comData ? `${a.dia.split("-")[0]} ${a.data.slice(0, 5)} ` : ""}${a.hora.split("–")[0]} ${a.paciente ?? ""}${a.servico ? ` (${a.servico})` : ""} – ${a.profissional?.split(" ")[0] ?? ""}${a.status === "confirmado" ? " ✓" : a.status === "solicitado" ? " ⏳" : ""}`)
     .join("\n");
 }
 
-export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespira[]): Promise<Resposta> {
+export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespira[], opts: { origem?: string } = {}): Promise<Resposta> {
   const db = ctx.supabase;
   const hoje = dataLocal(new Date().toISOString());
   const [{ data: servs }, { data: profs }, { data: meuProf }] = await Promise.all([
@@ -225,6 +233,9 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
   const profissionais = (profs ?? []) as { id: string; nome: string }[];
   const i = entenderComando(texto, hoje, { servicos: servicos.map((s) => s.nome), profissionais: profissionais.map((p) => p.nome) });
   const profId = (nome: string | null) => profissionais.find((p) => p.nome === nome)?.id;
+  const { responderExtra } = await import("@/server/respira-extra.server");
+  const extra = await responderExtra({ ctx, i, texto, acoes, hoje, servicos, profissionais, meuProf: meuProf as { id: string; nome: string } | null, origem: opts.origem });
+  if (extra) return extra;
 
   switch (i.tipo) {
     case "ajuda":
@@ -343,14 +354,14 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
   }
 }
 
-function somaDiasIso(iso: string, n: number) {
+export function somaDiasIso(iso: string, n: number) {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
 
 /** Recupera o nome como foi escrito/falado (com acentos), a partir da versão normalizada. */
-function nomeOriginal(texto: string, nomeNorm: string): string {
+export function nomeOriginal(texto: string, nomeNorm: string): string {
   const alvo = new Set(nomeNorm.split(" "));
   const palavras = texto.split(/\s+/).filter((w) => alvo.has(norm(w)));
   const nome = (palavras.length ? palavras : nomeNorm.split(" ")).join(" ");
