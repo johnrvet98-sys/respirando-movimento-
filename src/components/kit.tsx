@@ -69,8 +69,8 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
-export function Pill({ className, children }: { className?: string; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", className)}>{children}</span>;
+export function Pill({ className, children, title }: { className?: string; children: ReactNode; title?: string }) {
+  return <span title={title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", className)}>{children}</span>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {

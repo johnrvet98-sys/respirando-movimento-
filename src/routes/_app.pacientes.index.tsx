@@ -1,10 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { FileUp, Plus, Search } from "lucide-react";
 import { usePacientesLista } from "@/lib/queries";
 import { fmtDate, formatPhone, idade } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/kit";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
+import { ImportarFichasModal } from "@/components/ImportarFichasModal";
+import { useMe } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -13,6 +15,8 @@ export const Route = createFileRoute("/_app/pacientes/")({ component: Pacientes 
 function Pacientes() {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState(false);
+  const [importar, setImportar] = useState(false);
+  const me = useMe();
   const navigate = useNavigate();
   const { data = [], isLoading } = usePacientesLista(busca);
 
@@ -21,7 +25,12 @@ function Pacientes() {
       <PageHeader
         title="Pacientes"
         subtitle={`${data.length} ${data.length === 1 ? "paciente" : "pacientes"}`}
-        actions={<Button onClick={() => setNovo(true)}><Plus /> Novo paciente</Button>}
+        actions={
+          <>
+            {me.isClinico && <Button variant="outline" onClick={() => setImportar(true)}><FileUp /> Fazer upload de dados do paciente</Button>}
+            <Button onClick={() => setNovo(true)}><Plus /> Novo paciente</Button>
+          </>
+        }
       />
       <div className="relative mb-4 max-w-md">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -63,6 +72,7 @@ function Pacientes() {
         onClose={() => setNovo(false)}
         onSaved={(id) => void navigate({ to: "/pacientes/$id", params: { id } })}
       />
+      <ImportarFichasModal open={importar} onClose={() => setImportar(false)} />
     </div>
   );
 }

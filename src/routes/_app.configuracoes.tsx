@@ -8,6 +8,7 @@ import type { CrmEtapaRow, ServicoRow } from "@/integrations/supabase/types";
 import { unwrap, useEtapas, useServicos, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { errMsg } from "@/lib/format";
+import { salvarChaveIA, statusIA } from "@/lib/importacao.functions";
 import { Card, Field, Modal, NativeSelect, PageHeader } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +33,7 @@ function Configuracoes() {
         </TabsList>
         <TabsContent value="servicos" className="mt-4"><Servicos /></TabsContent>
         <TabsContent value="funil" className="mt-4"><Etapas /></TabsContent>
-        <TabsContent value="clinica" className="mt-4"><Clinica /></TabsContent>
+        <TabsContent value="clinica" className="mt-4 space-y-4"><Clinica />{me.isAdmin && <ChaveIA />}</TabsContent>
       </Tabs>
     </div>
   );
@@ -321,6 +322,42 @@ function Clinica() {
         </div>
         {me.isAdmin && <Button onClick={() => void salvar()}>Salvar</Button>}
       </div>
+    </Card>
+  );
+}
+
+function ChaveIA() {
+  const q = useQuery({ queryKey: ["status-ia"], queryFn: () => statusIA() });
+  const [chave, setChave] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function salvar(valor: string) {
+    setBusy(true);
+    try {
+      await salvarChaveIA({ data: { chave: valor } });
+      toast.success(valor ? "Leitura automática de fichas ativada" : "Chave removida");
+      setChave("");
+      void q.refetch();
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <h3 className="mb-1 text-base">Leitura automática de fichas (IA)</h3>
+      <p className="mb-3 text-sm text-muted-foreground">
+        Usada no botão “Fazer upload de dados do paciente”, em Pacientes, para ler PDFs, planilhas e documentos de outros sistemas.
+        Status: {q.data?.configurada ? <strong className="text-rm-green-deep">ativada</strong> : <strong className="text-destructive">desativada</strong>}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Input type="password" autoComplete="off" placeholder="Chave da Anthropic (sk-ant-…)" value={chave} onChange={(e) => setChave(e.target.value)} className="max-w-md" />
+        <Button disabled={busy || !chave.trim()} onClick={() => void salvar(chave.trim())}>Salvar chave</Button>
+        {q.data?.configurada && <Button variant="ghost" disabled={busy} onClick={() => void salvar("")}>Remover</Button>}
+      </div>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Crie em console.anthropic.com → API Keys (precisa de créditos). A chave fica guardada só no servidor e não aparece mais na tela.
+      </p>
     </Card>
   );
 }

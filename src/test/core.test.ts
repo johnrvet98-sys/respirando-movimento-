@@ -109,3 +109,51 @@ describe("funil CRM", () => {
     expect(situacaoAcao({ proxima_acao_em: null })).toBe("sem_acao");
   });
 });
+
+// ---------------------------------------------------------------------------
+import { __teste as arq } from "@/lib/importar-arquivo";
+import { converterValor, encontrarModelo, encontrarPaciente, montarAvaliacao, montarNovoModelo, paraDataISO, type AvaliacaoImportada } from "@/lib/importacao";
+
+describe("importação de fichas", () => {
+  it("lê CSV com ; e aspas", () => {
+    expect(arq.csv('Nome;Obs\n"Ana; Maria";"diz ""oi"""\nJoão;x')).toEqual([["Nome", "Obs"], ["Ana; Maria", 'diz "oi"'], ["João", "x"]]);
+  });
+  it("converte colunas e datas do Excel", () => {
+    expect(arq.colunaIndice("AB12")).toBe(27);
+    expect(arq.serialParaData(45658)).toBe("2025-01-01");
+    expect(paraDataISO("5/3/90")).toBe("1990-03-05");
+  });
+  it("converte valores pelo tipo do campo", () => {
+    expect(converterValor("sim_nao", "Não")).toBe(false);
+    expect(converterValor("escala_0_10", "EVA 7/10")).toBe(7);
+    expect(converterValor("numero", "1.250,5")).toBe(1250.5);
+    expect(converterValor("multipla_escolha", "lombar, cervical", ["Cervical", "Lombar"])).toEqual(["Lombar", "Cervical"]);
+  });
+  it("acha paciente por CPF, telefone+nome ou nome+nascimento", () => {
+    const base = [
+      { id: "1", nome: "Ana Souza", cpf: "123.456.789-00", telefone_e164: "5511999990000", data_nascimento: null },
+      { id: "2", nome: "Bruno Lima", cpf: null, telefone_e164: null, data_nascimento: "1990-01-01" },
+    ];
+    const p = { nome: "X", cpf: "12345678900", data_nascimento: null, sexo: null, telefone: null, email: null, endereco: null, profissao: null, contato_emergencia: null, observacoes: null, avaliacoes: [] };
+    expect(encontrarPaciente(p, null, base)?.id).toBe("1");
+    expect(encontrarPaciente({ ...p, cpf: null, nome: "ana s." }, "5511999990000", base)?.id).toBe("1");
+    expect(encontrarPaciente({ ...p, cpf: null, nome: "BRUNO LIMA", data_nascimento: "1990-01-01" }, null, base)?.id).toBe("2");
+    expect(encontrarPaciente({ ...p, cpf: null, nome: "Bruno Lima", data_nascimento: "1991-01-01" }, null, base)).toBeNull();
+  });
+  it("usa modelo existente e guarda o que sobra em 'Outros dados importados'", () => {
+    const av: AvaliacaoImportada = {
+      titulo: "anamnese", categoria: "anamnese", data: null,
+      secoes: [{ titulo: "Dor", campos: [{ rotulo: "Intensidade da dor", tipo: "texto", valor: "8" }, { rotulo: "Usa palmilha?", tipo: "sim_nao", valor: "sim" }] }],
+    };
+    const modelo = { id: "m", nome: "Anamnese", estrutura: [] };
+    expect(encontrarModelo(av.titulo, [modelo])?.id).toBe("m");
+    const est = [{ id: "s1", titulo: "Dor", campos: [{ id: "c1", rotulo: "Intensidade da dor", tipo: "escala_0_10" as const }] }];
+    const r = montarAvaliacao(av, est);
+    expect(r.respostas["c1"]).toBe(8);
+    expect(r.snapshot).toHaveLength(2);
+    expect(r.snapshot[1].campos[0].rotulo).toBe("Dor — Usa palmilha?");
+    const n = montarNovoModelo(av);
+    expect(n.estrutura[0].campos.map((c) => c.tipo)).toEqual(["texto", "sim_nao"]);
+    expect(Object.values(n.respostas)).toEqual(["8", true]);
+  });
+});
