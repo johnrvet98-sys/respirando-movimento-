@@ -362,12 +362,12 @@ function NiveisDeAcesso({ profs }: { profs: ProfissionalRow[] }) {
         {comPapel.map((u) => {
           const roles = (papeis.data ?? []).filter((r) => r.user_id === u.id).map((r) => r.role);
           return (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="min-w-48 flex-1">
+            <li key={u.id} className="flex flex-col gap-2 px-4 py-3 lg:flex-row lg:items-center lg:gap-3">
+              <div className="min-w-0 lg:flex-1">
                 <div className="text-sm font-medium">{u.nome}{u.id === me.userId ? " (você)" : ""}</div>
-                <div className="text-xs text-muted-foreground">{u.email}</div>
+                <div className="truncate text-xs text-muted-foreground">{u.email}</div>
               </div>
-              <div className="flex gap-1">
+              <div className="flex flex-wrap gap-1.5">
                 {NIVEIS.map((r) => (
                   <button
                     key={r}
@@ -378,7 +378,7 @@ function NiveisDeAcesso({ profs }: { profs: ProfissionalRow[] }) {
                   </button>
                 ))}
               </div>
-              <NativeSelect value={profs.find((p) => p.user_id === u.id)?.id ?? ""} onChange={(e) => void vincular(u.id, e.target.value)} className="w-52">
+              <NativeSelect value={profs.find((p) => p.user_id === u.id)?.id ?? ""} onChange={(e) => void vincular(u.id, e.target.value)} className="w-full lg:w-52">
                 <option value="">Sem cadastro de fisioterapeuta</option>
                 {profs.filter((p) => !p.user_id || p.user_id === u.id).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </NativeSelect>
