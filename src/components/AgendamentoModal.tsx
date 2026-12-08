@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageCircle } from "lucide-react";
+import { Copy, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgendamentoRow, AgendamentoStatus } from "@/integrations/supabase/types";
 import { useProfissionais, useServicos, useSettings } from "@/lib/queries";
@@ -126,6 +126,7 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
   return (
     <Modal open={draft !== null} onClose={onClose} title={editando ? "Agendamento" : "Novo agendamento"}>
       <div className="space-y-4">
+        {!editando && <LinkAgendamentoOnline />}
         <Field label="Paciente">
           <PacientePicker value={d.paciente ?? null} onChange={(p) => set({ paciente: p })} />
         </Field>
@@ -193,5 +194,39 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Link da página pública /agendar, para o paciente marcar sozinho (mesmo de "Aguardando aprovação"). */
+export function LinkAgendamentoOnline() {
+  const link = typeof window !== "undefined" ? `${window.location.origin}/agendar` : "/agendar";
+  const texto = `Olá! Para agendar seu horário na Respirando Movimento, é só escolher o dia e a hora por este link: ${link}`;
+  return (
+    <div className="rounded-xl border border-dashed border-rm-blue/30 bg-rm-blue-soft/40 p-3">
+      <div className="text-xs font-semibold text-rm-blue-deep">Prefere que o paciente agende sozinho?</div>
+      <div className="mt-1 truncate font-mono text-xs text-muted-foreground">{link}</div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            void navigator.clipboard.writeText(link);
+            toast.success("Link de agendamento copiado");
+          }}
+        >
+          <Copy /> Copiar link
+        </Button>
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(texto)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-sm font-medium text-white"
+        >
+          <MessageCircle className="h-4 w-4" /> Enviar no WhatsApp
+        </a>
+      </div>
+      <p className="mt-1 text-[11px] text-muted-foreground">O pedido cai em “Aguardando aprovação” para a clínica confirmar.</p>
+    </div>
   );
 }

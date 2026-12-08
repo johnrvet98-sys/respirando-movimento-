@@ -18,7 +18,18 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** Histórico de WhatsApp de um telefone, com atualização em tempo real e envio. */
-export function Conversa({ telefone, leadId, pacienteId }: { telefone: string; leadId?: string | null; pacienteId?: string | null }) {
+export function Conversa({
+  telefone,
+  leadId,
+  pacienteId,
+  prontas,
+}: {
+  telefone: string;
+  leadId?: string | null;
+  pacienteId?: string | null;
+  /** Mensagens prontas ({nome} já substituído) para inserir com um toque. */
+  prontas?: { titulo: string; texto: string }[];
+}) {
   const qc = useQueryClient();
   const { data: settings } = useSettings();
   const [texto, setTexto] = useState("");
@@ -88,6 +99,20 @@ export function Conversa({ telefone, leadId, pacienteId }: { telefone: string; l
         <p className="mt-2 text-[11px] text-muted-foreground">
           Pela regra da Meta, texto livre só chega se o contato tiver mandado mensagem nas últimas 24 h. Fora disso, use um modelo aprovado (lembretes) ou o botão “Abrir no WhatsApp”.
         </p>
+      )}
+      {prontas && prontas.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {prontas.map((m) => (
+            <button
+              key={m.titulo}
+              type="button"
+              onClick={() => setTexto(m.texto)}
+              className="rounded-full border border-rm-blue/25 bg-rm-blue-soft/50 px-2.5 py-1 text-[11px] font-medium text-rm-blue-deep hover:bg-rm-blue-soft"
+            >
+              {m.titulo}
+            </button>
+          ))}
+        </div>
       )}
       <div className="mt-2 flex gap-2">
         <Textarea

@@ -12,6 +12,7 @@ import { enviarArquivo, urlAssinada } from "@/lib/storage";
 import { Card, Field, Modal, NativeSelect, PageHeader, Pill } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const Route = createFileRoute("/_app/configuracoes")({ component: Configuracoes });
@@ -275,10 +276,14 @@ function Etapas() {
   const { data: etapas = [] } = useEtapas();
   const [lista, setLista] = useState<CrmEtapaRow[]>([]);
   useEffect(() => setLista(etapas), [etapas]);
+  const upd = (id: string, patch: Partial<CrmEtapaRow>) => setLista((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   async function salvar() {
     for (const [i, e] of lista.entries()) {
-      const row = { nome: e.nome, cor: e.cor, tipo: e.tipo, ordem: i + 1 };
+      const row = {
+        nome: e.nome, cor: e.cor, tipo: e.tipo, ordem: i + 1, descricao: e.descricao || null, acao_padrao: e.acao_padrao || null,
+        acao_prazo_horas: e.acao_prazo_horas ?? 24, dias_alerta: e.dias_alerta,
+      };
       const { error } = e.id.startsWith("novo_")
         ? await supabase.from("crm_etapas").insert(row)
         : await supabase.from("crm_etapas").update(row).eq("id", e.id);
@@ -290,37 +295,159 @@ function Etapas() {
 
   async function remover(e: CrmEtapaRow) {
     if (e.id.startsWith("novo_")) return setLista(lista.filter((x) => x.id !== e.id));
+    if (e.chave) return void toast.error("Esta etapa é usada pelas automações (agenda/financeiro) e não pode ser removida. Você pode renomeá-la.");
     const { error } = await supabase.from("crm_etapas").delete().eq("id", e.id);
     if (error) return void toast.error("Mova os leads desta etapa antes de removê-la.");
     void qc.invalidateQueries({ queryKey: ["crm_etapas"] });
   }
 
   return (
+    <div className="space-y-4">
+      <Card>
+        <p className="mb-3 text-sm text-muted-foreground">
+          Cada etapa tem um <strong>critério de saída</strong> (quando avançar), uma <strong>ação padrão</strong> com prazo e um <strong>alerta de parado</strong>. As etapas com 🔗 são movidas automaticamente pela agenda e pelo financeiro.
+        </p>
+        <ul className="space-y-3">
+          {lista.map((e, i) => (
+            <li key={e.id} className="rounded-xl border p-3">
+              <div className="flex items-center gap-2">
+                <span className="w-6 text-xs text-muted-foreground">{i + 1}{e.chave ? " 🔗" : ""}</span>
+                <Input type="color" value={e.cor} disabled={!me.isAdmin} onChange={(ev) => upd(e.id, { cor: ev.target.value })} className="h-9 w-12 p-1" />
+                <Input value={e.nome} disabled={!me.isAdmin} onChange={(ev) => upd(e.id, { nome: ev.target.value })} />
+                <NativeSelect value={e.tipo} disabled={!me.isAdmin || Boolean(e.chave)} onChange={(ev) => upd(e.id, { tipo: ev.target.value })} className="w-32">
+                  <option value="aberta">Aberta</option><option value="ganho">Ganho</option><option value="perdido">Perdido</option>
+                </NativeSelect>
+                {me.isAdmin && (
+                  <Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remover(e)} aria-label="Remover etapa"><Trash2 /></Button>
+                )}
+              </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_14rem_8rem_8rem]">
+                <Input disabled={!me.isAdmin} placeholder="Critério de saída / o que significa" value={e.descricao ?? ""} onChange={(ev) => upd(e.id, { descricao: ev.target.value })} />
+                <Input disabled={!me.isAdmin || e.tipo !== "aberta"} placeholder="Ação padrão" value={e.acao_padrao ?? ""} onChange={(ev) => upd(e.id, { acao_padrao: ev.target.value })} />
+                <Input disabled={!me.isAdmin || e.tipo !== "aberta"} type="number" min={0} title="Prazo da ação (horas)" placeholder="Prazo (h)" value={e.acao_prazo_horas ?? 24} onChange={(ev) => upd(e.id, { acao_prazo_horas: Number(ev.target.value) || 0 })} />
+                <Input disabled={!me.isAdmin || e.tipo !== "aberta"} type="number" min={0} title="Alerta de parado (dias)" placeholder="Parado (dias)" value={e.dias_alerta ?? ""} onChange={(ev) => upd(e.id, { dias_alerta: ev.target.value === "" ? null : Number(ev.target.value) })} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        {me.isAdmin && (
+          <div className="mt-4 flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setLista([
+                  ...lista,
+                  { id: `novo_${Date.now()}`, nome: "Nova etapa", cor: "#0784CC", tipo: "aberta", ordem: lista.length + 1, created_at: "", chave: null, descricao: null, acao_padrao: null, acao_prazo_horas: 24, dias_alerta: 3 },
+                ])
+              }
+            >
+              <Plus /> Etapa
+            </Button>
+            <Button onClick={() => void salvar()}>Salvar funil</Button>
+          </div>
+        )}
+      </Card>
+      <ListaSimples tabela="crm_motivos_perda" titulo="Motivos de perda" />
+      <MensagensProntas />
+    </div>
+  );
+}
+
+function ListaSimples({ tabela, titulo }: { tabela: "crm_motivos_perda"; titulo: string }) {
+  const me = useMe();
+  const q = useQuery({ queryKey: ["crm-motivos-config"], queryFn: () => unwrap(supabase.from(tabela).select("*").order("ordem")) });
+  const [novo, setNovo] = useState("");
+  async function add() {
+    if (!novo.trim()) return;
+    const { error } = await supabase.from(tabela).insert({ nome: novo.trim(), ordem: (q.data?.length ?? 0) + 1 });
+    if (error) return void toast.error(errMsg(error));
+    setNovo("");
+    void q.refetch();
+  }
+  async function alternar(id: string, ativo: boolean) {
+    await supabase.from(tabela).update({ ativo: !ativo }).eq("id", id);
+    void q.refetch();
+  }
+  return (
     <Card>
-      <p className="mb-3 text-sm text-muted-foreground">A primeira etapa “aberta” recebe os novos contatos do WhatsApp. A etapa “ganho” é usada quando o lead vira paciente.</p>
-      <ul className="space-y-2">
-        {lista.map((e, i) => (
-          <li key={e.id} className="flex items-center gap-2">
-            <span className="w-6 text-xs text-muted-foreground">{i + 1}</span>
-            <Input type="color" value={e.cor} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, cor: ev.target.value } : x)))} className="h-9 w-12 p-1" />
-            <Input value={e.nome} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, nome: ev.target.value } : x)))} />
-            <NativeSelect value={e.tipo} disabled={!me.isAdmin} onChange={(ev) => setLista(lista.map((x) => (x.id === e.id ? { ...x, tipo: ev.target.value } : x)))} className="w-32">
-              <option value="aberta">Aberta</option><option value="ganho">Ganho</option><option value="perdido">Perdido</option>
-            </NativeSelect>
+      <h3 className="mb-2 text-base">{titulo}</h3>
+      <div className="flex flex-wrap gap-2">
+        {(q.data ?? []).map((m) => (
+          <button key={m.id} disabled={!me.isAdmin} onClick={() => void alternar(m.id, m.ativo)} className={`rounded-full border px-3 py-1 text-sm ${m.ativo ? "" : "line-through opacity-50"}`} title="Tocar para ativar/desativar">
+            {m.nome}
+          </button>
+        ))}
+      </div>
+      {me.isAdmin && (
+        <div className="mt-3 flex gap-2">
+          <Input placeholder="Novo motivo" value={novo} onChange={(e) => setNovo(e.target.value)} />
+          <Button variant="outline" onClick={() => void add()}><Plus /> Adicionar</Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function MensagensProntas() {
+  const me = useMe();
+  const { data: etapas = [] } = useEtapas();
+  const q = useQuery({ queryKey: ["crm-prontas-config"], queryFn: () => unwrap(supabase.from("crm_mensagens_prontas").select("*").order("ordem")) });
+  const [edit, setEdit] = useState<{ id?: string; etapa_chave: string; titulo: string; texto: string } | null>(null);
+  const qc = useQueryClient();
+  async function salvar() {
+    if (!edit || !edit.titulo.trim() || !edit.texto.trim()) return void toast.error("Preencha título e texto");
+    const row = { etapa_chave: edit.etapa_chave || null, titulo: edit.titulo.trim(), texto: edit.texto.trim() };
+    const { error } = edit.id ? await supabase.from("crm_mensagens_prontas").update(row).eq("id", edit.id) : await supabase.from("crm_mensagens_prontas").insert(row);
+    if (error) return void toast.error(errMsg(error));
+    setEdit(null);
+    void q.refetch();
+    void qc.invalidateQueries({ queryKey: ["crm-prontas"] });
+  }
+  async function remover(id: string) {
+    await supabase.from("crm_mensagens_prontas").delete().eq("id", id);
+    void q.refetch();
+  }
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-base">Mensagens prontas do CRM</h3>
+        {me.isAdmin && <Button size="sm" variant="outline" onClick={() => setEdit({ etapa_chave: "", titulo: "", texto: "" })}><Plus /> Nova</Button>}
+      </div>
+      <p className="mb-2 text-xs text-muted-foreground">Use {"{nome}"} para o primeiro nome. Elas aparecem na conversa do lead, conforme a etapa.</p>
+      <ul className="divide-y text-sm">
+        {(q.data ?? []).map((m) => (
+          <li key={m.id} className="flex items-start gap-2 py-2">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{m.titulo} <span className="text-xs font-normal text-muted-foreground">· {etapas.find((e) => e.chave === m.etapa_chave)?.nome ?? "Todas as etapas"}</span></div>
+              <div className="line-clamp-2 text-xs text-muted-foreground">{m.texto}</div>
+            </div>
             {me.isAdmin && (
-              <Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remover(e)} aria-label="Remover etapa"><Trash2 /></Button>
+              <>
+                <Button size="sm" variant="ghost" onClick={() => setEdit({ id: m.id, etapa_chave: m.etapa_chave ?? "", titulo: m.titulo, texto: m.texto })}>Editar</Button>
+                <Button size="icon" variant="ghost" className="text-destructive" onClick={() => void remover(m.id)} aria-label="Remover"><Trash2 /></Button>
+              </>
             )}
           </li>
         ))}
       </ul>
-      {me.isAdmin && (
-        <div className="mt-4 flex gap-2">
-          <Button variant="outline" onClick={() => setLista([...lista, { id: `novo_${Date.now()}`, nome: "Nova etapa", cor: "#0784CC", tipo: "aberta", ordem: lista.length + 1, created_at: "" }])}>
-            <Plus /> Etapa
-          </Button>
-          <Button onClick={() => void salvar()}>Salvar funil</Button>
-        </div>
-      )}
+      <Modal open={edit !== null} onClose={() => setEdit(null)} title="Mensagem pronta">
+        {edit && (
+          <div className="space-y-3">
+            <Field label="Etapa">
+              <NativeSelect value={edit.etapa_chave} onChange={(e) => setEdit({ ...edit, etapa_chave: e.target.value })}>
+                <option value="">Todas as etapas</option>
+                {etapas.filter((e) => e.chave).map((e) => <option key={e.id} value={e.chave ?? ""}>{e.nome}</option>)}
+              </NativeSelect>
+            </Field>
+            <Field label="Título"><Input value={edit.titulo} onChange={(e) => setEdit({ ...edit, titulo: e.target.value })} /></Field>
+            <Field label="Texto"><Textarea rows={5} value={edit.texto} onChange={(e) => setEdit({ ...edit, texto: e.target.value })} /></Field>
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
+              <Button onClick={() => void salvar()}>Salvar</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </Card>
   );
 }

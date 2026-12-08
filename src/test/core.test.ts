@@ -70,3 +70,42 @@ describe("agendamento online", () => {
     expect(s).toEqual([]);
   });
 });
+
+import { calcularIndicadores, parado, situacaoAcao } from "@/lib/crm";
+import type { CrmEtapaRow, LeadRow } from "@/integrations/supabase/types";
+
+describe("funil CRM", () => {
+  const etapa = (o: number, chave: string, tipo = "aberta", dias: number | null = 2): CrmEtapaRow => ({
+    id: chave, chave, nome: chave, ordem: o, tipo, cor: "#000", created_at: "", descricao: null, acao_padrao: null, acao_prazo_horas: 24, dias_alerta: dias,
+  });
+  const etapas = [etapa(1, "novo"), etapa(3, "avaliacao_agendada"), etapa(4, "avaliacao_realizada"), etapa(6, "ganho", "ganho", null), etapa(7, "perdido", "perdido", null)];
+  const lead = (p: Partial<LeadRow>): LeadRow => ({
+    id: Math.random().toString(), nome: "x", telefone: null, telefone_e164: null, email: null, origem: "whatsapp", interesse: null, etapa_id: "novo",
+    responsavel_id: null, valor_estimado: null, observacoes: null, motivo_perda: null, paciente_id: null, ultima_interacao_at: "", nao_lidas: 0,
+    created_at: "", updated_at: "", etapa_desde: new Date().toISOString(), etapa_max_ordem: 1, proxima_acao: null, proxima_acao_em: null,
+    aguardando_desde: null, primeira_mensagem_em: null, primeira_resposta_em: null, tentativas_sem_resposta: 0, fechado_em: null, ...p,
+  });
+
+  it("calcula conversão, comparecimento e resposta em 5 min", () => {
+    const leads = [
+      lead({ etapa_id: "ganho", etapa_max_ordem: 6, primeira_mensagem_em: "2026-12-01T10:00:00Z", primeira_resposta_em: "2026-12-01T10:03:00Z" }),
+      lead({ etapa_id: "perdido", etapa_max_ordem: 3, motivo_perda: "Preço", primeira_mensagem_em: "2026-12-01T10:00:00Z", primeira_resposta_em: "2026-12-01T10:20:00Z" }),
+      lead({ etapa_id: "novo" }),
+      lead({ etapa_id: "avaliacao_realizada", etapa_max_ordem: 4 }),
+    ];
+    const r = calcularIndicadores(leads, etapas);
+    expect(r.conversao).toBe(25);
+    expect(r.comparecimento).toBe(67);
+    expect(r.respostaMediaMin).toBe(12);
+    expect(r.respondidosEm5).toBe(50);
+    expect(r.motivos).toEqual([["Preço", 1]]);
+  });
+
+  it("marca lead parado e ação vencida", () => {
+    const antigo = new Date(Date.now() - 3 * 86400000).toISOString();
+    expect(parado({ etapa_desde: antigo }, etapas[0])).toBe(true);
+    expect(parado({ etapa_desde: new Date().toISOString() }, etapas[0])).toBe(false);
+    expect(situacaoAcao({ proxima_acao_em: new Date(Date.now() - 60000).toISOString() })).toBe("vencida");
+    expect(situacaoAcao({ proxima_acao_em: null })).toBe("sem_acao");
+  });
+});

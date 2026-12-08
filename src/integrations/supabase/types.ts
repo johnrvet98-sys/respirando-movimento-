@@ -38,7 +38,12 @@ export type ClinicSettingsRow = {
   cidade: string | null; cnpj: string | null; agendamento_online_ativo: boolean; agendamento_antecedencia_horas: number;
   agendamento_dias_max: number;
 };
-export type CrmEtapaRow = { cor: string; created_at: string; id: string; nome: string; ordem: number; tipo: string };
+export type CrmEtapaRow = {
+  cor: string; created_at: string; id: string; nome: string; ordem: number; tipo: string;
+  chave: string | null; descricao: string | null; acao_padrao: string | null; acao_prazo_horas: number; dias_alerta: number | null;
+};
+export type CrmMotivoPerdaRow = { id: string; nome: string; ordem: number; ativo: boolean };
+export type CrmMensagemProntaRow = { id: string; etapa_chave: string | null; titulo: string; texto: string; ordem: number; ativo: boolean };
 export type LeadAtividadeRow = {
   created_at: string; created_by: string | null; descricao: string; id: string; lead_id: string; tipo: string;
 };
@@ -47,6 +52,9 @@ export type LeadRow = {
   motivo_perda: string | null; nao_lidas: number; nome: string; observacoes: string | null; origem: string;
   paciente_id: string | null; responsavel_id: string | null; telefone: string | null; telefone_e164: string | null;
   ultima_interacao_at: string; updated_at: string; valor_estimado: number | null;
+  etapa_desde: string; etapa_max_ordem: number; proxima_acao: string | null; proxima_acao_em: string | null;
+  aguardando_desde: string | null; primeira_mensagem_em: string | null; primeira_resposta_em: string | null;
+  tentativas_sem_resposta: number; fechado_em: string | null;
 };
 export type MessageLogRow = {
   attempt: number; created_at: string; detail: string | null; id: string; message_id: string | null;
@@ -145,6 +153,8 @@ export type Database = {
       avaliacoes: Table<AvaliacaoRow, Ins<AvaliacaoRow, "modelo_nome" | "modelo_snapshot" | "paciente_id">>;
       clinic_settings: Table<ClinicSettingsRow, Partial<ClinicSettingsRow>>;
       crm_etapas: Table<CrmEtapaRow, Ins<CrmEtapaRow, "nome">>;
+      crm_motivos_perda: Table<CrmMotivoPerdaRow, Ins<CrmMotivoPerdaRow, "nome">>;
+      crm_mensagens_prontas: Table<CrmMensagemProntaRow, Ins<CrmMensagemProntaRow, "titulo" | "texto">>;
       lead_atividades: Table<LeadAtividadeRow, Ins<LeadAtividadeRow, "descricao" | "lead_id" | "tipo">>;
       leads: Table<LeadRow, Ins<LeadRow, "etapa_id" | "nome">>;
       message_logs: Table<MessageLogRow, Ins<MessageLogRow, "status">>;
