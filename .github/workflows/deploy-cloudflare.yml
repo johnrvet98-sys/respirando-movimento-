@@ -68,7 +68,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -o pipefail
-          npx --yes wrangler@4 deploy --config "$WRANGLER_CFG" --name respirando-movimento \
+          npx --yes wrangler@4 deploy --config "$WRANGLER_CFG" --name sistema \
             --var SUPABASE_URL:"$VITE_SUPABASE_URL" --var SUPABASE_PUBLISHABLE_KEY:"$VITE_SUPABASE_PUBLISHABLE_KEY" \
             | tee deploy.log
           URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
@@ -92,5 +92,5 @@ jobs:
             require("fs").writeFileSync("secrets.json", JSON.stringify(out));
             console.log("Segredos enviados:", Object.keys(out).join(", ") || "nenhum");
           '
-          npx --yes wrangler@4 secret bulk secrets.json --name respirando-movimento
+          npx --yes wrangler@4 secret bulk secrets.json --name sistema
           rm -f secrets.json
