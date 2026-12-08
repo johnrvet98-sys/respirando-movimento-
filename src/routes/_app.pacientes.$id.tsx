@@ -115,7 +115,7 @@ function PacienteDetalhe() {
 
       <Tabs defaultValue={me.isClinico ? "prontuario" : "agenda"}>
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
-          <TabsList className="w-max">
+          <TabsList>
             {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
             {me.isClinico && <TabsTrigger value="evolucoes">Evoluções</TabsTrigger>}
             <TabsTrigger value="avaliacoes">Fichas</TabsTrigger>

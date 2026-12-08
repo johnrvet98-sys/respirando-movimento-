@@ -38,7 +38,7 @@ function WhatsAppPage() {
   const { data: s } = useSettings();
   return (
     <div>
-      <PageHeader title="WhatsApp" subtitle="Conversas, lembretes automáticos e conexão com a API oficial da Meta." />
+      <PageHeader title="WhatsApp" subtitle="Conversas, lembretes automáticos e conexão do WhatsApp da clínica pelo QR code." />
       {s && s.whatsapp_provider === "simulated" && (
         <div className="mb-4 rounded-xl border border-amber-300 bg-warning-soft px-4 py-3 text-sm">
           <strong>Modo simulado:</strong> o sistema registra tudo, mas nenhuma mensagem real é enviada. Conecte o WhatsApp da clínica pelo QR Code na aba Conexão.
@@ -89,7 +89,7 @@ function Conversas() {
   }, [msgs]);
   const atual = contatos.find((c) => c.telefone_e164 === sel);
 
-  if (contatos.length === 0) return <Empty>Nenhuma conversa ainda. Quando a Meta estiver conectada, as mensagens recebidas aparecem aqui e viram leads no CRM.</Empty>;
+  if (contatos.length === 0) return <Empty>Nenhuma conversa ainda. Depois de conectar o WhatsApp em “Conexão” (QR code), as mensagens recebidas aparecem aqui e viram leads no CRM.</Empty>;
 
   return (
     <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
