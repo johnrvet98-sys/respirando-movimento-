@@ -1,0 +1,95 @@
+name: Publicar na Cloudflare
+
+# Publica o sistema na Cloudflare Workers a cada push na main (e manualmente).
+# Segredos necessários em Settings → Secrets and variables → Actions:
+#   CLOUDFLARE_API_TOKEN   (modelo "Edit Cloudflare Workers")
+#   CLOUDFLARE_ACCOUNT_ID
+#   SUPABASE_SERVICE_ROLE_KEY
+#   CRON_SECRET
+# Opcionais (WhatsApp/Meta): WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID, META_APP_SECRET, WHATSAPP_VERIFY_TOKEN
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+env:
+  VITE_SUPABASE_URL: https://rhjdxiireqesqqczukjp.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_4Et0Ep7kW_Sv9wGLPzaBBw_HrcCBKHT
+
+jobs:
+  deploy:
+    name: Build e deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Verificar segredos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Cadastre CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID para publicar."
+            echo "PULAR=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Instalar
+        run: bun install --frozen-lockfile
+
+      - name: Build
+        run: bun run build
+
+      - name: Localizar configuração do Worker
+        run: |
+          CFG=$(find .output dist -maxdepth 3 \( -name 'wrangler.json' -o -name 'wrangler.jsonc' -o -name 'wrangler.toml' \) 2>/dev/null | head -1)
+          if [ -z "$CFG" ]; then
+            echo "::error::Configuração do Worker não encontrada no build"; find .output dist -maxdepth 3 2>/dev/null | head -50; exit 1
+          fi
+          echo "Config: $CFG"; cat "$CFG"
+          echo "WRANGLER_CFG=$CFG" >> "$GITHUB_ENV"
+
+      - name: Publicar
+        if: env.PULAR != '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 deploy --config "$WRANGLER_CFG" --name respirando-movimento \
+            --var SUPABASE_URL:"$VITE_SUPABASE_URL" --var SUPABASE_PUBLISHABLE_KEY:"$VITE_SUPABASE_PUBLISHABLE_KEY" \
+            | tee deploy.log
+          URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "### Publicado: ${URL:-veja o log}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enviar segredos ao Worker
+        if: env.PULAR != '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          S_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          S_CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          S_WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          S_WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          S_META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          S_WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+        run: |
+          node -e '
+            const out = {};
+            for (const [k, v] of Object.entries(process.env)) if (k.startsWith("S_") && v) out[k.slice(2)] = v;
+            require("fs").writeFileSync("secrets.json", JSON.stringify(out));
+            console.log("Segredos enviados:", Object.keys(out).join(", ") || "nenhum");
+          '
+          npx --yes wrangler@4 secret bulk secrets.json --name respirando-movimento
+          rm -f secrets.json
