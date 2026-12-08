@@ -125,7 +125,7 @@ export function PacienteFinanceiro({ paciente }: { paciente: PacienteRow }) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base">Pagamentos</h3>
-            {me.isAdmin && <p className="text-xs text-muted-foreground">Total recebido: {fmtMoney(total)}</p>}
+            {me.isFinanceiro && <p className="text-xs text-muted-foreground">Total recebido: {fmtMoney(total)}</p>}
           </div>
           <Button
             size="sm"
@@ -141,7 +141,7 @@ export function PacienteFinanceiro({ paciente }: { paciente: PacienteRow }) {
           </Button>
         </div>
         {(recebimentos.data ?? []).length === 0 ? (
-          <Empty>{me.isAdmin ? "Nenhum pagamento registrado." : "Os pagamentos ficam visíveis só para o administrador (você vê os que lançou nas últimas 24 h)."}</Empty>
+          <Empty>{me.isFinanceiro ? "Nenhum pagamento registrado." : "Os pagamentos ficam visíveis só para o administrador e a contabilidade (você vê os que lançou nas últimas 24 h)."}</Empty>
         ) : (
           <ul className="divide-y text-sm">
             {(recebimentos.data ?? []).map((r) => (

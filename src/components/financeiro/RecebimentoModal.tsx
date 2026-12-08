@@ -137,7 +137,7 @@ export function RecebimentoModal({ draft, onClose }: { draft: RecebimentoDraft |
             <input type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} />
           </label>
         </Field>
-        {me.isAdmin && (
+        {me.isFinanceiro && (
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <input type="checkbox" checked={d.nota_fiscal_emitida ?? false} onChange={(e) => setD({ ...d, nota_fiscal_emitida: e.target.checked })} /> Nota fiscal emitida
           </label>

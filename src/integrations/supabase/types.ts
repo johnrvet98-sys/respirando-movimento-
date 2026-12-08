@@ -8,7 +8,7 @@ type Rel = { foreignKeyName: string; columns: string[]; isOneToOne: boolean; ref
 type Table<R, I, U = Partial<I>> = { Row: R; Insert: I; Update: U; Relationships: Rel[] };
 
 export type AgendamentoStatus = "solicitado" | "agendado" | "confirmado" | "compareceu" | "faltou" | "cancelado";
-export type AppRole = "admin" | "profissional" | "recepcao";
+export type AppRole = "admin" | "profissional" | "recepcao" | "contabilidade";
 
 export type AgendamentoRow = {
   created_at: string; created_by: string | null; fim: string; id: string; inicio: string;
@@ -193,6 +193,8 @@ export type Database = {
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
       aprovar_solicitacao_acesso: { Args: { _id: string; _nivel: AppRole; _profissional_id?: string | null; _criar_profissional?: boolean }; Returns: string | null };
       recusar_solicitacao_acesso: { Args: { _id: string; _motivo?: string | null }; Returns: undefined };
+      is_financeiro: { Args: { _user_id: string }; Returns: boolean };
+      pacientes_contabilidade: { Args: Record<string, never>; Returns: { id: string; nome: string; cpf: string | null; email: string | null; endereco: string | null }[] };
       reenviar_solicitacao_acesso: { Args: Record<string, never>; Returns: undefined };
       has_role: { Args: { _role: AppRole; _user_id: string }; Returns: boolean };
       is_staff: { Args: { _user_id: string }; Returns: boolean };

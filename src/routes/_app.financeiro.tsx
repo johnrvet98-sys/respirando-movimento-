@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, CalendarClock, ClipboardCopy, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2, Wallet } from "lucide-react";
+import { BarChart3, CalendarClock, ClipboardCopy, Copy, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2, Users, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { DespesaRow, RecebimentoRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
@@ -18,20 +18,20 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/_app/financeiro")({ component: Financeiro });
 
-type Aba = "recebimentos" | "mensalidades" | "despesas" | "relatorio";
+type Aba = "recebimentos" | "mensalidades" | "despesas" | "relatorio" | "pacientes";
 
 function Financeiro() {
   const me = useMe();
   const [aba, setAba] = useState<Aba>("recebimentos");
-  const abas: [Aba, string, typeof Receipt][] = me.isAdmin
-    ? [["recebimentos", "Recebimentos", Receipt], ["mensalidades", "Mensalidades", CalendarClock], ["despesas", "Despesas", Wallet], ["relatorio", "Relatório", BarChart3]]
+  const abas: [Aba, string, typeof Receipt][] = me.isFinanceiro
+    ? [["recebimentos", "Recebimentos", Receipt], ["mensalidades", "Mensalidades", CalendarClock], ["despesas", "Despesas", Wallet], ["relatorio", "Relatório", BarChart3], ["pacientes", "Pacientes", Users]]
     : [["recebimentos", "Recebimentos", Receipt]];
 
   return (
     <div>
       <PageHeader
         title="Financeiro"
-        subtitle={me.isAdmin ? "Recebimentos com comprovante, mensalidades, despesas e o relatório da clínica." : "Registre os pagamentos recebidos. Você vê o que lançou nas últimas 24 horas."}
+        subtitle={me.isFinanceiro ? "Recebimentos com comprovante, mensalidades, despesas e o relatório da clínica." : "Registre os pagamentos recebidos. Você vê o que lançou nas últimas 24 horas."}
       />
       {abas.length > 1 && (
         <div className="mb-5 flex w-full gap-1 overflow-x-auto rounded-xl bg-rm-blue-soft/50 p-1 sm:w-fit print:hidden">
@@ -47,9 +47,10 @@ function Financeiro() {
         </div>
       )}
       {aba === "recebimentos" && <Recebimentos />}
-      {aba === "mensalidades" && me.isAdmin && <Mensalidades />}
-      {aba === "despesas" && me.isAdmin && <Despesas />}
-      {aba === "relatorio" && me.isAdmin && <Relatorio />}
+      {aba === "mensalidades" && me.isFinanceiro && <Mensalidades />}
+      {aba === "despesas" && me.isFinanceiro && <Despesas />}
+      {aba === "relatorio" && me.isFinanceiro && <Relatorio />}
+      {aba === "pacientes" && me.isFinanceiro && <PacientesContabil />}
     </div>
   );
 }
@@ -69,11 +70,11 @@ function Recebimentos() {
   const [draft, setDraft] = useState<RecebimentoDraft | null>(null);
 
   const q = useQuery({
-    queryKey: ["recebimentos", me.isAdmin ? mes : "recentes"],
-    queryFn: () => {
+    queryKey: ["recebimentos", me.isFinanceiro ? mes : "recentes"],
+    queryFn: async () => {
       let qq = supabase.from("fin_recebimentos").select("*, pacientes(id, nome, cpf, endereco, telefone_e164)").order("data", { ascending: false }).order("created_at", { ascending: false });
-      if (me.isAdmin) qq = qq.gte("data", `${mes}-01`).lte("data", fimDoMes(mes));
-      return unwrap(qq);
+      if (me.isFinanceiro) qq = qq.gte("data", `${mes}-01`).lte("data", fimDoMes(mes));
+      return comPacientes(await unwrap(qq), me.soContabil);
     },
   });
 
@@ -104,8 +105,8 @@ function Recebimentos() {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end gap-2">
-        <Button onClick={() => setDraft({})}><Plus /> Registrar pagamento</Button>
-        {me.isAdmin && (
+        {!me.soContabil && <Button onClick={() => setDraft({})}><Plus /> Registrar pagamento</Button>}
+        {me.isFinanceiro && (
           <>
             <Input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} className="w-44" />
             <Input placeholder="Buscar paciente" value={busca} onChange={(e) => setBusca(e.target.value)} className="w-56" />
@@ -113,7 +114,7 @@ function Recebimentos() {
         )}
       </div>
 
-      {me.isAdmin && (
+      {me.isFinanceiro && (
         <div className="mb-4 grid gap-4 sm:grid-cols-3">
           <Stat label={`Recebido em ${nomeDoMes(mes)}`} value={fmtMoney(total)} />
           <Stat label="Lançamentos" value={lista.length} />
@@ -122,7 +123,7 @@ function Recebimentos() {
       )}
 
       {lista.length === 0 ? (
-        <Empty>Nenhum recebimento {me.isAdmin ? "neste mês" : "nas últimas 24 horas"}.</Empty>
+        <Empty>Nenhum recebimento {me.isFinanceiro ? "neste mês" : "nas últimas 24 horas"}.</Empty>
       ) : (
         <div className="overflow-x-auto card-elegant">
           <table className="w-full text-sm">
@@ -142,14 +143,14 @@ function Recebimentos() {
                 <tr key={r.id} className="hover:bg-muted/40">
                   <td className="whitespace-nowrap px-3 py-2">{fmtDate(r.data)}</td>
                   <td className="px-3 py-2">
-                    {r.pacientes ? <Link to="/pacientes/$id" params={{ id: r.pacientes.id }} className="hover:text-primary">{r.pacientes.nome}</Link> : "—"}
+                    {r.pacientes ? me.soContabil ? r.pacientes.nome : <Link to="/pacientes/$id" params={{ id: r.pacientes.id }} className="hover:text-primary">{r.pacientes.nome}</Link> : "—"}
                     <div className="text-xs text-muted-foreground">{profs.find((p) => p.id === r.profissional_id)?.nome ?? ""}</div>
                   </td>
                   <td className="hidden max-w-xs truncate px-3 py-2 md:table-cell">{r.descricao ?? "—"}</td>
                   <td className="whitespace-nowrap px-3 py-2">{FORMAS_PAGAMENTO[r.forma] ?? r.forma}{r.parcelas > 1 ? ` ${r.parcelas}x` : ""}</td>
                   <td className="whitespace-nowrap px-3 py-2 text-right font-semibold">{fmtMoney(Number(r.valor))}</td>
                   <td className="px-3 py-2">
-                    {me.isAdmin ? (
+                    {me.isFinanceiro ? (
                       <button onClick={() => void toggleNF(r)}>
                         <Pill className={r.nota_fiscal_emitida ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}>{r.nota_fiscal_emitida ? "Emitida" : "Pendente"}</Pill>
                       </button>
@@ -159,7 +160,7 @@ function Recebimentos() {
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     {r.comprovante_path && <Button size="icon" variant="ghost" onClick={() => void abrirArquivo(r.comprovante_path ?? "")} aria-label="Comprovante"><Paperclip /></Button>}
-                    {me.isAdmin && (
+                    {me.isFinanceiro && (
                       <>
                         <Button size="icon" variant="ghost" onClick={() => copiarDadosNF(r)} aria-label="Copiar dados para nota fiscal" title="Copiar dados para nota fiscal"><ClipboardCopy /></Button>
                         <Button size="icon" variant="ghost" onClick={() => setDraft({ ...r, paciente: r.pacientes ? { id: r.pacientes.id, nome: r.pacientes.nome } : null })} aria-label="Editar"><Pencil /></Button>
@@ -179,11 +180,16 @@ function Recebimentos() {
 }
 
 function Mensalidades() {
+  const me = useMe();
   const { data: settings } = useSettings();
   const [draft, setDraft] = useState<RecebimentoDraft | null>(null);
   const q = useQuery({
     queryKey: ["planos-pagamento"],
-    queryFn: () => unwrap(supabase.from("paciente_planos_pagamento").select("*, pacientes(id, nome, telefone_e164)").eq("ativo", true).order("proximo_vencimento", { ascending: true, nullsFirst: false })),
+    queryFn: async () =>
+      comPacientes(
+        await unwrap(supabase.from("paciente_planos_pagamento").select("*, pacientes(id, nome, telefone_e164)").eq("ativo", true).order("proximo_vencimento", { ascending: true, nullsFirst: false })),
+        me.soContabil,
+      ),
   });
   const lista = q.data ?? [];
   const vencidos = lista.filter((p) => p.proximo_vencimento && diasAte(p.proximo_vencimento) < 0);
@@ -213,7 +219,7 @@ function Mensalidades() {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-48 flex-1">
-                    {p.pacientes ? <Link to="/pacientes/$id" params={{ id: p.pacientes.id }} className="font-medium hover:text-primary">{p.pacientes.nome}</Link> : "—"}
+                    {p.pacientes ? me.soContabil ? <span className="font-medium">{p.pacientes.nome}</span> : <Link to="/pacientes/$id" params={{ id: p.pacientes.id }} className="font-medium hover:text-primary">{p.pacientes.nome}</Link> : "—"}
                     <div className="text-xs text-muted-foreground">{MODALIDADES[p.modalidade] ?? p.modalidade}{p.valor ? ` · ${fmtMoney(Number(p.valor))}` : ""}</div>
                   </div>
                   {v && <Pill className={v.cls}>{v.label}</Pill>}
@@ -484,6 +490,67 @@ function Relatorio() {
         <Barras titulo="Por forma de pagamento" itens={r.porForma} cor="#3BA3DB" />
         <Barras titulo="Despesas por categoria" itens={r.porCategoria} cor="#8DBA1E" />
       </div>
+    </div>
+  );
+}
+
+type PacienteBasico = { id: string; nome: string; cpf: string | null; email: string | null; endereco: string | null; telefone_e164: string | null };
+
+/** Contabilidade não lê a tabela de pacientes: completa nome/CPF/e-mail/endereço pela função restrita. */
+async function comPacientes<T extends { paciente_id: string | null }>(rows: T[], soContabil: boolean): Promise<T[]> {
+  if (!soContabil) return rows;
+  const { data, error } = await supabase.rpc("pacientes_contabilidade", {});
+  if (error) throw error;
+  const m = new Map((data ?? []).map((p) => [p.id, { ...p, telefone_e164: null } as PacienteBasico]));
+  return rows.map((r) => ({ ...r, pacientes: r.paciente_id ? (m.get(r.paciente_id) ?? null) : null }));
+}
+
+function PacientesContabil() {
+  const [busca, setBusca] = useState("");
+  const q = useQuery({ queryKey: ["pacientes-contabil"], queryFn: async () => unwrap(supabase.rpc("pacientes_contabilidade", {})) });
+  const t = busca.trim().toLowerCase();
+  const dig = t.replace(/\D/g, "");
+  const lista = (q.data ?? []).filter((p) => !t || p.nome.toLowerCase().includes(t) || (dig && (p.cpf ?? "").replace(/\D/g, "").includes(dig)));
+  function copiar(p: (typeof lista)[number]) {
+    void navigator.clipboard.writeText([`Nome: ${p.nome}`, `CPF: ${p.cpf ?? ""}`, `E-mail: ${p.email ?? ""}`, `Endereço: ${p.endereco ?? ""}`].join("\n"));
+    toast.success("Dados copiados");
+  }
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <Input placeholder="Buscar por nome ou CPF" value={busca} onChange={(e) => setBusca(e.target.value)} className="w-64" />
+        <span className="text-xs text-muted-foreground">Somente dados cadastrais para emissão de nota fiscal: nome, CPF, e-mail e endereço.</span>
+      </div>
+      {lista.length === 0 ? (
+        <Empty>Nenhum paciente encontrado.</Empty>
+      ) : (
+        <div className="overflow-x-auto card-elegant">
+          <table className="w-full text-sm">
+            <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">Nome</th>
+                <th className="px-3 py-2">CPF</th>
+                <th className="hidden px-3 py-2 md:table-cell">E-mail</th>
+                <th className="hidden px-3 py-2 lg:table-cell">Endereço</th>
+                <th className="px-3 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {lista.map((p) => (
+                <tr key={p.id}>
+                  <td className="px-3 py-2 font-medium">{p.nome}</td>
+                  <td className="px-3 py-2">{p.cpf || "—"}</td>
+                  <td className="hidden px-3 py-2 md:table-cell">{p.email || "—"}</td>
+                  <td className="hidden px-3 py-2 lg:table-cell">{p.endereco || "—"}</td>
+                  <td className="px-3 py-2 text-right">
+                    <Button size="sm" variant="ghost" onClick={() => copiar(p)}><Copy /> Copiar</Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

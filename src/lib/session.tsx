@@ -13,6 +13,12 @@ export type Me = {
   isAdmin: boolean;
   isStaff: boolean;
   isClinico: boolean;
+  /** Contabilidade: só Financeiro e dados cadastrais básicos dos pacientes. */
+  isContabil: boolean;
+  /** Admin ou contabilidade: acesso completo ao Financeiro. */
+  isFinanceiro: boolean;
+  /** Só contabilidade (sem nenhum outro nível). */
+  soContabil: boolean;
   profissional: ProfissionalRow | null;
   refresh: () => Promise<void>;
 };
@@ -64,7 +70,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     nome,
     roles,
     isAdmin: roles.includes("admin"),
-    isStaff: roles.length > 0,
+    isStaff: roles.some((r) => r !== "contabilidade"),
+    isContabil: roles.includes("contabilidade"),
+    isFinanceiro: roles.includes("admin") || roles.includes("contabilidade"),
+    soContabil: roles.includes("contabilidade") && !roles.some((r) => r !== "contabilidade"),
     isClinico: roles.includes("admin") || roles.includes("profissional"),
     profissional,
     refresh: async () => {
@@ -85,4 +94,5 @@ export const ROLE_LABEL: Record<AppRole, string> = {
   admin: "Administrador",
   profissional: "Profissional",
   recepcao: "Recepção",
+  contabilidade: "Contabilidade",
 };

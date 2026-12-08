@@ -15,7 +15,7 @@ async function admin() {
   return supabaseAdmin;
 }
 
-const nivel = z.enum(["admin", "profissional", "recepcao"]);
+const nivel = z.enum(["admin", "profissional", "recepcao", "contabilidade"]);
 
 /** Cria (ou dá) login para um fisioterapeuta já cadastrado. */
 export const criarLoginFisioterapeuta = createServerFn({ method: "POST" })

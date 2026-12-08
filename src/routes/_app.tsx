@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
   Calendar,
@@ -74,9 +74,10 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
       return (a.count ?? 0) + (f.count ?? 0);
     },
   });
+  const itens = me.soContabil ? NAV.filter((i) => i.to === "/financeiro") : NAV;
   return (
     <nav className="flex flex-col gap-1 px-3">
-      {NAV.map((item) => {
+      {itens.map((item) => {
         const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
         const Icon = item.icon;
         return (
@@ -145,6 +146,7 @@ function Rodape() {
 
 function AppLayout() {
   const me = useMe();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -156,7 +158,10 @@ function AppLayout() {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div>;
   }
 
-  if (!me.isStaff) return <AcessoPendente />;
+  if (!me.isStaff && !me.isContabil) return <AcessoPendente />;
+  if (me.soContabil && !/^\/(financeiro|meu-perfil)/.test(pathname)) {
+    return <Navigate to="/financeiro" replace />;
+  }
 
   return (
     <div className="min-h-screen lg:flex">

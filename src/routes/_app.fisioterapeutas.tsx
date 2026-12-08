@@ -25,8 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/_app/fisioterapeutas")({ component: FisioterapeutasPage });
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-const NIVEIS: AppRole[] = ["profissional", "recepcao", "admin"];
-const NIVEL_LABEL: Record<AppRole, string> = { profissional: "Fisioterapeuta", recepcao: "Recepção", admin: "Administrador" };
+const NIVEIS: AppRole[] = ["profissional", "recepcao", "contabilidade", "admin"];
+const NIVEL_LABEL: Record<AppRole, string> = { profissional: "Fisioterapeuta", recepcao: "Recepção", contabilidade: "Contabilidade", admin: "Administrador" };
 
 function usePapeis() {
   return useQuery({ queryKey: ["papeis"], queryFn: () => unwrap(supabase.from("user_roles").select("*")) });
@@ -196,13 +196,14 @@ function SolicitacoesAcesso({ profs }: { profs: ProfissionalRow[] }) {
 
   async function aprovar(s: SolicitacaoAcessoRow) {
     const v = valor(s);
+    const vinculo = v.nivel === "contabilidade" ? "nenhum" : v.vinculo;
     if (v.nivel === "admin" && !confirm(`${s.nome} terá acesso total: todos os pacientes, financeiro e gestão de usuários. Confirmar?`)) return;
     setBusy(s.id);
     const { error } = await supabase.rpc("aprovar_solicitacao_acesso", {
       _id: s.id,
       _nivel: v.nivel,
-      _profissional_id: v.vinculo !== "novo" && v.vinculo !== "nenhum" ? v.vinculo : null,
-      _criar_profissional: v.vinculo === "novo",
+      _profissional_id: vinculo !== "novo" && vinculo !== "nenhum" ? vinculo : null,
+      _criar_profissional: vinculo === "novo",
     });
     setBusy(null);
     if (error) return void toast.error(errMsg(error));
@@ -254,6 +255,11 @@ function SolicitacoesAcesso({ profs }: { profs: ProfissionalRow[] }) {
                 <NativeSelect value={v.nivel} onChange={(e) => setEscolha({ ...escolha, [s.id]: { ...v, nivel: e.target.value as AppRole } })}>
                   {NIVEIS.map((n) => <option key={n} value={n}>{NIVEL_LABEL[n]}</option>)}
                 </NativeSelect>
+                {v.nivel === "contabilidade" ? (
+                  <p className="self-center rounded-lg bg-rm-blue-soft/50 px-3 py-2 text-xs text-rm-ink">
+                    Contabilidade vê só o Financeiro e, dos pacientes, nome, CPF, e-mail e endereço. Sem cadastro de fisioterapeuta.
+                  </p>
+                ) : (
                 <NativeSelect value={v.vinculo} onChange={(e) => setEscolha({ ...escolha, [s.id]: { ...v, vinculo: e.target.value } })}>
                   <optgroup label="Vincular ao fisioterapeuta cadastrado">
                     {livres.map((p) => (
@@ -265,6 +271,7 @@ function SolicitacoesAcesso({ profs }: { profs: ProfissionalRow[] }) {
                   <option value="novo">➕ Criar novo cadastro com os dados enviados</option>
                   <option value="nenhum">Não é fisioterapeuta (sem cadastro)</option>
                 </NativeSelect>
+                )}
                 <div className="flex gap-2">
                   <Button size="sm" disabled={busy === s.id} onClick={() => void aprovar(s)}><Check /> Aprovar</Button>
                   <Button size="sm" variant="outline" className="text-destructive" onClick={() => setRecusando(s)}><X /> Recusar</Button>
@@ -349,7 +356,7 @@ function NiveisDeAcesso({ profs }: { profs: ProfissionalRow[] }) {
         <h2 className="text-base">Usuários e níveis de acesso</h2>
       </div>
       <p className="px-4 pt-1 text-xs text-muted-foreground">
-        Fisioterapeuta: pacientes, prontuário e agenda. Recepção: agenda, CRM e WhatsApp, sem prontuário. Administrador: tudo, inclusive financeiro e usuários.
+        Fisioterapeuta: pacientes, prontuário e agenda. Recepção: agenda, CRM e WhatsApp, sem prontuário. Contabilidade: só Financeiro e nome, CPF, e-mail e endereço dos pacientes. Administrador: tudo.
       </p>
       <ul className="mt-2 divide-y">
         {comPapel.map((u) => {
