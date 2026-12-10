@@ -210,7 +210,7 @@ function Automacoes({ s }: { s: ClinicSettingsRow }) {
           <Field label="Quantas horas antes">
             <Input disabled={dis} type="number" min={1} max={168} value={f.lembrete_horas_antes} onChange={(e) => setF({ ...f, lembrete_horas_antes: Number(e.target.value) || 3 })} className="w-32" />
           </Field>
-          <Field label="Texto (variáveis: {paciente} {servico} {clinica} {data} {hora} {profissional})">
+          <Field label="Texto (variáveis: {paciente} {servico} {quando} {clinica} {data} {hora} {profissional})">
             <Textarea disabled={dis} rows={4} value={f.lembrete_texto} onChange={(e) => setF({ ...f, lembrete_texto: e.target.value })} />
           </Field>
           <Field label="Nome do template aprovado na Meta (obrigatório para envio real)">

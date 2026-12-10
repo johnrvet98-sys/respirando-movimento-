@@ -51,7 +51,12 @@ export async function dispatchDueMessages() {
       telefone = pac.telefone_e164 ?? telefone;
       const prof = (a.profissionais as { nome: string } | null)?.nome ?? "";
       const servico = (a.servicos as { nome: string } | null)?.nome ?? "atendimento";
-      const vars = { paciente: firstName(pac.nome), clinica: s.nome, data: fmtDate(a.inicio), hora: fmtTime(a.inicio), profissional: prof, servico };
+      const diaLocal = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(d);
+      const hojeL = diaLocal(new Date());
+      const diaAg = diaLocal(new Date(a.inicio));
+      const amanhaL = diaLocal(new Date(Date.now() + 86400000));
+      const quando = diaAg === hojeL ? "hoje" : diaAg === amanhaL ? "amanhã" : `no dia ${fmtDate(a.inicio).slice(0, 5)}`;
+      const vars = { paciente: firstName(pac.nome), clinica: s.nome, data: fmtDate(a.inicio), hora: fmtTime(a.inicio), profissional: prof, servico, quando };
       texto = renderTemplate(s.lembrete_texto, vars);
       templateName = s.lembrete_template_name;
       params = [vars.paciente, vars.data, vars.hora, vars.profissional];
