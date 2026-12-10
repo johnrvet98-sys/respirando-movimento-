@@ -214,6 +214,7 @@ export async function enviarEGravar(
     status: result.ok ? (provider.name === "simulated" ? "simulated" : "sent") : "failed",
     erro: result.ok ? null : result.error,
     enviado_por: args.enviadoPor ?? null,
+    origem: args.enviadoPor ? "sistema" : "automatica",
   });
 
   if (result.ok && args.leadId) {

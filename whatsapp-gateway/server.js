@@ -49,6 +49,12 @@ whatsapp.on("mensagem", ({ id, telefone, nome, texto }) => {
   void repassar({ id: id ?? crypto.randomUUID(), telefone, nome, texto, recebida_em: new Date().toISOString() });
 });
 
+whatsapp.on("enviada_celular", ({ id, telefone, texto }) => {
+  if (!telefone) return;
+  console.log(`Enviada pelo celular para ${telefone}`);
+  void repassar({ id: id ?? crypto.randomUUID(), telefone, texto, deMim: true, enviada_em: new Date().toISOString() });
+});
+
 // ---- HTTP ----
 const app = express();
 app.use(express.json({ limit: "100kb" }));

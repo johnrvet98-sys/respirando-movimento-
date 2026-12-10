@@ -155,17 +155,31 @@ export class WhatsApp extends EventEmitter {
     // Mensagens recebidas, na ordem em que chegaram.
     let filaEntrada = Promise.resolve();
     sock.ev.on("messages.upsert", ({ messages, type }) => {
-      if (type !== "notify") return;
+      // "notify" = mensagem nova; "append" pode trazer o que a equipe enviou pelo próprio celular.
+      if (type !== "notify" && type !== "append") return;
+      const agora = Date.now() / 1000;
       filaEntrada = filaEntrada
         .then(async () => {
-          for (const msg of messages) await this.#tratarRecebida(sock, msg).catch(() => {});
+          for (const msg of messages) {
+            if (type === "append" && !msg.key?.fromMe) continue;
+            if (agora - Number(msg.messageTimestamp ?? agora) > 300) continue; // ignora histórico antigo
+            await this.#tratarRecebida(sock, msg).catch(() => {});
+          }
         })
         .catch(() => {});
     });
   }
 
+  /** IDs enviados por este gateway: não devem voltar como "enviada pelo celular". */
+  #enviadasPeloSistema = new Set();
+  #lembrarEnviada(id) {
+    this.#enviadasPeloSistema.add(id);
+    if (this.#enviadasPeloSistema.size > 500) this.#enviadasPeloSistema.delete(this.#enviadasPeloSistema.values().next().value);
+  }
+
   async #tratarRecebida(sock, msg) {
-    if (msg.key.fromMe) return;
+    const deMim = Boolean(msg.key.fromMe);
+    if (deMim && this.#enviadasPeloSistema.has(msg.key.id)) return;
     const jid = msg.key.remoteJid ?? "";
     if (!jid || jid.endsWith("@g.us") || jid === "status@broadcast" || jid.endsWith("@newsletter")) return;
     const texto =
@@ -181,7 +195,8 @@ export class WhatsApp extends EventEmitter {
       if (pn) jidNumero = pn.split(":")[0].split("@")[0] + "@s.whatsapp.net";
     }
     const telefone = jidNumero ? normalizarTelefone(jidNumero.split("@")[0]) : null;
-    this.emit("mensagem", { id: msg.key.id ?? null, jid, telefone, nome: msg.pushName ?? null, texto });
+    // fromMe = a equipe respondeu direto pelo celular da clínica
+    this.emit(deMim ? "enviada_celular" : "mensagem", { id: msg.key.id ?? null, jid, telefone, nome: deMim ? null : (msg.pushName ?? null), texto });
   }
 
   /** Endereço de WhatsApp de um telefone (resolve o problema do 9º dígito dos celulares do Brasil). */
@@ -214,7 +229,8 @@ export class WhatsApp extends EventEmitter {
         await sock.sendPresenceUpdate("composing", jid).catch(() => {});
         await esperar(1000 + Math.random() * 1500); // "digitando..." (parece mais humano)
         if (desistiu) return; // estourou o tempo antes de enviar: não envia atrasado
-        await sock.sendMessage(jid, { text: texto });
+        const enviada = await sock.sendMessage(jid, { text: texto });
+        if (enviada?.key?.id) this.#lembrarEnviada(enviada.key.id);
         await comLimite(sock.sendPresenceUpdate("paused", jid), 2000);
       })();
       let timer;

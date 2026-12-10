@@ -3,7 +3,7 @@ import { normalizePhoneBR } from "@/lib/format";
 
 // Mensagens recebidas pelo gateway de QR Code (Railway) chegam aqui.
 // Autenticação: Authorization: Bearer <WHATSAPP_QR_SENHA> (a mesma senha do gateway).
-type Evento = { id?: string; telefone?: string; nome?: string | null; texto?: string };
+type Evento = { id?: string; telefone?: string; nome?: string | null; texto?: string; deMim?: boolean };
 
 export const Route = createFileRoute("/api/public/whatsapp/qr")({
   server: {
@@ -29,6 +29,19 @@ export const Route = createFileRoute("/api/public/whatsapp/qr")({
         if (!tel || !texto) return Response.json({ ok: true, ignorada: true });
 
         const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+        if (ev.deMim) {
+          // Resposta enviada direto pelo celular da clínica: entra na conversa e conta como resposta no CRM.
+          const { error } = await db.rpc("registrar_whatsapp_enviado_celular", {
+            _telefone_e164: tel,
+            _corpo: texto,
+            _wa_message_id: `qr:${String(ev.id ?? crypto.randomUUID()).slice(0, 120)}`,
+          });
+          if (error) {
+            console.error("qr webhook (celular):", error.message);
+            return Response.json({ ok: false }, { status: 500 });
+          }
+          return Response.json({ ok: true });
+        }
         const { error } = await db.rpc("registrar_whatsapp_recebido", {
           _telefone_e164: tel,
           _nome: String(ev.nome ?? "").slice(0, 120),

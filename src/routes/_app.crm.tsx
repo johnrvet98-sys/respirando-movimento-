@@ -7,6 +7,7 @@ import {
   BarChart3,
   CalendarPlus,
   CheckCircle2,
+  Ban,
   CircleHelp,
   Flame,
   Link2,
@@ -427,6 +428,17 @@ function LeadModal({
   const [acao, setAcao] = useState({ texto: l.proxima_acao ?? "", quando: paraInput(l.proxima_acao_em) });
   const [nota, setNota] = useState("");
   const [ficha, setFicha] = useState(false);
+  const [ignorar, setIgnorar] = useState(false);
+  const [motivoIgnorar, setMotivoIgnorar] = useState("Fornecedor / empresa");
+
+  async function confirmarIgnorar() {
+    const { error } = await supabase.rpc("ignorar_contato_crm", { _lead_id: l.id, _motivo: motivoIgnorar });
+    if (error) return void toast.error(errMsg(error));
+    toast.success(`${l.nome} saiu do funil. Mensagens desse número não viram mais lead.`);
+    void qc.invalidateQueries({ queryKey: ["leads"] });
+    setIgnorar(false);
+    onClose();
+  }
 
   useEffect(() => {
     setF(l);
@@ -517,6 +529,9 @@ function LeadModal({
           {aberto && perdido && (
             <Button size="sm" variant="ghost" className="text-destructive" onClick={() => onMover(perdido.id)}><XCircle /> Perdido</Button>
           )}
+          <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => setIgnorar(true)} title="Fornecedor, contato pessoal, propaganda…">
+            <Ban /> Não é cliente
+          </Button>
           {!aberto && (
             <Button size="sm" variant="outline" onClick={() => { const e = etapas.find((x) => x.chave === "qualificacao"); if (e) onMover(e.id); }}>
               <RotateCcw /> Reabrir
@@ -613,6 +628,22 @@ function LeadModal({
             </Card>
           </TabsContent>
         </Tabs>
+      </Modal>
+      <Modal open={ignorar} onClose={() => setIgnorar(false)} title={`${l.nome} não é cliente?`}>
+        <p className="text-sm text-muted-foreground">
+          O contato sai do funil e novas mensagens desse número não criam lead (continuam aparecendo em WhatsApp → Conversas). Dá para desfazer em Configurações → Funil.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {["Fornecedor / empresa", "Contato pessoal", "Propaganda / spam", "Já é paciente"].map((m) => (
+            <button key={m} type="button" onClick={() => setMotivoIgnorar(m)} className={`rounded-full border px-3 py-1 text-xs ${motivoIgnorar === m ? "border-primary bg-primary text-primary-foreground" : ""}`}>
+              {m}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setIgnorar(false)}>Cancelar</Button>
+          <Button variant="destructive" onClick={() => void confirmarIgnorar()}>Tirar do funil</Button>
+        </div>
       </Modal>
       <EnviarFichaModal
         open={ficha}

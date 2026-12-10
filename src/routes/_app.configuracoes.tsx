@@ -175,6 +175,7 @@ function Etapas() {
         )}
       </Card>
       <ListaSimples tabela="crm_motivos_perda" titulo="Motivos de perda" />
+      <NumerosIgnorados />
       <MensagensProntas />
     </div>
   );
@@ -358,6 +359,37 @@ function ChaveIA() {
       <p className="mt-2 text-xs text-muted-foreground">
         Crie em console.anthropic.com → API Keys (precisa de créditos). A chave fica guardada só no servidor e não aparece mais na tela.
       </p>
+    </Card>
+  );
+}
+
+function NumerosIgnorados() {
+  const q = useQuery({ queryKey: ["crm-ignorados"], queryFn: () => unwrap(supabase.from("crm_contatos_ignorados").select("*").order("created_at", { ascending: false })) });
+  async function remover(tel: string) {
+    const { error } = await supabase.from("crm_contatos_ignorados").delete().eq("telefone_e164", tel);
+    if (error) return void toast.error(errMsg(error));
+    toast.success("Esse número volta a virar lead na próxima mensagem");
+    void q.refetch();
+  }
+  return (
+    <Card>
+      <h3 className="mb-1 text-base">Números que não são clientes</h3>
+      <p className="mb-2 text-xs text-muted-foreground">Fornecedores e contatos pessoais marcados com “Não é cliente” no CRM. Mensagens deles não criam lead nem recebem boas-vindas.</p>
+      {(q.data ?? []).length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum número ignorado.</p>
+      ) : (
+        <ul className="divide-y text-sm">
+          {(q.data ?? []).map((c) => (
+            <li key={c.telefone_e164} className="flex items-center justify-between gap-2 py-2">
+              <span className="min-w-0">
+                <span className="font-medium">{c.nome ?? c.telefone_e164}</span>
+                <span className="ml-2 text-xs text-muted-foreground">{c.telefone_e164}{c.motivo ? ` · ${c.motivo}` : ""}</span>
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => void remover(c.telefone_e164)}>Desfazer</Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

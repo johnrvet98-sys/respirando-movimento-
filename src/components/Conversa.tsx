@@ -88,6 +88,8 @@ export function Conversa({
               <div className="mt-1 text-right text-[10px] text-muted-foreground">
                 {fmtDateTime(m.created_at)}
                 {m.direcao === "out" && ` · ${STATUS_LABEL[m.status] ?? m.status}`}
+                {m.origem === "celular" && " · pelo celular"}
+                {m.origem === "automatica" && " · automática"}
               </div>
               {m.erro && <div className="mt-1 text-[11px] text-destructive">{m.erro}</div>}
             </div>

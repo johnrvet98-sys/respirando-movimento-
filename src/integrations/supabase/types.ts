@@ -96,8 +96,9 @@ export type UserRoleRow = { id: string; role: AppRole; user_id: string };
 export type WhatsappMensagemRow = {
   corpo: string | null; created_at: string; direcao: string; enviado_por: string | null; erro: string | null;
   id: string; lead_id: string | null; paciente_id: string | null; status: string; telefone_e164: string;
-  tipo: string; wa_message_id: string | null;
+  tipo: string; wa_message_id: string | null; origem: "sistema" | "celular" | "automatica";
 };
+export type CrmContatoIgnoradoRow = { telefone_e164: string; nome: string | null; motivo: string | null; created_by: string | null; created_at: string };
 
 type Auditoria = { created_at: string; updated_at: string; updated_by: string | null };
 export type ExameFisicoRow = Auditoria & {
@@ -162,6 +163,7 @@ export type Database = {
       clinic_settings: Table<ClinicSettingsRow, Partial<ClinicSettingsRow>>;
       crm_etapas: Table<CrmEtapaRow, Ins<CrmEtapaRow, "nome">>;
       crm_motivos_perda: Table<CrmMotivoPerdaRow, Ins<CrmMotivoPerdaRow, "nome">>;
+      crm_contatos_ignorados: Table<CrmContatoIgnoradoRow, Ins<CrmContatoIgnoradoRow, "telefone_e164">>;
       solicitacoes_acesso: Table<SolicitacaoAcessoRow, Ins<SolicitacaoAcessoRow, "user_id" | "nome">>;
       crm_mensagens_prontas: Table<CrmMensagemProntaRow, Ins<CrmMensagemProntaRow, "titulo" | "texto">>;
       lead_atividades: Table<LeadAtividadeRow, Ins<LeadAtividadeRow, "descricao" | "lead_id" | "tipo">>;
@@ -193,6 +195,7 @@ export type Database = {
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
       aprovar_solicitacao_acesso: { Args: { _id: string; _nivel: AppRole; _profissional_id?: string | null; _criar_profissional?: boolean }; Returns: string | null };
       recusar_solicitacao_acesso: { Args: { _id: string; _motivo?: string | null }; Returns: undefined };
+      ignorar_contato_crm: { Args: { _lead_id: string; _motivo?: string | null }; Returns: undefined };
       is_financeiro: { Args: { _user_id: string }; Returns: boolean };
       pacientes_contabilidade: { Args: Record<string, never>; Returns: { id: string; nome: string; cpf: string | null; email: string | null; endereco: string | null }[] };
       reenviar_solicitacao_acesso: { Args: Record<string, never>; Returns: undefined };

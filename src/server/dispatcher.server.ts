@@ -56,7 +56,15 @@ export async function dispatchDueMessages() {
       templateName = s.lembrete_template_name;
       params = [vars.paciente, vars.data, vars.hora, vars.profissional];
     } else if (msg.tipo === "boas_vindas") {
-      const { data: lead } = await db.from("leads").select("nome").eq("id", msg.lead_id ?? "").maybeSingle();
+      const { data: lead } = await db.from("leads").select("nome, primeira_resposta_em").eq("id", msg.lead_id ?? "").maybeSingle();
+      // Boas-vindas só faz sentido logo após o primeiro contato e se a equipe ainda não respondeu.
+      const atrasada = Date.now() - new Date(msg.scheduled_for).getTime() > 2 * 3600000;
+      if (!lead || lead.primeira_resposta_em || atrasada) {
+        summary.skipped++;
+        const motivo = !lead ? "Lead removido" : lead.primeira_resposta_em ? "Equipe já respondeu" : "Passou do tempo (mais de 2 h)";
+        await finish("skipped", { last_error: motivo }, motivo);
+        continue;
+      }
       texto = renderTemplate(s.boas_vindas_texto, { nome: firstName(lead?.nome), clinica: s.nome });
       // Responde dentro da janela de 24 h aberta pelo próprio contato, então texto livre é permitido.
       templateName = s.boas_vindas_template_name;
