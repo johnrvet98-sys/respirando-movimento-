@@ -14,6 +14,7 @@ import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/compone
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
 import { Conversa } from "@/components/Conversa";
 import { RegistroUnico, CAMPOS_DIAGNOSTICO, CAMPOS_EXAME, CAMPOS_PLANO } from "@/components/prontuario/RegistroUnico";
+import { RegistrosAssistente } from "@/components/AssistenteClinico";
 import { Evolucoes } from "@/components/prontuario/Evolucoes";
 import { Documentos } from "@/components/prontuario/Documentos";
 import { Arquivos } from "@/components/prontuario/Arquivos";
@@ -118,6 +119,7 @@ function PacienteDetalhe() {
           <TabsList>
             {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
             {me.isClinico && <TabsTrigger value="evolucoes">Evoluções</TabsTrigger>}
+            {me.isClinico && <TabsTrigger value="assistente">Assistente clínico</TabsTrigger>}
             <TabsTrigger value="avaliacoes">Fichas</TabsTrigger>
             {me.isClinico && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
             {me.isClinico && <TabsTrigger value="arquivos">Arquivos</TabsTrigger>}
@@ -144,6 +146,7 @@ function PacienteDetalhe() {
         {me.isClinico && (
           <TabsContent value="arquivos" className="mt-4"><Arquivos pacienteId={p.id} /></TabsContent>
         )}
+        {me.isClinico && <TabsContent value="assistente" className="mt-4"><RegistrosAssistente key={p.id} pacienteId={p.id} /></TabsContent>}
         <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">
