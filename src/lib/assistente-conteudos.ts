@@ -695,11 +695,11 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Coluna",
     "titulo": "Dorsalgia",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/39488357/",
     "campos": {
       "Patologia e indicação": "Dor torácica; referência geral de reabilitação, não diretriz específica. Investigar origem musculoesquelética e outras causas.",
       "Objetivos": "Recuperar tolerância a movimentos e tarefas de tronco.",
-      "Contraindicações": "Dor torácica associada a falta de ar, sintomas sistêmicos, trauma ou déficit neurológico requer investigação imediata conforme quadro.",
+      "Contraindicações": "Dor torácica associada a falta de ar, sintomas sistêmicos, trauma ou déficit neurológico requer investigação imediata conforme quadro. Diretriz ACR de investigação por imagem, não de tratamento fisioterapêutico: considerar causas infecciosas, neoplásicas e inflamatórias e sinais de mielopatia.",
       "Fase aguda": "Caracterizar localização, relação com movimento e respiração; não presumir origem mecânica.",
       "Fase subaguda": "Após avaliação, selecionar mobilidade confortável e ajustar demanda funcional.",
       "Reabilitação": "Progredir capacidade de tronco e cintura escapular conforme achados.",
@@ -775,9 +775,9 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Cotovelo",
     "titulo": "Epicondilalgia medial",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8190485/",
     "campos": {
-      "Patologia e indicação": "Dor medial associada à carga dos flexores/pronadores; fonte geral, evidência específica a revisar.",
+      "Patologia e indicação": "Dor medial associada à carga dos flexores/pronadores; fonte geral, evidência específica a revisar. Revisão clínica de tendinopatias do cotovelo; diferenciar comprometimento ulnar e ligamentar antes de aplicar carga.",
       "Objetivos": "Recuperar preensão e tolerância à carga.",
       "Contraindicações": "Investigar neuropatia ulnar, lesão ligamentar e trauma.",
       "Fase aguda": "Mapear demanda repetitiva e sintomas associados.",
@@ -935,9 +935,9 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Tornozelo e pé",
     "titulo": "Síndrome do túnel do tarso",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8693231/",
     "campos": {
-      "Patologia e indicação": "Sintomas plantares compatíveis com compressão do nervo tibial; evidência específica a revisar.",
+      "Patologia e indicação": "Sintomas plantares compatíveis com compressão do nervo tibial; evidência específica a revisar. Revisão narrativa; diagnóstico depende da combinação de achados e identificação da causa compressiva.",
       "Objetivos": "Melhorar tolerância ao apoio e monitorar função neural.",
       "Contraindicações": "Déficit progressivo, trauma ou suspeita de massa requer avaliação.",
       "Fase aguda": "Registrar distribuição de sintomas, carga e exame neurológico.",
@@ -1243,9 +1243,9 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Fêmur distal",
-    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-femur/extraarticular-fracture-multifragmentary/orif-bridge-plate",
     "campos": {
-      "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, fixação e restrições do joelho. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, fixação e restrições do joelho. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte específica de fixação em ponte de fratura extra-articular multifragmentária; não extrapolar limites de carga para outros padrões.",
       "Objetivos": "Recuperar escadas e tarefas com apoio com segurança, respeitando estabilidade e objetivos individuais.",
       "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar atividades permitidas e transferências protegidas.",
@@ -1593,12 +1593,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Quadril",
     "titulo": "Thomas",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/27602291/",
     "campos": {
       "Objetivo": "Examinar mobilidade de extensão do quadril.",
       "Execução": "Em decúbito dorsal, controlar posição pélvica enquanto avalia extensão do quadril contralateral à flexão.",
       "Interpretação": "Registrar limitação e compensação lombopélvica.",
-      "Limitações": "Posição da pelve altera a medida. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Posição da pelve altera a medida. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo do Thomas modificado: controlar inclinação pélvica; sem esse controle a validade é baixa.",
       "Contraindicações": "Respeitar restrições de quadril e coluna."
     }
   },
@@ -1606,12 +1606,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Quadril",
     "titulo": "Ober",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/26755689/",
     "campos": {
       "Objetivo": "Examinar adução passiva do quadril em posição lateral.",
       "Execução": "Em decúbito lateral, estabilizar pelve e avaliar adução do membro superior conforme variante.",
-      "Interpretação": "Registrar amplitude e compensações.",
-      "Limitações": "Não mede isoladamente comprimento da banda iliotibial. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Interpretação": "Registrar amplitude de adução e sintomas; não inferir encurtamento isolado da banda iliotibial.",
+      "Limitações": "Não mede isoladamente comprimento da banda iliotibial. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo anatômico questiona validade como medida de tensão da banda iliotibial; não interpretar como encurtamento isolado.",
       "Contraindicações": "Evitar posição restrita ou dor intensa."
     }
   },
@@ -1736,12 +1736,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Tornozelo e pé",
     "titulo": "Tinel do tibial posterior",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8693231/",
     "campos": {
       "Objetivo": "Investigar irritabilidade do nervo tibial no túnel do tarso.",
       "Execução": "Percutir suavemente trajeto neural atrás do maléolo medial.",
       "Interpretação": "Registrar parestesias irradiadas para região plantar.",
-      "Limitações": "Resultado isolado não confirma compressão. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Resultado isolado não confirma compressão. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Revisão narrativa sobre túnel do tarso: sinal provocativo não confirma nem exclui compressão isoladamente.",
       "Contraindicações": "Evitar sobre ferida, trauma ou região cirúrgica sem liberação."
     }
   }
