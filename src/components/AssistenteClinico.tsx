@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Activity, ClipboardCheck, Dumbbell, FilePlus2, History, ListChecks, MapPin } from "lucide-react";
 import { Card, Field, NativeSelect, Empty, Pill, Modal } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/session";
 import { unwrap } from "@/lib/queries";
@@ -15,11 +17,29 @@ import { DecisaoClinica } from "@/components/DecisaoClinica";
 import { MapaCorporal } from "@/components/MapaCorporal";
 import { MedidasClinicas } from "@/components/MedidasClinicas";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
+import { RevisaoFichaClinica, VersionamentoFichaClinica } from "@/components/RevisaoFichaClinica";
+import { TestesEspeciaisPaciente } from "@/components/TestesEspeciaisPaciente";
 import type { PacienteRow } from "@/integrations/supabase/types";
 
 export const categorias = ["Protocolos","Conduta clínica","Guias rápidos","Decisão clínica","Exercícios","Testes especiais","Escalas clínicas","Materiais para pacientes"] as const;
 export type CategoriaClinica = (typeof categorias)[number];
 export const regioes = ["Coluna","Ombro","Cotovelo","Punho e mão","Quadril","Joelho","Tornozelo e pé","Fraturas","Geral"];
+const urlDaDemonstracao = "Referência da demonstração";
+const creditoDaDemonstracao = "Crédito e licença da demonstração";
+const categoriasComDemonstracao: readonly CategoriaClinica[] = [
+  "Testes especiais", "Exercícios", "Materiais para pacientes",
+];
+
+function linkDaDemonstracao(endereco: string | undefined) {
+  if (!endereco?.trim()) return null;
+  try {
+    const url = new URL(endereco.trim());
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const campos: Record<string,string[]> = {
   "Protocolos":["Patologia e indicação","Objetivos","Contraindicações","Fase aguda","Fase subaguda","Reabilitação","Retorno funcional","Critérios de progressão e alta"],
   "Conduta clínica":["Objetivo da sessão","Intervenções","Dosagem","Precauções","Reavaliação"],
@@ -48,12 +68,8 @@ export function BibliotecaClinica({
   const [filtroRegiao, setFiltroRegiao] = useState(regiaoInicial);
   const [busca, setBusca] = useState(topicoInicial);
   const [rascunho, setRascunho] = useState<EditorClinico | null>(null);
-  const [revisao, setRevisao] = useState<{ id: string; titulo: string } | null>(null);
-  const [parecer, setParecer] = useState("");
-  const [confirmado, setConfirmado] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const podeRevisar = me.isClinico && !!me.profissional?.ativo && !!me.profissional?.registro?.trim();
   const q = useQuery({
     queryKey: ["assistente-biblioteca"],
     enabled: me.isClinico,
@@ -76,59 +92,44 @@ export function BibliotecaClinica({
 
   async function salvar() {
     if (!rascunho || busy) return;
-    const { id, regiao, titulo, referencia, dados } = rascunho;
+    const { id, regiao, titulo, referencia, dados, versaoEdicao } = rascunho;
     if (!titulo.trim() || !regiao || !Object.values(dados).some((valor) => valor.trim())) {
       toast.error("Informe título, região e conteúdo.");
+      return;
+    }
+
+    const endereco = dados[urlDaDemonstracao]?.trim();
+    const credito = dados[creditoDaDemonstracao]?.trim();
+    if ((endereco || credito) && (!linkDaDemonstracao(endereco) || !credito)) {
+      toast.error("Informe um link HTTPS válido e o crédito ou a licença da demonstração.");
       return;
     }
 
     setBusy(true);
     try {
       const row = { categoria, regiao, titulo: titulo.trim(), conteudo: dados, referencia: referencia.trim() };
-      const { error } = id
-        ? await supabase.from("assistente_biblioteca").update(row).eq("id", id).eq("estado", "rascunho").select("id").single()
-        : await supabase.from("assistente_biblioteca").insert(row);
-      if (error) throw error;
+      if (id) {
+        if (versaoEdicao === undefined) {
+          toast.error("Recarregue o aplicativo antes de editar a ficha.");
+          return;
+        }
+        const { data, error } = await supabase.from("assistente_biblioteca").update(row)
+          .eq("id", id).eq("estado", "rascunho").eq("versao_edicao", versaoEdicao).select("id").maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          toast.error("Esta ficha mudou. Feche o editor e consulte a versão atual.");
+          await qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] });
+          return;
+        }
+      } else {
+        const { error } = await supabase.from("assistente_biblioteca").insert(row);
+        if (error) throw error;
+      }
       setRascunho(null);
       await qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] });
       toast.success("Rascunho salvo.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function revisar() {
-    if (!revisao || !podeRevisar || !me.userId || busy || !confirmado || parecer.trim().length < 30) return;
-    const item = lista.find((ficha) => ficha.id === revisao.id);
-    if (!item || item.estado !== "rascunho" || !item.referencia.trim()) {
-      toast.error("Informe uma referência antes da revisão.");
-      return;
-    }
-    const conteudo = item.conteudo as Record<string, string>;
-    if (!(campos[item.categoria] ?? []).every((campo) => typeof conteudo[campo] === "string" && conteudo[campo].trim())) {
-      toast.error("Preencha todos os campos clínicos antes da aprovação.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const { error } = await supabase.rpc("aprovar_ficha_clinica", {
-        _id: revisao.id,
-        _parecer: parecer.trim(),
-      });
-      if (error) throw error;
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] }),
-        qc.invalidateQueries({ queryKey: ["exercicios-validados"] }),
-        qc.invalidateQueries({ queryKey: ["protocolos-validados"] }),
-        qc.invalidateQueries({ queryKey: ["materiais-validados"] }),
-      ]);
-      setRevisao(null);
-      toast.success("Revisão registrada.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível registrar revisão.");
     } finally {
       setBusy(false);
     }
@@ -221,6 +222,7 @@ export function BibliotecaClinica({
                     {(me.isAdmin || item.created_by === me.userId) && (
                       <Button variant="outline" onClick={() => setRascunho({
                         id: item.id,
+                        versaoEdicao: item.versao_edicao,
                         regiao: item.regiao,
                         titulo: item.titulo,
                         referencia: item.referencia,
@@ -229,23 +231,13 @@ export function BibliotecaClinica({
                         Editar rascunho
                       </Button>
                     )}
-                    {podeRevisar && (
-                      <Button disabled={busy || !item.referencia.trim()} onClick={() => {
-                        setRevisao({ id: item.id, titulo: item.titulo });
-                        setParecer("");
-                        setConfirmado(false);
-                      }}>
-                        Registrar revisão profissional
-                      </Button>
-                    )}
+                    <RevisaoFichaClinica ficha={item} />
                   </div>
                 )}
-                {item.revisado_em && (
-                  <div className="text-sm text-muted-foreground">
-                    <p>Revisão registrada em {new Date(item.revisado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · Registro {item.registro_revisor ?? "não informado"}</p>
-                    <p className="whitespace-pre-wrap">{item.parecer_revisao}</p>
-                  </div>
-                )}
+                <VersionamentoFichaClinica
+                  ficha={item}
+                  possuiSucessora={(q.data ?? []).some((ficha) => ficha.versao_anterior_id === item.id)}
+                />
               </div>
             </details>
           ))}
@@ -266,6 +258,21 @@ export function BibliotecaClinica({
                 <Input required value={rascunho.titulo} onChange={(event) => setRascunho({ ...rascunho, titulo: event.target.value })} />
               </Field>
               <Campos categoria={categoria} dados={rascunho.dados} setDados={(dados) => setRascunho({ ...rascunho, dados })} />
+              {categoriasComDemonstracao.includes(categoria) && (
+                <fieldset className="space-y-3 rounded-lg border p-3">
+                  <legend className="px-1 text-sm font-semibold">Demonstração (opcional)</legend>
+                  <Field label="Link HTTPS da imagem, vídeo ou animação">
+                    <Input type="url" value={rascunho.dados[urlDaDemonstracao] ?? ""} onChange={(event) =>
+                      setRascunho({ ...rascunho, dados: { ...rascunho.dados, [urlDaDemonstracao]: event.target.value } })
+                    } />
+                  </Field>
+                  <Field label="Crédito e licença">
+                    <Input value={rascunho.dados[creditoDaDemonstracao] ?? ""} onChange={(event) =>
+                      setRascunho({ ...rascunho, dados: { ...rascunho.dados, [creditoDaDemonstracao]: event.target.value } })
+                    } />
+                  </Field>
+                </fieldset>
+              )}
               <Field label="Referência e licença">
                 <Textarea value={rascunho.referencia} onChange={(event) => setRascunho({ ...rascunho, referencia: event.target.value })} />
               </Field>
@@ -278,28 +285,13 @@ export function BibliotecaClinica({
         )}
       </Modal>
 
-      <Modal open={!!revisao} onClose={() => { if (!busy) setRevisao(null); }} title="Revisão científica e clínica" wide>
-        <div className="space-y-3">
-          <p className="font-medium">{revisao?.titulo}</p>
-          <p className="text-sm">Responsável · {me.profissional?.nome} · Registro {me.profissional?.registro}</p>
-          <Field label="Parecer técnico (mínimo 30 caracteres)">
-            <Textarea rows={7} disabled={busy} value={parecer} onChange={(event) => setParecer(event.target.value)} placeholder="Fonte específica e seção consultada, população, indicação, contraindicações, limitações, licença e conclusão da revisão." />
-          </Field>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" disabled={busy} checked={confirmado} onChange={(event) => setConfirmado(event.target.checked)} />
-            Declaro que sou profissional habilitado e conferi integralmente o conteúdo, a aplicabilidade das fontes, as contraindicações e a licença.
-          </label>
-          <Button disabled={busy || !podeRevisar || !confirmado || parecer.trim().length < 30} onClick={() => void revisar()}>
-            Aprovar ficha e registrar parecer
-          </Button>
-        </div>
-      </Modal>
     </div>
   );
 }
 
 type EditorClinico = {
   id?: string;
+  versaoEdicao?: number;
   regiao: string;
   titulo: string;
   referencia: string;
@@ -307,27 +299,253 @@ type EditorClinico = {
 };
 
 function CamposFicha({ conteudo }: { conteudo: Record<string, string> }) {
+  const demonstracao = linkDaDemonstracao(conteudo?.[urlDaDemonstracao]);
+  const credito = conteudo?.[creditoDaDemonstracao];
+  const camposVisiveis = Object.entries(conteudo ?? {}).filter(([campo]) =>
+    campo !== urlDaDemonstracao && campo !== creditoDaDemonstracao,
+  );
   return (
-    <dl className="grid gap-2 sm:grid-cols-2">
-      {Object.entries(conteudo ?? {}).map(([campo, valor]) => (
-        <div key={campo} className="rounded-lg bg-muted/60 p-3">
-          <dt className="mb-1 text-xs font-semibold">{campo}</dt>
-          <dd className="break-words whitespace-pre-wrap text-sm">{String(valor)}</dd>
+    <>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {camposVisiveis.map(([campo, valor]) => (
+          <div key={campo} className="rounded-lg bg-muted/60 p-3">
+            <dt className="mb-1 text-xs font-semibold">{campo}</dt>
+            <dd className="break-words whitespace-pre-wrap text-sm">{String(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      {demonstracao && credito && (
+        <div className="my-3 rounded-lg border p-3 text-sm">
+          <a href={demonstracao} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+            Abrir demonstração
+          </a>
+          <p className="mt-1 text-xs text-muted-foreground">{credito}</p>
         </div>
-      ))}
-    </dl>
+      )}
+    </>
   );
 }
 
-export function RegistrosAssistente({paciente}:{paciente:PacienteRow}) {
-  const pacienteId=paciente.id;
-  const me=useMe();const qc=useQueryClient();const [categoria,setCategoria]=useState("Protocolos");const [titulo,setTitulo]=useState("");const [dados,setDados]=useState<Record<string,string>>({});const [busy,setBusy]=useState(false);
-  const [materialId,setMaterialId]=useState("");
-  const materiais=useQuery({queryKey:["materiais-validados"],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_biblioteca").select("*").eq("categoria","Materiais para pacientes").eq("estado","validado").order("titulo"))});
-  const q=useQuery({queryKey:["assistente-registros",pacienteId],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_registros").select("*").eq("paciente_id",pacienteId).order("created_at",{ascending:false}))});
-  async function salvar(){if(materialId&&(materiais.isError||!materiais.data?.some(x=>x.id===materialId)))return void toast.error("Material revisado indisponível. Selecione novamente.");if(!titulo.trim()||!Object.values(dados).some(v=>v.trim()))return void toast.error("Preencha título e conteúdo.");setBusy(true);try{const {error}=await supabase.from("assistente_registros").insert({paciente_id:pacienteId,categoria,titulo:titulo.trim(),dados:materialId?{...dados,"Identificador da ficha revisada":materialId}:dados});if(error)throw error;setTitulo("");setDados({});setMaterialId("");await qc.invalidateQueries({queryKey:["assistente-registros",pacienteId]});toast.success("Registro salvo.");}catch(e){toast.error(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}}
-  if(!me.isClinico)return null;
-  return <div className="space-y-4"><MapaCorporal pacienteId={pacienteId}/><MedidasClinicas pacienteId={pacienteId}/><DecisaoClinica pacienteId={pacienteId}/><PrescricaoExercicios pacienteId={pacienteId}/><Card><h2 className="font-semibold">Registro clínico complementar</h2><p className="my-2 text-sm text-muted-foreground">Registro manual pelo profissional, sem diagnóstico ou prescrição automática. Correções são novos registros.</p><div className="space-y-3"><Field label="Categoria"><NativeSelect value={categoria} onChange={e=>{setCategoria(e.target.value);setDados({});setTitulo("");setMaterialId("");}}>{[...categorias.filter(x=>x!=="Guias rápidos"),"Mapa anatômico"].map(x=><option key={x}>{x}</option>)}</NativeSelect></Field>{categoria==="Materiais para pacientes"&&<><Field label="Material revisado (opcional)"><NativeSelect disabled={busy||materiais.isError||materiais.isLoading} value={materialId} onChange={e=>{const id=e.target.value;setMaterialId(id);const f=materiais.data?.find(x=>x.id===id);setTitulo(f?.titulo??"");setDados(f?{...f.conteudo as Record<string,string>}:{});}}><option value="">Material personalizado</option>{(materiais.data??[]).map(x=><option key={x.id} value={x.id}>{x.titulo} · {x.regiao}</option>)}</NativeSelect></Field><p className="text-sm text-muted-foreground">Somente fichas aprovadas aparecem aqui. Revise e adapte o texto antes de registrar.</p>{materiais.isError&&<p className="text-sm">Biblioteca indisponível.</p>}</>}<Field label="Título"><Input value={titulo} onChange={e=>setTitulo(e.target.value)}/></Field><Campos categoria={categoria} dados={dados} setDados={setDados}/><Button disabled={busy} onClick={()=>void salvar()}>Registrar no paciente</Button></div></Card>{q.isError?<Empty>Não foi possível carregar os registros. Confira a migração.</Empty>:q.isLoading?<p>Carregando…</p>:(q.data??[]).length===0?<Empty>Sem registros complementares.</Empty>:(q.data??[]).map(x=><Card key={x.id}><h3 className="font-semibold">{x.titulo}</h3><p className="text-xs text-muted-foreground">{x.categoria} · {new Date(x.created_at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})}</p><dl className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries(x.dados as Record<string,string>).map(([k,v])=><div key={k}><dt className="text-xs font-semibold">{k}</dt><dd className="whitespace-pre-wrap text-sm">{String(v)}</dd></div>)}</dl><ExportarRegistro registro={x} paciente={paciente}/></Card>)}</div>;
+const paineisClinicos = [
+  { id: "mapa", titulo: "Mapa corporal", descricao: "Marque regiões e registre sintomas.", Icon: MapPin },
+  { id: "medidas", titulo: "Escalas e medidas", descricao: "Registre resultados e acompanhe a evolução.", Icon: Activity },
+  { id: "testes", titulo: "Testes especiais", descricao: "Registre testes e achados da avaliação.", Icon: ListChecks },
+  { id: "decisao", titulo: "Decisão clínica", descricao: "Documente a avaliação e o plano de atendimento.", Icon: ClipboardCheck },
+  { id: "exercicios", titulo: "Exercícios", descricao: "Monte um plano individual para o paciente.", Icon: Dumbbell },
+  { id: "registro", titulo: "Registro complementar", descricao: "Registre achados, condutas e orientações.", Icon: FilePlus2 },
+  { id: "historico", titulo: "Histórico", descricao: "Consulte e exporte os registros do assistente.", Icon: History },
+] as const;
+
+type PainelClinico = (typeof paineisClinicos)[number]["id"];
+
+export function RegistrosAssistente({ paciente }: { paciente: PacienteRow }) {
+  const me = useMe();
+  const [painel, setPainel] = useState<PainelClinico>("mapa");
+  const [visitados, setVisitados] = useState<ReadonlySet<PainelClinico>>(() => new Set<PainelClinico>(["mapa"]));
+  const pacienteId = paciente.id;
+
+  if (!me.isClinico) return null;
+
+  function selecionar(id: string) {
+    const selecionado = paineisClinicos.find((item) => item.id === id);
+    if (!selecionado) return;
+    setPainel(selecionado.id);
+    setVisitados((atuais) => atuais.has(selecionado.id) ? atuais : new Set([...atuais, selecionado.id]));
+  }
+
+  return (
+    <Tabs value={painel} onValueChange={selecionar} activationMode="manual" className="space-y-4">
+      <TabsList
+        aria-label="Ferramentas do Assistente Clínico deste paciente"
+        className="grid w-full auto-rows-fr grid-cols-1 items-stretch gap-3 bg-transparent p-0 min-[380px]:grid-cols-2 xl:grid-cols-3"
+      >
+        {paineisClinicos.map(({ id, titulo, descricao, Icon }) => (
+          <TabsTrigger
+            key={id}
+            value={id}
+            className="card-elegant group h-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-3 text-left sm:gap-3 sm:px-4 whitespace-normal hover:border-primary/40 hover:bg-primary-soft/40 data-[state=active]:border-primary/60 data-[state=active]:bg-primary-soft data-[state=active]:shadow-none"
+          >
+            <span className="inline-flex size-8 shrink-0 items-center sm:size-10 justify-center rounded-lg bg-primary-soft text-primary group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground">
+              <Icon aria-hidden="true" className="size-5" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold text-foreground">{titulo}</span>
+              <span className="sr-only font-normal text-muted-foreground sm:not-sr-only sm:mt-1 sm:block sm:text-xs">{descricao}</span>
+            </span>
+          </TabsTrigger>
+        ))}
+      </TabsList>
+
+      <TabsContent value="mapa" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("mapa") && <MapaCorporal pacienteId={pacienteId} />}
+      </TabsContent>
+      <TabsContent value="medidas" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("medidas") && <MedidasClinicas pacienteId={pacienteId} pacienteNome={paciente.nome} />}
+      </TabsContent>
+      <TabsContent value="testes" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("testes") && <TestesEspeciaisPaciente pacienteId={pacienteId} />}
+      </TabsContent>
+      <TabsContent value="decisao" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("decisao") && <DecisaoClinica pacienteId={pacienteId} />}
+      </TabsContent>
+      <TabsContent value="exercicios" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("exercicios") && <PrescricaoExercicios pacienteId={pacienteId} paciente={paciente} />}
+      </TabsContent>
+      <TabsContent value="registro" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("registro") && <RegistroComplementar pacienteId={pacienteId} />}
+      </TabsContent>
+      <TabsContent value="historico" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("historico") && <HistoricoComplementar paciente={paciente} />}
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function RegistroComplementar({ pacienteId }: { pacienteId: string }) {
+  const me = useMe();
+  const qc = useQueryClient();
+  const [categoria, setCategoria] = useState<string>("Protocolos");
+  const [titulo, setTitulo] = useState("");
+  const [dados, setDados] = useState<Record<string, string>>({});
+  const [fichaId, setFichaId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const usaFichaRevisada = categoria === "Materiais para pacientes" || categoria === "Protocolos";
+  const fichas = useQuery({
+    queryKey: [categoria === "Protocolos" ? "protocolos-validados" : "materiais-validados"],
+    enabled: me.isClinico && usaFichaRevisada,
+    queryFn: () => unwrap(supabase.from("assistente_biblioteca").select("*")
+      .eq("categoria", categoria).eq("estado", "validado").order("titulo")),
+  });
+
+  async function salvar() {
+    if (busy || !me.isClinico) return;
+    if (fichaId && (fichas.isError || !fichas.data?.some((item) => item.id === fichaId))) {
+      toast.error("Ficha revisada indisponível. Selecione novamente.");
+      return;
+    }
+    if (!titulo.trim() || !Object.values(dados).some((valor) => valor.trim())) {
+      toast.error("Preencha título e conteúdo.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.from("assistente_registros").insert({
+        paciente_id: pacienteId,
+        categoria,
+        titulo: titulo.trim(),
+        dados: fichaId ? { ...dados, "Identificador da ficha revisada": fichaId } : dados,
+      });
+      if (error) throw error;
+      setTitulo("");
+      setDados({});
+      setFichaId("");
+      await qc.invalidateQueries({ queryKey: ["assistente-registros", pacienteId] });
+      toast.success("Registro salvo.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <h2 className="font-semibold">Registro clínico complementar</h2>
+      <p className="my-2 text-sm text-muted-foreground">
+        Documente seus achados e complemente o prontuário. Registre correções em uma nova ficha.
+      </p>
+      <fieldset disabled={busy} className="space-y-3">
+        <Field label="Categoria">
+          <NativeSelect value={categoria} onChange={(event) => {
+            setCategoria(event.target.value);
+            setDados({});
+            setTitulo("");
+            setFichaId("");
+          }}>
+            {[...categorias.filter((item) => item !== "Guias rápidos"), "Mapa anatômico"].map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </NativeSelect>
+        </Field>
+        {usaFichaRevisada && (
+          <>
+            <Field label={categoria === "Protocolos" ? "Protocolo revisado (opcional)" : "Material revisado (opcional)"}>
+              <NativeSelect
+                disabled={fichas.isError || fichas.isLoading}
+                value={fichaId}
+                onChange={(event) => {
+                  const id = event.target.value;
+                  const ficha = fichas.data?.find((item) => item.id === id);
+                  setFichaId(id);
+                  setTitulo(ficha?.titulo ?? "");
+                  setDados(ficha
+                    ? Object.fromEntries((campos[categoria] ?? [])
+                      .map((campo) => [campo, (ficha.conteudo as Record<string, string>)[campo] ?? ""]))
+                    : {});
+                }}
+              >
+                <option value="">Registro personalizado</option>
+                {(fichas.data ?? []).map((item) => (
+                  <option key={item.id} value={item.id}>{item.titulo} · {item.regiao}</option>
+                ))}
+              </NativeSelect>
+            </Field>
+            <p className="text-sm text-muted-foreground">
+              Somente fichas aprovadas aparecem aqui. Revise e adapte o texto antes de registrar.
+            </p>
+            {fichas.isError && <p role="status" className="text-sm">Biblioteca indisponível.</p>}
+          </>
+        )}
+        <Field label="Título"><Input value={titulo} onChange={(event) => setTitulo(event.target.value)} /></Field>
+        <Campos categoria={categoria} dados={dados} setDados={setDados} />
+        <Button onClick={() => void salvar()}>{busy ? "Registrando…" : "Registrar no paciente"}</Button>
+      </fieldset>
+    </Card>
+  );
+}
+
+function HistoricoComplementar({ paciente }: { paciente: PacienteRow }) {
+  const me = useMe();
+  const q = useQuery({
+    queryKey: ["assistente-registros", paciente.id],
+    enabled: me.isClinico,
+    queryFn: () => unwrap(supabase.from("assistente_registros").select("*")
+      .eq("paciente_id", paciente.id).order("created_at", { ascending: false })),
+  });
+
+  function camposVisiveis(dados: unknown): Record<string, string> {
+    if (!dados || typeof dados !== "object" || Array.isArray(dados)) return {};
+    return Object.fromEntries(Object.entries(dados).filter(
+      ([chave, valor]) => typeof valor === "string" && ![
+        "Identificador da ficha revisada", "Identificador do protocolo", "material_entregue_id",
+        urlDaDemonstracao, creditoDaDemonstracao,
+      ].includes(chave),
+    ));
+  }
+
+  return (
+    <section className="space-y-3" aria-label="Histórico de registros complementares">
+      <h2 className="font-semibold">Registros complementares</h2>
+      {q.isError ? <Empty>Não foi possível carregar os registros. Confira a migração.</Empty>
+        : q.isLoading ? <p role="status">Carregando…</p>
+        : !q.data?.length ? <Empty>Sem registros complementares.</Empty>
+        : q.data.map((registro) => (
+          <details key={registro.id} className="card-elegant">
+            <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+              {registro.titulo}
+              <span className="ml-2 font-normal text-muted-foreground">
+                · {registro.categoria} · {new Date(registro.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+              </span>
+            </summary>
+            <div className="border-t p-4">
+              <CamposFicha conteudo={camposVisiveis(registro.dados)} />
+              <ExportarRegistro registro={registro} paciente={paciente} />
+            </div>
+          </details>
+        ))}
+    </section>
+  );
 }
 
 export function CalculadoraNDI() {

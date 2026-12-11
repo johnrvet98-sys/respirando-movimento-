@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import type { ClinicSettingsRow } from "@/integrations/supabase/types";
 
 async function unwrap<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
   const { data, error } = await p;
@@ -30,7 +31,7 @@ export function useServicos() {
 export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
-    queryFn: () => unwrap(supabase.from("clinic_settings").select("*").eq("id", 1).single()),
+    queryFn: () => unwrap(supabase.from("clinic_settings").select("*").eq("id", 1).single().overrideTypes<ClinicSettingsRow, { merge: false }>()),
   });
 }
 
