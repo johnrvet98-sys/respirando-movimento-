@@ -2,7 +2,7 @@
 
 Sistema de gestão da clínica: pacientes, agenda por profissional, fichas de avaliação personalizáveis, CRM (funil de vendas) e WhatsApp.
 
-Mesmo padrão técnico do Notify: TanStack Start + React + Tailwind, banco no Supabase, fila de WhatsApp processada por um worker chamado pelo GitHub Actions.
+A interface usa TanStack Start, React e Tailwind no Cloudflare Workers. O Supabase mantém os dados e a autenticação, e o gateway do WhatsApp roda no Railway.
 
 ## O que tem
 
@@ -16,6 +16,7 @@ Mesmo padrão técnico do Notify: TanStack Start + React + Tailwind, banco no Su
 | **WhatsApp** | Conversas em tempo real, fila de envio, lembrete automático X horas antes da consulta (o paciente responde “CONFIRMO” e a agenda confirma sozinha), modo simulado e modo teste. |
 | **Prontuário** | Diagnóstico, exame físico (sinais vitais, EVA, cirurgias, medicamentos, ADM, força, testes) e plano terapêutico. Cada alteração guarda a versão anterior. Só administradores e profissionais acessam (sigilo clínico). |
 | **Evoluções** | Linha do tempo por sessão, com profissional, atendimento relacionado, EVA e fotos/anexos. Histórico completo em PDF. |
+| **Assistente Clínico** | Biblioteca com fluxo de revisão profissional, atalhos de atendimento e ferramentas para mapa corporal, decisão, medidas e prescrição no prontuário. |
 | **Documentos** | Atestado, declaração de comparecimento, encaminhamento, termos, orientações, recibo… o texto já vem preenchido; sai em papel timbrado com a assinatura digitalizada do profissional. |
 | **Arquivos do paciente** | Exames, laudos e fotos guardados de forma privada (links temporários). |
 | **Financeiro** | Recebimentos com comprovante e controle de nota fiscal (copia nome/CPF/endereço), mensalidades com vencimento e botão de cobrança no WhatsApp, despesas a pagar, relatório por mês/ano/período (por profissional, forma de pagamento e categoria). A equipe lança; só o admin vê tudo. |
@@ -36,10 +37,9 @@ bun run dev
 
 ## Publicar
 
-1. O build gera um Worker da Cloudflare (`.output/server/wrangler.json`). Publique com `bun run build && npx wrangler deploy` (conta gratuita da Cloudflare) e cadastre as variáveis do `.env.example` no Worker (`npx wrangler secret put NOME`).
-   No Supabase → Authentication → URL Configuration, coloque a URL publicada como Site URL.
-2. No GitHub, em **Settings → Secrets and variables → Actions**, crie `APP_BASE_URL` (URL pública, sem barra no fim) e `CRON_SECRET` (o mesmo do servidor). O workflow **Fila do WhatsApp** roda a cada 5 minutos.
-3. Primeiro acesso: crie a conta em `/login` → ela vira administradora.
+O workflow **Publicar na Cloudflare** publica a interface no Worker `sistema` a cada push na `main`. Confira a execução no GitHub Actions e a versão entregue no aplicativo. [Abrir o Respirando Movimento](https://sistema.respirandomovimento.workers.dev/login)
+
+O [guia de operação](docs/operacao-producao.md) descreve configuração, publicação, verificação por perfil, rollback e recuperação. Para o catálogo clínico, consulte a [auditoria de referências](docs/auditoria-clinica.md) e a [matriz de revisão por ficha](docs/matriz-revisao-clinica.md).
 
 ## Conectar o WhatsApp (Meta — API oficial)
 

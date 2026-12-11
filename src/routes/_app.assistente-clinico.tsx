@@ -125,7 +125,7 @@ function InicioAssistente() {
 
       <section aria-labelledby="modulos-clinicos">
         <h2 id="modulos-clinicos" className="mb-3 font-semibold">Biblioteca clínica</h2>
-        <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid auto-rows-fr gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
           {categorias.map((modulo) => {
             const { icon: Icon, descricao } = modulos[modulo];
             return (
@@ -143,7 +143,7 @@ function InicioAssistente() {
                   </span>
                   <span className="space-y-1">
                     <span className="block text-sm font-semibold">{modulo}</span>
-                    <span className="block text-sm text-muted-foreground">{descricao}</span>
+                    <span className="block text-xs leading-relaxed text-muted-foreground sm:text-sm">{descricao}</span>
                   </span>
                 </Link>
               </li>

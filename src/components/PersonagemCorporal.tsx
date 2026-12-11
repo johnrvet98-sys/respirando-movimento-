@@ -1,70 +1,137 @@
-import {useEffect,useRef} from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { desenharFigura, interpolarFigura, montarFigura, projetarPonto } from "@/lib/figura-corporal";
+import { pontosCorporais, pontosVisiveis, type PontoCorporal } from "@/lib/mapa-corporal";
 
-type V=[number,number,number];
-type Props={vista:"Anterior"|"Posterior";alvo:{x:number;y:number}|null};
-const mix=(a:V,b:V,t:number):V=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
-const clamp=(x:number,a:number,b:number)=>Math.max(a,Math.min(b,x));
-/** Modelo procedural ilustrativo, sem pretensão de reproduzir anatomia clínica. */
-export function PersonagemCorporal({vista,alvo}:Props){
- const canvas=useRef<HTMLCanvasElement>(null);
- const state=useRef({vista,alvo});
- useEffect(()=>{state.current={vista,alvo}},[vista,alvo]);
- useEffect(()=>{
-  const el=canvas.current; if(!el)return;
-  const ctx=el.getContext("2d");if(!ctx)return;
-  let raf=0, disposed=false, last=0;
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  let hands:V[]=[[-.72,-.19,.08],[.72,-.19,.08]];
-  let angle=0;
-  function draw(now:number){
-   if(disposed||!el||!ctx)return;
-   const dt=last?Math.min(.05,(now-last)/1000):.016;last=now;
-   const w=el.width,h=el.height,scale=h/3.8;
-   const back=state.current.vista==="Posterior";
-   angle+=( (back?Math.PI:0)-angle)*(reduced.matches?1:Math.min(1,dt*10));
-   const c=Math.cos(angle),s=Math.sin(angle);
-   const rotate=(p:V):V=>[p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c];
-   const project=(p:V)=>{const q=rotate(p);const k=5/(5-q[2]);return [w/2+q[0]*scale*k,h*.53-q[1]*scale*k,q[2],k] as const};
-   const shapes:{depth:number;paint:()=>void}[]=[];
-   function ball(p:V,rx:number,ry:number,color:string){
-    const [x,y,z,k]=project(p);const a=rx*scale*k,b=ry*scale*k;
-    shapes.push({depth:z,paint:()=>{ctx.save();ctx.translate(x,y);ctx.scale(a,b);const g=ctx.createRadialGradient(-.28,-.4,.04,0,0,1);g.addColorStop(0,"#ffffff");g.addColorStop(.22,color);g.addColorStop(1,"#34404b");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,1,1,0,0,Math.PI*2);ctx.fill();ctx.restore()}});
-   }
-   function limb(a:V,b:V,r:number,color:string){
-    const A=project(a),B=project(b);const width=r*scale*(A[3]+B[3]);
-    shapes.push({depth:(A[2]+B[2])/2,paint:()=>{const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1;const nx=-dy/len*width/2,ny=dx/len*width/2;const g=ctx.createLinearGradient(A[0]-nx,A[1]-ny,A[0]+nx,A[1]+ny);g.addColorStop(0,"#34404b");g.addColorStop(.48,color);g.addColorStop(1,"#a4b4bc");ctx.strokeStyle=g;ctx.lineWidth=width;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke()}});
-   }
-   ctx.clearRect(0,0,w,h);
-   const skin="#c8a58b",shirt="#0784cc",pants="#526775";
-   ball([0,1.34,0],.25,.31,skin);limb([0,1.12,0],[0,.89,0],.12,skin);
-   ball([0,.54,0],.46,.55,shirt);ball([0,-.02,0],.33,.26,pants);
-   for(const sign of [-1,1]){
-    const hip:V=[sign*.19,-.12,0],knee:V=[sign*.23,-.73,.04],ankle:V=[sign*.24,-1.39,0];
-    limb(hip,knee,.17,pants);limb(knee,ankle,.12,pants);ball(ankle,.13,.13,pants);ball([sign*.24,-1.49,.1],.15,.095,"#34404b");
-   }
-   const p=state.current.alvo;
-   // A posição no SVG corresponde à vista do observador; inverte ao girar o corpo.
-   const target:V=p?[clamp((p.x-100)/75,-1,1)*.72*(back?-1:1),clamp(1.34-(p.y-29)*2.83/300,-1.49,1.34),back?-.24:.29]:[0,0,0];
-   const active=p?(target[0]<0?1:0):-1;
-   for(let i=0;i<2;i++){
-    const sign=i===0?-1:1,shoulder:V=[sign*.43,.88,0],rest:V=[sign*.72,-.19,.08];
-    let goal=i===active?target:rest;
-    const d=Math.hypot(goal[0]-shoulder[0],goal[1]-shoulder[1],goal[2]-shoulder[2]);
-    if(d>1.08)goal=mix(shoulder,goal,1.08/d);
-    hands[i]=mix(hands[i],goal,reduced.matches?1:Math.min(1,dt*8));
-    const hand=hands[i],delta:V=[hand[0]-shoulder[0],hand[1]-shoulder[1],hand[2]-shoulder[2]];
-    const distance=Math.hypot(...delta)||.001,half=Math.min(.54,distance/2),bend=Math.sqrt(Math.max(0,.55*.55-half*half));
-    const normal:V=[sign,0,0];const dot=(delta[0]*normal[0])/distance;
-    let perp:V=[normal[0]-dot*delta[0]/distance,-dot*delta[1]/distance,-dot*delta[2]/distance];
-    let plen=Math.hypot(...perp);if(plen<.01){perp=[0,0,1];plen=1}
-    const mid=mix(shoulder,hand,.5),elbow:V=[mid[0]+perp[0]/plen*bend,mid[1]+perp[1]/plen*bend,mid[2]+perp[2]/plen*bend];
-    limb(shoulder,elbow,.105,skin);limb(shoulder,mix(shoulder,elbow,.38),.14,shirt);limb(elbow,hand,.085,skin);ball(hand,.105,.12,skin);
-   }
-   if(p){const [x,y,z]=project(target);shapes.push({depth:z+.02,paint:()=>{ctx.beginPath();ctx.arc(x,y,scale*.095,0,Math.PI*2);ctx.strokeStyle="#dc2626";ctx.lineWidth=3;ctx.stroke()}})}
-   shapes.sort((a,b)=>a.depth-b.depth).forEach(o=>o.paint());
-   raf=requestAnimationFrame(draw);
+const largura = 360;
+const altura = 470;
+const radianos = (graus: number) => graus * Math.PI / 180;
+
+type Props = {
+  angulo: number;
+  zoom: number;
+  alvo: PontoCorporal | undefined;
+  selecionados: readonly string[];
+  desabilitado: boolean;
+  onSelecionar: (nome: string) => void;
+  onGirar: (graus: number) => void;
+  onIndisponivel: () => void;
+};
+
+type Quadro = { modelo: ReturnType<typeof montarFigura>; angulo: number; zoom: number; foco: number };
+
+export function PersonagemCorporal({
+  angulo, zoom, alvo, selecionados, desabilitado, onSelecionar, onGirar, onIndisponivel,
+}: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const marcadores = useRef(new Map<string, HTMLButtonElement>());
+  const arrasto = useRef<{ x: number; angulo: number } | null>(null);
+  const giro = radianos(angulo);
+  const modelo = useMemo(() => montarFigura(alvo), [alvo]);
+  const quadro = useRef<Quadro>({ modelo, angulo: giro, zoom, foco: 0 });
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    const imagem = new Image();
+    imagem.onload = () => setLogo(imagem);
+    imagem.src = "/logo.png";
+    return () => { imagem.onload = null; };
+  }, []);
+
+  useEffect(() => {
+    const elemento = canvas.current;
+    const ctx = elemento?.getContext("2d");
+    if (!elemento || !ctx) {
+      onIndisponivel();
+      return;
+    }
+
+    const escala = Math.min(2, window.devicePixelRatio || 1);
+    elemento.width = largura * escala;
+    elemento.height = altura * escala;
+    ctx.scale(escala, escala);
+    const anterior = quadro.current;
+    const diferenca = Math.atan2(Math.sin(giro - anterior.angulo), Math.cos(giro - anterior.angulo));
+    const foco = alvo ? modelo.posicao(alvo)[1] * Math.min(1, Math.max(0, (zoom - 1) * 1.6)) : 0;
+    const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duracao = reduzido || arrasto.current ? 0 : 280;
+    let inicio: number | undefined;
+    let frame: number;
+
+    const desenhar = (agora: number) => {
+      inicio ??= agora;
+      const tempo = duracao ? Math.min(1, (agora - inicio) / duracao) : 1;
+      const t = 1 - (1 - tempo) ** 3;
+      const corpo = anterior.modelo === modelo || tempo === 1 ? modelo : interpolarFigura(anterior.modelo, modelo, t);
+      const atual = {
+        modelo: corpo,
+        angulo: anterior.angulo + diferenca * t,
+        zoom: anterior.zoom + (zoom - anterior.zoom) * t,
+        foco: anterior.foco + (foco - anterior.foco) * t,
+      };
+      quadro.current = atual;
+      desenharFigura(ctx, corpo, atual.angulo, atual.zoom, largura, altura, atual.foco, logo);
+
+      const visiveis = new Set(pontosVisiveis(atual.angulo).map(({ nome }) => nome));
+      for (const ponto of pontosCorporais) {
+        const botao = marcadores.current.get(ponto.nome);
+        if (!botao) continue;
+        const [x, y, z] = projetarPonto(corpo.posicao(ponto), atual.angulo, atual.zoom, largura, altura, atual.foco);
+        const naTela = x > 12 && x < largura - 12 && y > 12 && y < altura - 12;
+        botao.hidden = !naTela || !visiveis.has(ponto.nome);
+        botao.style.left = `${100 * x / largura}%`;
+        botao.style.top = `${100 * y / altura}%`;
+        botao.style.zIndex = String(20 + Math.round(z * 12));
+      }
+      if (tempo < 1) frame = requestAnimationFrame(desenhar);
+    };
+
+    frame = requestAnimationFrame(desenhar);
+    return () => cancelAnimationFrame(frame);
+  }, [alvo, giro, logo, modelo, onIndisponivel, zoom]);
+
+  function mover(event: PointerEvent<HTMLCanvasElement>) {
+    if (!arrasto.current) return;
+    const proximo = arrasto.current.angulo + (event.clientX - arrasto.current.x) * 1.25;
+    onGirar((Math.round(proximo) % 360 + 360) % 360);
   }
-  raf=requestAnimationFrame(draw);return()=>{disposed=true;cancelAnimationFrame(raf)};
- },[]);
- return <canvas ref={canvas} width={320} height={440} className="mx-auto h-auto w-full max-w-64" role="img" aria-label={"Personagem esquemático tridimensional, vista "+vista+(alvo?", indicando a região selecionada dentro do alcance do braço":"")}/>;
+
+  return (
+    <div className="relative mx-auto aspect-[36/47] w-full max-w-xs overflow-hidden rounded-xl border bg-linear-to-b from-white to-rm-blue-soft/60">
+      <canvas
+        ref={canvas}
+        className="block size-full touch-pan-y cursor-grab active:cursor-grabbing"
+        width={largura}
+        height={altura}
+        aria-hidden="true"
+        onPointerDown={(event) => {
+          if (desabilitado || event.button !== 0) return;
+          arrasto.current = { x: event.clientX, angulo };
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
+        onPointerMove={mover}
+        onLostPointerCapture={() => { arrasto.current = null; }}
+      />
+      {pontosCorporais.map((ponto) => {
+        const selecionado = selecionados.includes(ponto.nome);
+        return (
+          <button
+            key={ponto.nome}
+            ref={(elemento) => {
+              if (elemento) marcadores.current.set(ponto.nome, elemento);
+              else marcadores.current.delete(ponto.nome);
+            }}
+            type="button"
+            className="absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:size-7"
+            style={{ backgroundColor: selecionado ? "var(--destructive)" : "var(--primary)" }}
+            aria-label={ponto.nome}
+            aria-pressed={selecionado}
+            title={ponto.nome}
+            disabled={desabilitado}
+            hidden
+            onClick={() => onSelecionar(ponto.nome)}
+          />
+        );
+      })}
+    </div>
+  );
 }
