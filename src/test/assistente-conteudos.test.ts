@@ -10,3 +10,16 @@ describe("Conteúdo editorial",()=>{
  for(const f of conteudos){expect(f.referencia).toMatch(/^https:\/\//);expect(Object.values(f.campos).every(v=>v.trim().length>0)).toBe(true);}
  });
 });
+
+describe("Cobertura da biblioteca de protocolos",()=>{
+ const campos=["Patologia e indicação","Objetivos","Contraindicações","Fase aguda","Fase subaguda","Reabilitação","Retorno funcional","Critérios de progressão e alta"];
+ it("preenche exatamente todos os protocolos catalogados",()=>{
+ const esperados=Object.entries(inventario["Protocolos"]).flatMap(([regiao,titulos])=>titulos.map(titulo=>regiao+"|"+titulo)).sort();
+ const reais=conteudos.filter(f=>f.categoria==="Protocolos").map(f=>f.regiao+"|"+f.titulo).sort();
+ expect(esperados).toHaveLength(37);
+ expect(reais).toEqual(esperados);
+ });
+ it("exige os oito campos clínicos em todos os protocolos",()=>{
+ for(const f of conteudos.filter(x=>x.categoria==="Protocolos"))for(const campo of campos)expect(f.campos[campo]?.trim().length??0).toBeGreaterThan(0);
+ });
+});
