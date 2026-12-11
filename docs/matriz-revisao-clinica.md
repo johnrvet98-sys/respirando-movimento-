@@ -26,7 +26,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Exercícios | Quadril | Abdução de quadril | https://bjsm.bmj.com/content/58/24/1486 | Conferir aplicabilidade | Pendente |
 | Exercícios | Ombro | Rotação externa | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Exercícios | Cotovelo | Fortalecimento de extensores | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
-| Materiais para pacientes | Geral | Orientações domiciliares | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Materiais para pacientes | Geral | Orientações domiciliares | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
 | Materiais para pacientes | Geral | Preparação para consulta | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte consultada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Vértebra lombar | https://www.nice.org.uk/guidance/ng37 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Úmero | https://www.nice.org.uk/guidance/ng38 | Conferir aplicabilidade | Pendente |
@@ -46,12 +46,12 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Exercícios | Joelho | Agachamento | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Exercícios | Joelho | Step-up | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Exercícios | Tornozelo e pé | Elevação de calcanhar | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
-| Conduta clínica | Geral | Avaliação inicial | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Conduta clínica | Geral | Sessão de acompanhamento | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Conduta clínica | Geral | Planejamento de alta | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Guias rápidos | Geral | Encaminhamento | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Guias rápidos | Geral | Precauções pós-operatórias | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Guias rápidos | Geral | Reavaliação funcional | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Conduta clínica | Geral | Avaliação inicial | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Conduta clínica | Geral | Sessão de acompanhamento | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Conduta clínica | Geral | Planejamento de alta | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Guias rápidos | Geral | Encaminhamento | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Guias rápidos | Geral | Precauções pós-operatórias | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Guias rápidos | Geral | Reavaliação funcional | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
 | Protocolos | Coluna | Cervicalgia | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
 | Protocolos | Coluna | Dorsalgia | https://pubmed.ncbi.nlm.nih.gov/39488357/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Coluna | Radiculopatia cervical | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
@@ -175,20 +175,20 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Materiais para pacientes | Fraturas | Cuidados durante recuperação de fratura | https://www.nice.org.uk/guidance/ng211 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Fraturas | Uso seguro de muletas e andador | https://www.nice.org.uk/guidance/ng211 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Geral | Prevenção de quedas em casa | https://www.nice.org.uk/guidance/ng249 | Conferir aplicabilidade | Pendente |
-| Materiais para pacientes | Geral | Retorno gradual às atividades | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Materiais para pacientes | Geral | Organização do plano domiciliar | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Materiais para pacientes | Geral | Cuidados após alta fisioterapêutica | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Materiais para pacientes | Geral | Retorno gradual às atividades | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Materiais para pacientes | Geral | Organização do plano domiciliar | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Materiais para pacientes | Geral | Cuidados após alta fisioterapêutica | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
 | Materiais para pacientes | Geral | Vivendo com dor persistente | https://www.nice.org.uk/guidance/ng193 | Conferir aplicabilidade | Pendente |
-| Decisão clínica | Geral | Triagem e encaminhamento | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Decisão clínica | Geral | Seleção de medidas de desfecho | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
-| Decisão clínica | Geral | Revisão de hipóteses clínicas | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Decisão clínica | Geral | Seleção de protocolo revisado | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Decisão clínica | Geral | Critérios de progressão e alta | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Decisão clínica | Geral | Triagem e encaminhamento | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
+| Decisão clínica | Geral | Seleção de medidas de desfecho | https://www.cosmin.nl/finding-right-tool/select-best-measurement-instrument/ | Fonte temática consultada; Método sobretudo para instrumentos autorreferidos; conferir propriedades específicas. Revisão integral pendente | Pendente |
+| Decisão clínica | Geral | Revisão de hipóteses clínicas | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte temática consultada; Escopo: decisão compartilhada, não valida critérios diagnósticos. Revisão integral pendente | Pendente |
+| Decisão clínica | Geral | Seleção de protocolo revisado | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte temática consultada; Escopo: decisão compartilhada, não valida critérios diagnósticos. Revisão integral pendente | Pendente |
+| Decisão clínica | Geral | Critérios de progressão e alta | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | NDI | https://www.sralab.org/rehabilitation-measures/neck-disability-index | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | ODI | https://www.sralab.org/rehabilitation-measures/oswestry-disability-index | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | Escala numérica de dor | https://www.sralab.org/rehabilitation-measures/numeric-pain-rating-scale | Fonte consultada; revisão integral pendente | Pendente |
-| Escalas clínicas | Geral | Força muscular 0–5 | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
-| Escalas clínicas | Geral | Amplitude de movimento (graus) | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
+| Escalas clínicas | Geral | Força muscular 0–5 | https://www.ukri.org/councils/mrc/facilities-and-resources/find-an-mrc-facility-or-resource/mrc-muscle-scale/ | Fonte temática consultada; Conferir condições de uso e atribuição do MRC. Revisão integral pendente | Pendente |
+| Escalas clínicas | Geral | Amplitude de movimento (graus) | https://pubmed.ncbi.nlm.nih.gov/40325757/ | Fonte temática consultada; Confiabilidade em membros inferiores de jovens saudáveis; não generalizar. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | PSFS | https://www.sralab.org/rehabilitation-measures/patient-specific-functional-scale | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | Timed Up and Go (TUG) | https://www.sralab.org/rehabilitation-measures/timed-and-go | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | Teste de caminhada de 10 metros | https://www.sralab.org/rehabilitation-measures/10-meter-walk-test | Conferir aplicabilidade | Pendente |
