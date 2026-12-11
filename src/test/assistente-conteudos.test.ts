@@ -77,3 +77,10 @@ describe("Materiais para pacientes",()=>{
  for(const f of fichas)for(const k of ["Orientações","Cuidados","Exercícios domiciliares","Quando procurar ajuda"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
  });
 });
+
+describe("Decisão clínica e escalas",()=>{
+ for(const [categoria,total,campos] of [["Decisão clínica",6,["Hipóteses","Dados de avaliação","Sinais de alerta","Alternativas","Justificativa"]],["Escalas clínicas",10,["Instrumento","Versão","Instruções","Pontuação","Interpretação","Licença"]]] as const){
+ it("preenche "+categoria,()=>{const fichas=conteudos.filter(x=>x.categoria===categoria);const esperados=Object.entries(inventario[categoria]).flatMap(([r,ts])=>ts.map(t=>r+"|"+t)).sort();expect(fichas).toHaveLength(total);expect(fichas.map(x=>x.regiao+"|"+x.titulo).sort()).toEqual(esperados);for(const f of fichas)for(const k of campos)expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);});
+ }
+ it("não inclui redes sociais",()=>{expect(inventario["Redes sociais"]).toBeUndefined();expect(conteudos.some(x=>x.categoria==="Redes sociais")).toBe(false);});
+});
