@@ -2283,3 +2283,259 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Materiais educativos originais; personalizar e revisar antes de entregar ao paciente.
+conteudos.push(...[
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Coluna",
+    "titulo": "Convivendo com dor lombar",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Orientações": "Mantenha as atividades que foram liberadas e organize pequenas pausas durante tarefas prolongadas. Converse com a equipe sobre atividades que deseja recuperar.",
+      "Cuidados": "Evite permanecer em repouso por longos períodos sem indicação. Não force movimentos que não foram avaliados.",
+      "Exercícios domiciliares": "Siga o plano individual de movimento e fortalecimento.",
+      "Quando procurar ajuda": "Procure urgência se surgir perda de controle da urina ou fezes, dormência na região genital ou fraqueza progressiva nas pernas."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Coluna",
+    "titulo": "Cuidados com dor cervical",
+    "referencia": "https://doi.org/10.2519/jospt.2017.0302",
+    "campos": {
+      "Orientações": "Alterne posições durante o dia e ajuste tarefas que exigem muito tempo na mesma postura.",
+      "Cuidados": "Evite manipular o pescoço por conta própria ou forçar movimentos dolorosos.",
+      "Exercícios domiciliares": "Realize apenas os movimentos cervicais e escapulares orientados.",
+      "Quando procurar ajuda": "Procure avaliação urgente se houver fraqueza progressiva, dificuldade nova para andar ou sintomas neurológicos súbitos."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Coluna",
+    "titulo": "Dor irradiada para a perna",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Orientações": "Observe onde os sintomas começam e até onde chegam. Registre alterações na força, sensibilidade e capacidade de caminhar.",
+      "Cuidados": "Não tente alongar intensamente o nervo nem ignore sintomas novos.",
+      "Exercícios domiciliares": "Execute somente as atividades liberadas pela equipe.",
+      "Quando procurar ajuda": "Alteração recente de urina ou fezes, dormência em sela ou fraqueza progressiva exige atendimento imediato."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Ombro",
+    "titulo": "Cuidados com o ombro doloroso",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Orientações": "Organize objetos de uso frequente em altura confortável e ajuste o peso das tarefas de acordo com a orientação recebida.",
+      "Cuidados": "Não force alcance ou resistência quando houver restrição médica.",
+      "Exercícios domiciliares": "Pratique os exercícios de mobilidade e força indicados.",
+      "Quando procurar ajuda": "Procure avaliação se houver trauma com perda súbita de força, deformidade ou piora inesperada."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Ombro",
+    "titulo": "Rigidez do ombro",
+    "referencia": "https://doi.org/10.2519/jospt.2013.0302",
+    "campos": {
+      "Orientações": "Observe o que consegue fazer ao vestir-se, tomar banho ou alcançar objetos. Compartilhe essas dificuldades na consulta.",
+      "Cuidados": "Evite tentar vencer a rigidez com força excessiva.",
+      "Exercícios domiciliares": "Faça apenas os movimentos assistidos ou ativos selecionados pelo profissional.",
+      "Quando procurar ajuda": "Procure orientação se a dor aumentar de forma persistente ou surgir perda súbita de função."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Cotovelo",
+    "titulo": "Dor no cotovelo e tarefas repetitivas",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36453071/",
+    "campos": {
+      "Orientações": "Identifique tarefas que exigem apertar, torcer ou carregar objetos e combine adaptações com o fisioterapeuta.",
+      "Cuidados": "Evite aumentar repentinamente o esforço ou repetir tarefas que provocam piora persistente.",
+      "Exercícios domiciliares": "Realize exercícios de força e mobilidade prescritos; a fonte trata principalmente de dor lateral.",
+      "Quando procurar ajuda": "Procure avaliação se houver trauma, deformidade, dormência ou fraqueza progressiva."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Punho e mão",
+    "titulo": "Cuidados com punho e mão",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Distribua tarefas manuais ao longo do dia e use adaptações recomendadas pela equipe.",
+      "Cuidados": "Não retire órteses ou imobilizações sem autorização.",
+      "Exercícios domiciliares": "Execute movimentos de mão e punho somente dentro dos limites definidos.",
+      "Quando procurar ajuda": "Procure avaliação se dedos ficarem frios, pálidos, muito inchados ou perderem sensibilidade de forma súbita."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Punho e mão",
+    "titulo": "Dormência e formigamento nas mãos",
+    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "campos": {
+      "Orientações": "Anote quais dedos apresentam sintomas e em que horário ou tarefa eles surgem.",
+      "Cuidados": "Não presuma que todo formigamento seja síndrome do túnel do carpo.",
+      "Exercícios domiciliares": "Use apenas orientações e dispositivos indicados para seu caso.",
+      "Quando procurar ajuda": "Procure avaliação se notar perda progressiva de força, sensibilidade ou habilidade manual."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Quadril",
+    "titulo": "Atividades diárias com dor no quadril",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Orientações": "Escolha tarefas e percursos compatíveis com sua capacidade atual. Use apoio quando indicado.",
+      "Cuidados": "Evite aumentar distância ou resistência de uma vez e respeite restrições após cirurgia.",
+      "Exercícios domiciliares": "Realize os exercícios de mobilidade e força combinados.",
+      "Quando procurar ajuda": "Após uma queda, incapacidade de apoiar a perna ou dor intensa exige avaliação urgente."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Joelho",
+    "titulo": "Cuidados com dor no joelho",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Orientações": "Planeje caminhadas, escadas e tarefas conforme a tolerância e orientação profissional.",
+      "Cuidados": "Não force um joelho bloqueado nem ultrapasse restrições de apoio.",
+      "Exercícios domiciliares": "Faça os exercícios de quadril e joelho prescritos.",
+      "Quando procurar ajuda": "Procure urgência se o joelho estiver muito quente e inchado com febre, ou houver trauma grave."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Joelho",
+    "titulo": "Recuperação após cirurgia do joelho",
+    "referencia": "https://www.nice.org.uk/guidance/ng211",
+    "campos": {
+      "Orientações": "Tenha por escrito as orientações sobre apoio, curativo, uso de órtese e movimento. Leve-as a cada consulta.",
+      "Cuidados": "Não altere limites de flexão ou apoio por conta própria.",
+      "Exercícios domiciliares": "Siga exclusivamente o programa aprovado pela equipe cirúrgica e fisioterapêutica.",
+      "Quando procurar ajuda": "Falta de ar súbita, dor no peito, pé frio ou alteração importante de sensibilidade exige urgência; febre ou secreção na ferida requer avaliação."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Recuperação após entorse",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Orientações": "Use os recursos de proteção e apoio indicados. Observe a marcha e o inchaço durante as atividades autorizadas.",
+      "Cuidados": "Não force apoio se ainda houver restrição ou suspeita de fratura.",
+      "Exercícios domiciliares": "Realize os exercícios liberados de mobilidade, força e equilíbrio.",
+      "Quando procurar ajuda": "Procure avaliação se houver deformidade, incapacidade de apoio, piora importante ou alteração da circulação."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Dor no calcanhar",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/38037331/",
+    "campos": {
+      "Orientações": "Observe a dor nos primeiros passos e durante o tempo em pé. Converse sobre ajustes de calçado e atividade.",
+      "Cuidados": "Evite mudanças bruscas na quantidade de caminhada ou corrida.",
+      "Exercícios domiciliares": "Siga os exercícios específicos de pé e tornozelo selecionados.",
+      "Quando procurar ajuda": "Procure avaliação se houver trauma, ferida, dor intensa nova ou perda de sensibilidade."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Cuidados com o tendão de Aquiles",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/39611662/",
+    "campos": {
+      "Orientações": "Registre a resposta do tendão às atividades diárias; o local da dor ajuda a equipe a selecionar o plano.",
+      "Cuidados": "Não aumente corrida, saltos ou resistência sem progressão orientada.",
+      "Exercícios domiciliares": "Faça apenas exercícios de carga tendínea definidos para sua condição.",
+      "Quando procurar ajuda": "Estalo súbito com perda de capacidade de impulsionar o pé exige avaliação rápida por suspeita de ruptura."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Fraturas",
+    "titulo": "Cuidados durante recuperação de fratura",
+    "referencia": "https://www.nice.org.uk/guidance/ng211",
+    "campos": {
+      "Orientações": "Conheça os limites de apoio, movimento e uso de imobilização indicados pela ortopedia. Organize a casa para facilitar deslocamentos.",
+      "Cuidados": "Não teste a consolidação com carga, impacto ou retirada antecipada da imobilização.",
+      "Exercícios domiciliares": "Movimente apenas os segmentos e amplitudes autorizados.",
+      "Quando procurar ajuda": "Dor desproporcional, dedos frios ou pálidos, perda de sensibilidade ou falta de ar súbita exige atendimento imediato."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Fraturas",
+    "titulo": "Uso seguro de muletas e andador",
+    "referencia": "https://www.nice.org.uk/guidance/ng211",
+    "campos": {
+      "Orientações": "Solicite ajuste da altura e treinamento prático com o profissional. Mantenha passagens livres e superfícies estáveis.",
+      "Cuidados": "Não improvise a sequência de apoio em escadas ou altere a carga permitida.",
+      "Exercícios domiciliares": "Pratique transferências e marcha com supervisão conforme necessidade.",
+      "Quando procurar ajuda": "Procure ajuda se houver quedas, insegurança persistente ou piora da dor durante o apoio."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Prevenção de quedas em casa",
+    "referencia": "https://www.nice.org.uk/guidance/ng249",
+    "campos": {
+      "Orientações": "Melhore iluminação, retire obstáculos dos caminhos e mantenha objetos de uso frequente ao alcance.",
+      "Cuidados": "Evite tapetes soltos, subir em móveis ou caminhar sem o dispositivo recomendado.",
+      "Exercícios domiciliares": "Pratique exercícios de equilíbrio somente com a segurança indicada.",
+      "Quando procurar ajuda": "Procure avaliação após queda com trauma, perda de consciência ou incapacidade de caminhar."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Retorno gradual às atividades",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Combine metas realistas para trabalho, lazer e esporte. Registre quais tarefas conseguiu retomar.",
+      "Cuidados": "Não use apenas o tempo de recuperação para decidir o retorno.",
+      "Exercícios domiciliares": "Siga a progressão de tarefas e resistência acordada.",
+      "Quando procurar ajuda": "Procure orientação se surgir nova lesão, perda de função ou piora persistente."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Organização do plano domiciliar",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Escolha um local seguro e um horário que facilite seguir seu plano. Marque as sessões realizadas e leve dúvidas à consulta.",
+      "Cuidados": "Não compense exercícios esquecidos duplicando a dose sem orientação.",
+      "Exercícios domiciliares": "Confira a lista individual de exercícios, frequência, duração e resistência.",
+      "Quando procurar ajuda": "Avise a equipe se não conseguir realizar o plano ou se surgirem sintomas inesperados."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Cuidados após alta fisioterapêutica",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Revise as metas alcançadas e o plano de continuidade. Saiba como entrar em contato com a clínica se precisar de reavaliação.",
+      "Cuidados": "Não interprete a alta como autorização automática para qualquer atividade de alto impacto.",
+      "Exercícios domiciliares": "Mantenha somente o plano de continuidade acordado com o profissional.",
+      "Quando procurar ajuda": "Procure reavaliação se retornar uma limitação importante ou surgir novo sintoma."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Vivendo com dor persistente",
+    "referencia": "https://www.nice.org.uk/guidance/ng193",
+    "campos": {
+      "Orientações": "Registre como a dor interfere no sono, nas atividades e no bem-estar. Combine metas que sejam importantes para você.",
+      "Cuidados": "Não se obrigue a aumentar atividades rapidamente nem abandone tratamentos prescritos sem orientação.",
+      "Exercícios domiciliares": "Escolha com a equipe atividades graduadas e compatíveis com sua condição.",
+      "Quando procurar ajuda": "Procure avaliação se houver mudança súbita do quadro ou sintomas novos preocupantes."
+    }
+  }
+]);
