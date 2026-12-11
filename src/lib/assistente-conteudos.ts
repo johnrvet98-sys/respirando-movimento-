@@ -39,13 +39,13 @@ export const conteudos: ConteudoClinico[] = [
  "Execução":"Avaliação resistida de elevação no plano escapular; técnica e posição devem ser confirmadas pelo revisor antes da publicação.",
  "Interpretação":"Registrar dor e fraqueza separadamente. O resultado isolado não estabelece diagnóstico.",
  "Limitações":"Dor, esforço e outras alterações do ombro podem afetar o resultado.",
- "Contraindicações":"Não provocar resistência em suspeita de lesão aguda grave ou restrição pós-operatória."}},
+ "Contraindicações":"Não provocar resistência em suspeita de lesão aguda grave ou restrição pós-operatória. Não insistir em resistência máxima diante de dor aguda ou fraqueza súbita."}},
  {categoria:"Testes especiais",regiao:"Ombro",titulo:"Hawkins-Kennedy",referencia:ombro,campos:{
  "Objetivo":"Investigar reprodução de sintomas relacionados à região subacromial.",
  "Execução":"Manobra passiva de rotação interna com ombro e cotovelo flexionados; confirmar técnica padronizada antes de publicar.",
  "Interpretação":"Reprodução de dor habitual é um achado provocativo, não confirmação isolada de uma patologia.",
  "Limitações":"Especificidade limitada; correlacionar com histórico e outros achados.",
- "Contraindicações":"Respeitar restrições de movimento, trauma recente e irritabilidade elevada."}},
+ "Contraindicações":"Respeitar restrições de movimento, trauma recente e irritabilidade elevada. Não forçar rotação interna além da amplitude liberada."}},
  {categoria:"Exercícios",regiao:"Tornozelo e pé",titulo:"Equilíbrio unipodal",referencia:tornozelo,campos:{
  "Objetivo":"Controle postural e estabilidade funcional.",
  "Nível":"Individualizado",
@@ -53,14 +53,14 @@ export const conteudos: ConteudoClinico[] = [
  "Execução":"Transferir peso para um membro conforme liberação de carga e manter controle postural.",
  "Séries":"Definir pelo profissional","Repetições":"Definir pelo profissional","Duração":"Definir pelo profissional",
  "Progressão":"Reduzir apoio ou aumentar desafio somente após demonstrar controle.",
- "Precauções":"Risco de queda, restrição de carga e dor crescente."}},
+ "Precauções":"Risco de queda, restrição de carga e dor crescente. Manter apoio disponível e supervisão conforme risco; interromper se houver falseio."}},
  {categoria:"Exercícios",regiao:"Tornozelo e pé",titulo:"Mobilidade de tornozelo",referencia:tornozelo,campos:{
  "Objetivo":"Recuperar movimento ativo protegido.",
  "Nível":"Individualizado","Posição inicial":"Sentado com membro apoiado.",
  "Execução":"Movimentar o tornozelo dentro da amplitude liberada e tolerada.",
  "Séries":"Individualizar","Repetições":"Individualizar","Duração":"Individualizar",
  "Progressão":"Ampliar movimento ou carga após reavaliação.",
- "Precauções":"Respeitar restrições pós-operatórias e suspeitas de lesões associadas."}},
+ "Precauções":"Respeitar restrições pós-operatórias e suspeitas de lesões associadas. Não ultrapassar limites de dorsiflexão ou flexão plantar prescritos após cirurgia."}},
  {categoria:"Materiais para pacientes",regiao:"Geral",titulo:"Registro de sintomas",referencia:lombar,campos:{
  "Orientações":"Anote atividades que ficaram difíceis, mudanças nos sintomas e dúvidas para a próxima consulta.",
  "Cuidados":"Siga as orientações individualizadas da equipe.",
@@ -166,7 +166,7 @@ conteudos.push(...[
       "Execução": "Com joelho em flexão leve, estabilizar fêmur e avaliar translação anterior da tíbia; confirmar técnica padronizada com revisor.",
       "Interpretação": "Comparar translação e qualidade do ponto final com lado contralateral.",
       "Limitações": "Dor, defesa muscular e lesões associadas podem modificar o achado.",
-      "Contraindicações": "Não realizar manobras provocativas em suspeita de fratura ou restrição cirúrgica."
+      "Contraindicações": "Não realizar manobras provocativas em suspeita de fratura ou restrição cirúrgica. Interromper diante de dor intensa ou suspeita de lesão multiligamentar instável."
     }
   },
   {
@@ -179,7 +179,7 @@ conteudos.push(...[
       "Execução": "Avaliação passiva com flexão e rotação tibial durante movimento do joelho; técnica específica deve ser revisada.",
       "Interpretação": "Registrar dor habitual, localização e ressalto; não confirmar lesão isoladamente.",
       "Limitações": "Resultado negativo não exclui lesão meniscal.",
-      "Contraindicações": "Evitar em trauma grave, bloqueio doloroso ou restrição pós-operatória."
+      "Contraindicações": "Evitar em trauma grave, bloqueio doloroso ou restrição pós-operatória. Evitar rotação forçada em joelho bloqueado ou após reparo meniscal sem liberação."
     }
   },
   {
@@ -196,7 +196,7 @@ conteudos.push(...[
       "Repetições": "Definir após avaliação",
       "Duração": "Definir após avaliação",
       "Progressão": "Adaptar altura da cadeira e assistência conforme desempenho.",
-      "Precauções": "Risco de queda, restrições de carga e sintomas inesperados."
+      "Precauções": "Risco de queda, restrições de carga e sintomas inesperados. Usar cadeira estável e adaptar altura; não exceder carga liberada."
     }
   },
   {
@@ -213,7 +213,7 @@ conteudos.push(...[
       "Repetições": "Definir após avaliação",
       "Duração": "Definir após avaliação",
       "Progressão": "Ajustar resistência e amplitude conforme resposta.",
-      "Precauções": "Respeitar restrições pós-operatórias e irritabilidade."
+      "Precauções": "Respeitar restrições pós-operatórias e irritabilidade. Confirmar restrições do mecanismo extensor e do procedimento realizado."
     }
   },
   {
@@ -230,7 +230,7 @@ conteudos.push(...[
       "Repetições": "Definir após avaliação",
       "Duração": "Definir após avaliação",
       "Progressão": "Ajustar resistência e posição segundo avaliação.",
-      "Precauções": "Evitar compensações e respeitar restrições de carga."
+      "Precauções": "Evitar compensações e respeitar restrições de carga. Respeitar restrições após reparo dos abdutores ou artroplastia."
     }
   },
   {
@@ -247,7 +247,7 @@ conteudos.push(...[
       "Repetições": "Definir após avaliação",
       "Duração": "Definir após avaliação",
       "Progressão": "Progredir resistência conforme tolerância e controle.",
-      "Precauções": "Respeitar restrições pós-operatórias e sinais de lesão aguda."
+      "Precauções": "Respeitar restrições pós-operatórias e sinais de lesão aguda. Confirmar limites de rotação após reparo do subescapular."
     }
   },
   {
@@ -264,7 +264,7 @@ conteudos.push(...[
       "Repetições": "Definir após avaliação",
       "Duração": "Definir após avaliação",
       "Progressão": "Ajustar carga e volume pela resposta funcional.",
-      "Precauções": "Evitar progressão diante de piora persistente ou sintomas neurológicos."
+      "Precauções": "Evitar progressão diante de piora persistente ou sintomas neurológicos. Reduzir resistência diante de agravamento persistente ou perda de força inesperada."
     }
   }
 ]);
@@ -488,7 +488,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Não forçar rotação ou extensão em suspeita de fratura vertebral."
     }
   },
   {
@@ -505,7 +505,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Evitar amplitude que agrave sintomas irradiados ou contrarie restrições vertebrais."
     }
   },
   {
@@ -522,7 +522,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Adaptar amplitude e interromper se houver agravamento neurológico ou lombar inesperado."
     }
   },
   {
@@ -539,7 +539,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Confirmar limites de extensão e carga após cirurgia de quadril."
     }
   },
   {
@@ -556,7 +556,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Adaptar profundidade, suporte e carga; não insistir diante de falseio ou bloqueio."
     }
   },
   {
@@ -573,7 +573,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Usar degrau estável e apoio; não progredir altura sem controle adequado."
     }
   },
   {
@@ -590,7 +590,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo profissional",
       "Duração": "Definir pelo profissional",
       "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
-      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica. Excluir suspeita de ruptura do Aquiles e respeitar restrições de carga."
     }
   },
   {
@@ -1365,7 +1365,7 @@ conteudos.push(...[
       "Execução": "Em decúbito dorsal, elevar passivamente o membro com joelho estendido, registrando distribuição e comportamento dos sintomas.",
       "Interpretação": "Reprodução de sintomas habituais irradiados, diferenciando tensão muscular.",
       "Limitações": "Restrição de quadril e encurtamento muscular podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Evitar provocação em trauma ou suspeita de comprometimento neurológico grave."
+      "Contraindicações": "Evitar provocação em trauma ou suspeita de comprometimento neurológico grave. Interromper diante de agravamento neurológico; não usar como alongamento forçado."
     }
   },
   {
@@ -1378,7 +1378,7 @@ conteudos.push(...[
       "Execução": "Em posição sentada, combinar movimentos graduados de tronco, pescoço e membro inferior conforme técnica revisada, com diferenciação estrutural.",
       "Interpretação": "Registrar alteração dos sintomas habituais com mudança de posição.",
       "Limitações": "Resposta sensorial também ocorre em pessoas assintomáticas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Evitar tensão sustentada ou intensa em quadro altamente irritável."
+      "Contraindicações": "Evitar tensão sustentada ou intensa em quadro altamente irritável. Não manter tensão se houver piora distal persistente ou déficit novo."
     }
   },
   {
@@ -1391,7 +1391,7 @@ conteudos.push(...[
       "Execução": "Profissional treinado posiciona cervical e aplica compressão axial controlada conforme variante padronizada.",
       "Interpretação": "Reprodução de sintomas radiculares habituais no braço, não apenas dor cervical.",
       "Limitações": "Variantes e populações alteram desempenho diagnóstico. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Não realizar em suspeita de instabilidade, fratura, mielopatia ou contraindicação vascular."
+      "Contraindicações": "Não realizar em suspeita de instabilidade, fratura, mielopatia ou contraindicação vascular. Não aplicar compressão adicional diante de sintomas neurológicos novos ou suspeita de mielopatia."
     }
   },
   {
@@ -1404,7 +1404,7 @@ conteudos.push(...[
       "Execução": "Aplicar tração manual suave em posição apoiada conforme técnica autorizada.",
       "Interpretação": "Alívio de sintomas irradiados pode contribuir ao raciocínio.",
       "Limitações": "Alívio inespecífico não confirma compressão radicular. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar em instabilidade, trauma relevante ou contraindicação à tração."
+      "Contraindicações": "Evitar em instabilidade, trauma relevante ou contraindicação à tração. Não insistir se surgirem tontura, sintomas neurológicos ou piora importante."
     }
   },
   {
@@ -1417,7 +1417,7 @@ conteudos.push(...[
       "Execução": "Registrar relato de sintomas durante esforço; provocação formal somente se indicada e segura.",
       "Interpretação": "Reprodução de sintomas irradiados é achado inespecífico.",
       "Limitações": "Evidência limitada; não localiza lesão. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar esforço pressórico em contraindicação cardiovascular, ocular ou pós-operatória."
+      "Contraindicações": "Evitar esforço pressórico em contraindicação cardiovascular, ocular ou pós-operatória. Não solicitar esforço máximo; conferir risco cardiovascular e restrições médicas."
     }
   },
   {
@@ -1430,7 +1430,7 @@ conteudos.push(...[
       "Execução": "Elevação passiva controlada do braço com estabilização escapular, conforme variante revisada.",
       "Interpretação": "Registrar localização e reprodução de dor habitual.",
       "Limitações": "Não diferencia isoladamente estruturas subacromiais. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Respeitar trauma, restrição pós-operatória e irritabilidade."
+      "Contraindicações": "Respeitar trauma, restrição pós-operatória e irritabilidade. Não forçar elevação passiva em suspeita de instabilidade ou fratura."
     }
   },
   {
@@ -1443,7 +1443,7 @@ conteudos.push(...[
       "Execução": "Com elevação assistida dentro da amplitude autorizada, solicitar descida controlada.",
       "Interpretação": "Incapacidade de controlar descida ou queda abrupta é achado relevante.",
       "Limitações": "Dor e déficit neurológico podem produzir fraqueza semelhante. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Não elevar membro com suspeita de fratura ou luxação."
+      "Contraindicações": "Não elevar membro com suspeita de fratura ou luxação. Apoiar o membro para impedir queda descontrolada durante avaliação."
     }
   },
   {
@@ -1456,7 +1456,7 @@ conteudos.push(...[
       "Execução": "Com dorso da mão atrás da região lombar, solicitar afastamento da mão quando amplitude permitir.",
       "Interpretação": "Registrar incapacidade, fraqueza ou compensação.",
       "Limitações": "Limitação de rotação interna pode impedir o teste. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar posição restrita após cirurgia ou trauma."
+      "Contraindicações": "Evitar posição restrita após cirurgia ou trauma. Não impor rotação interna além das restrições de reparo do subescapular."
     }
   },
   {
@@ -1469,7 +1469,7 @@ conteudos.push(...[
       "Execução": "Solicitar flexão resistida do ombro com antebraço supinado na posição padronizada.",
       "Interpretação": "Dor anterior habitual é achado provocativo.",
       "Limitações": "Baixa capacidade de distinguir lesões isoladamente. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar resistência em suspeita de ruptura aguda."
+      "Contraindicações": "Evitar resistência em suspeita de ruptura aguda. Evitar esforço resistido se houver suspeita de ruptura recente do bíceps."
     }
   },
   {
@@ -1482,7 +1482,7 @@ conteudos.push(...[
       "Execução": "Com cotovelo flexionado junto ao tronco, avaliar supinação resistida conforme técnica revisada.",
       "Interpretação": "Registrar dor no sulco bicipital ou ressalto.",
       "Limitações": "Dor de outras estruturas pode interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar em trauma recente ou restrição de carga."
+      "Contraindicações": "Evitar em trauma recente ou restrição de carga. Não provocar ressalto repetidamente se houver suspeita de instabilidade tendínea."
     }
   },
   {
@@ -1495,7 +1495,7 @@ conteudos.push(...[
       "Execução": "Com antebraço estabilizado, solicitar extensão resistida do punho na posição padronizada.",
       "Interpretação": "Reprodução da dor lateral habitual.",
       "Limitações": "Não diferencia todas as causas de dor lateral. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Evitar resistência em lesão aguda ou restrição cirúrgica."
+      "Contraindicações": "Evitar resistência em lesão aguda ou restrição cirúrgica. Interromper se houver dor intensa ou sintomas neurais novos."
     }
   },
   {
@@ -1508,7 +1508,7 @@ conteudos.push(...[
       "Execução": "Combinar pronação, flexão do punho e extensão do cotovelo de modo gradual.",
       "Interpretação": "Registrar dor lateral habitual.",
       "Limitações": "Tensão neural e outras estruturas podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A revisão aborda testes de provocação lateral, mas a evidência específica desta manobra é limitada.",
-      "Contraindicações": "Não forçar amplitude em trauma ou irritabilidade elevada."
+      "Contraindicações": "Não forçar amplitude em trauma ou irritabilidade elevada. Evitar combinação forçada de extensão do cotovelo e flexão do punho em quadro irritável."
     }
   },
   {
@@ -1521,7 +1521,7 @@ conteudos.push(...[
       "Execução": "Solicitar extensão resistida do dedo médio com antebraço apoiado.",
       "Interpretação": "Registrar localização da dor e resposta à resistência.",
       "Limitações": "Não distingue de forma confiável epicondilalgia de outras condições. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A revisão aborda testes de provocação lateral, mas a evidência específica desta manobra é limitada.",
-      "Contraindicações": "Evitar carga em suspeita de lesão tendínea aguda."
+      "Contraindicações": "Evitar carga em suspeita de lesão tendínea aguda. Não interpretar dor provocada como confirmação isolada de lesão tendínea."
     }
   },
   {
@@ -1534,7 +1534,7 @@ conteudos.push(...[
       "Execução": "Manter flexão de punhos confortável por intervalo padronizado pelo profissional.",
       "Interpretação": "Registrar parestesias no território mediano e tempo de aparecimento.",
       "Limitações": "Resultado negativo não exclui síndrome do túnel do carpo. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Respeitar restrições do punho e interromper se sintomas intensos."
+      "Contraindicações": "Respeitar restrições do punho e interromper se sintomas intensos. Interromper ao provocar sintomas intensos; não prolongar a posição para obter resultado."
     }
   },
   {
@@ -1547,7 +1547,7 @@ conteudos.push(...[
       "Execução": "Percutir suavemente sobre o trajeto do nervo no túnel do carpo.",
       "Interpretação": "Registrar parestesia irradiada no território correspondente.",
       "Limitações": "Sensibilidade variável; dor local isolada é inespecífica. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Evitar percussão sobre ferida ou área operada sem liberação."
+      "Contraindicações": "Evitar percussão sobre ferida ou área operada sem liberação. Utilizar percussão suave e não insistir sobre nervo altamente irritável."
     }
   },
   {
@@ -1560,7 +1560,7 @@ conteudos.push(...[
       "Execução": "Profissional mobiliza polegar e punho suavemente conforme técnica de Finkelstein, distinguindo-a da manobra de Eichhoff.",
       "Interpretação": "Registrar dor radial habitual.",
       "Limitações": "Outras causas de dor radial podem reproduzir sintomas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Distinguir a técnica de Finkelstein da variante de Eichhoff; o estudo comparativo em indivíduos assintomáticos não estabelece sensibilidade clínica.",
-      "Contraindicações": "Evitar manobra forçada em suspeita de fratura."
+      "Contraindicações": "Evitar manobra forçada em suspeita de fratura. Distinguir técnica de Eichhoff e evitar desvio forçado do punho."
     }
   },
   {
@@ -1573,7 +1573,7 @@ conteudos.push(...[
       "Execução": "Combinar flexão, adução e rotação interna passivas dentro da amplitude permitida.",
       "Interpretação": "Registrar reprodução de dor habitual e localização.",
       "Limitações": "Não confirma impacto femoroacetabular ou lesão labral isoladamente. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Respeitar precauções de artroplastia, trauma e restrições."
+      "Contraindicações": "Respeitar precauções de artroplastia, trauma e restrições. Evitar compressão no fim da amplitude quando houver restrição de quadril ou irritabilidade elevada."
     }
   },
   {
@@ -1586,7 +1586,7 @@ conteudos.push(...[
       "Execução": "Posicionar quadril em flexão, abdução e rotação externa com apoio e estabilização apropriados.",
       "Interpretação": "Registrar dor anterior ou posterior e assimetria de amplitude.",
       "Limitações": "Diversas estruturas podem provocar dor. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
-      "Contraindicações": "Evitar amplitude contraindicada após cirurgia."
+      "Contraindicações": "Evitar amplitude contraindicada após cirurgia. Não pressionar o joelho para vencer resistência em quadril operado ou doloroso."
     }
   },
   {
@@ -1599,7 +1599,7 @@ conteudos.push(...[
       "Execução": "Em decúbito dorsal, controlar posição pélvica enquanto avalia extensão do quadril contralateral à flexão.",
       "Interpretação": "Registrar limitação e compensação lombopélvica.",
       "Limitações": "Posição da pelve altera a medida. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo do Thomas modificado: controlar inclinação pélvica; sem esse controle a validade é baixa.",
-      "Contraindicações": "Respeitar restrições de quadril e coluna."
+      "Contraindicações": "Respeitar restrições de quadril e coluna. Controlar posição lombopélvica sem forçar extensão do quadril."
     }
   },
   {
@@ -1612,7 +1612,7 @@ conteudos.push(...[
       "Execução": "Em decúbito lateral, estabilizar pelve e avaliar adução do membro superior conforme variante.",
       "Interpretação": "Registrar amplitude de adução e sintomas; não inferir encurtamento isolado da banda iliotibial.",
       "Limitações": "Não mede isoladamente comprimento da banda iliotibial. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo anatômico questiona validade como medida de tensão da banda iliotibial; não interpretar como encurtamento isolado.",
-      "Contraindicações": "Evitar posição restrita ou dor intensa."
+      "Contraindicações": "Evitar posição restrita ou dor intensa. Não impor adução além da amplitude tolerada nem inferir tensão isolada da banda iliotibial."
     }
   },
   {
@@ -1625,7 +1625,7 @@ conteudos.push(...[
       "Execução": "Solicitar apoio em um membro com suporte disponível para segurança.",
       "Interpretação": "Registrar queda pélvica contralateral e compensação do tronco.",
       "Limitações": "Dor, equilíbrio e fatores neurológicos interferem. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo em população sem alterações intra-articulares; não quantifica força isoladamente.",
-      "Contraindicações": "Não realizar sem suporte se houver risco de queda ou restrição de apoio."
+      "Contraindicações": "Não realizar sem suporte se houver risco de queda ou restrição de apoio. Disponibilizar apoio e supervisão; não exigir apoio unipodal contraindicado."
     }
   },
   {
@@ -1638,7 +1638,7 @@ conteudos.push(...[
       "Execução": "Com joelho flexionado e pé estabilizado, avaliar deslocamento anterior da tíbia.",
       "Interpretação": "Comparar translação e ponto final entre lados.",
       "Limitações": "Defesa muscular e posição inicial influenciam resultado. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar trauma grave ou restrição pós-operatória."
+      "Contraindicações": "Evitar trauma grave ou restrição pós-operatória. Verificar posição inicial da tíbia e evitar tração forçada em trauma recente."
     }
   },
   {
@@ -1651,7 +1651,7 @@ conteudos.push(...[
       "Execução": "Com joelho flexionado, observar posição inicial da tíbia e avaliar deslocamento posterior.",
       "Interpretação": "Registrar translação posterior e ponto final.",
       "Limitações": "Lesões combinadas e posição inicial podem confundir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Não aplicar força em suspeita de fratura ou instabilidade grave."
+      "Contraindicações": "Não aplicar força em suspeita de fratura ou instabilidade grave. Não realizar estresse diante de suspeita de luxação ou comprometimento vascular."
     }
   },
   {
@@ -1664,7 +1664,7 @@ conteudos.push(...[
       "Execução": "Com apoio seguro, realizar rotação controlada em apoio unipodal com leve flexão, somente se tolerado.",
       "Interpretação": "Registrar dor de interlinha ou sintomas mecânicos.",
       "Limitações": "Dor e incapacidade de apoio limitam utilidade. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Não realizar em restrição de carga, instabilidade ou risco de queda."
+      "Contraindicações": "Não realizar em restrição de carga, instabilidade ou risco de queda. Interromper se houver falseio, bloqueio ou dor intensa durante rotação em apoio."
     }
   },
   {
@@ -1677,7 +1677,7 @@ conteudos.push(...[
       "Execução": "Aplicar estresse em valgo controlado com estabilização e ângulo documentado.",
       "Interpretação": "Registrar abertura medial, dor e ponto final.",
       "Limitações": "Ângulo e lesões associadas modificam interpretação. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar manobra em trauma grave ou restrição cirúrgica."
+      "Contraindicações": "Evitar manobra em trauma grave ou restrição cirúrgica. Não repetir abertura articular em suspeita de instabilidade grave."
     }
   },
   {
@@ -1690,7 +1690,7 @@ conteudos.push(...[
       "Execução": "Aplicar estresse em varo controlado com estabilização e ângulo documentado.",
       "Interpretação": "Registrar abertura lateral, dor e ponto final.",
       "Limitações": "Não diferencia sozinho todas as lesões posterolaterais. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar em suspeita de fratura ou instabilidade grave."
+      "Contraindicações": "Evitar em suspeita de fratura ou instabilidade grave. Investigar lesão associada e integridade neurovascular antes de estresse."
     }
   },
   {
@@ -1703,7 +1703,7 @@ conteudos.push(...[
       "Execução": "Estabilizar perna e avaliar translação anterior do retropé conforme posição padronizada.",
       "Interpretação": "Comparar laxidade e ponto final.",
       "Limitações": "Edema, dor e técnica alteram achado. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Excluir suspeita de fratura antes de estresse."
+      "Contraindicações": "Excluir suspeita de fratura antes de estresse. Evitar translação forçada em lesão aguda não esclarecida."
     }
   },
   {
@@ -1716,7 +1716,7 @@ conteudos.push(...[
       "Execução": "Estabilizar perna e aplicar inclinação em inversão controlada conforme técnica.",
       "Interpretação": "Registrar laxidade, dor e comparação contralateral.",
       "Limitações": "Mobilidade subtalar pode interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Evitar estresse em lesão aguda grave ou restrição."
+      "Contraindicações": "Evitar estresse em lesão aguda grave ou restrição. Não aplicar torque adicional para superar defesa muscular."
     }
   },
   {
@@ -1729,7 +1729,7 @@ conteudos.push(...[
       "Execução": "Com paciente apoiado e pé livre, comprimir suavemente panturrilha e observar resposta plantar.",
       "Interpretação": "Ausência ou redução importante da flexão plantar exige investigação de ruptura.",
       "Limitações": "Rupturas parciais e técnica podem alterar resposta. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
-      "Contraindicações": "Suspeita de ruptura requer avaliação apropriada; não testar carga repetidamente."
+      "Contraindicações": "Suspeita de ruptura requer avaliação apropriada; não testar carga repetidamente. Não usar resultado isolado para descartar ruptura parcial; encaminhar suspeita de ruptura."
     }
   },
   {
@@ -1742,7 +1742,7 @@ conteudos.push(...[
       "Execução": "Percutir suavemente trajeto neural atrás do maléolo medial.",
       "Interpretação": "Registrar parestesias irradiadas para região plantar.",
       "Limitações": "Resultado isolado não confirma compressão. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Revisão narrativa sobre túnel do tarso: sinal provocativo não confirma nem exclui compressão isoladamente.",
-      "Contraindicações": "Evitar sobre ferida, trauma ou região cirúrgica sem liberação."
+      "Contraindicações": "Evitar sobre ferida, trauma ou região cirúrgica sem liberação. Não insistir em percussão dolorosa nem retardar avaliação de déficit progressivo."
     }
   }
 ]);
@@ -1763,7 +1763,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Iniciar com um membro, depois combinar membros contralaterais.",
-      "Precauções": "Adaptar apoio em punhos e joelhos; interromper se sintomas irradiados novos ou progressivos. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Adaptar apoio em punhos e joelhos; interromper se sintomas irradiados novos ou progressivos. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Adaptar apoio e amplitude sem forçar extensão lombar; interromper se houver sintomas distais novos."
     }
   },
   {
@@ -1780,7 +1780,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Progredir de deslizamento do calcanhar para movimentos contralaterais com alavanca maior.",
-      "Precauções": "Adaptar amplitude e posição em caso de sintomas lombares ou restrição pós-operatória. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Adaptar amplitude e posição em caso de sintomas lombares ou restrição pós-operatória. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Ajustar alavancas e amplitude quando houver perda de controle lombopélvico."
     }
   },
   {
@@ -1797,7 +1797,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Reduzir assistência conforme controle ativo.",
-      "Precauções": "Respeitar restrições cirúrgicas, instabilidade e irritabilidade. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar restrições cirúrgicas, instabilidade e irritabilidade. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Não permitir que assistência ultrapasse amplitude pós-operatória autorizada."
     }
   },
   {
@@ -1814,7 +1814,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar resistência ou amplitude após avaliação.",
-      "Precauções": "Evitar tensão cervical excessiva e carga não liberada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Evitar tensão cervical excessiva e carga não liberada. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Respeitar restrições de tração e carga após reparos do ombro ou cotovelo."
     }
   },
   {
@@ -1831,7 +1831,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar alcance ou reduzir apoio conforme controle.",
-      "Precauções": "Respeitar restrições de elevação e interromper se instabilidade ou piora inesperada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar restrições de elevação e interromper se instabilidade ou piora inesperada. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Não forçar elevação acima da amplitude liberada."
     }
   },
   {
@@ -1848,7 +1848,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar amplitude antes de introduzir resistência, quando liberado.",
-      "Precauções": "Respeitar restrições após luxação, fratura e reparo tendíneo. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
+      "Precauções": "Respeitar restrições após luxação, fratura e reparo tendíneo. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal. Confirmar arco seguro após luxação ou fixação de cotovelo."
     }
   },
   {
@@ -1865,7 +1865,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Ampliar movimento e depois resistência conforme liberação.",
-      "Precauções": "Respeitar estabilidade radioulnar e restrições de fratura. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
+      "Precauções": "Respeitar estabilidade radioulnar e restrições de fratura. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal. Confirmar estabilidade radioulnar e limites de rotação."
     }
   },
   {
@@ -1882,7 +1882,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar amplitude e capacidade funcional conforme reavaliação.",
-      "Precauções": "Não forçar articulação imobilizada ou recém-operada. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
+      "Precauções": "Não forçar articulação imobilizada ou recém-operada. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal. Não retirar imobilização ou mobilizar fratura sem autorização."
     }
   },
   {
@@ -1899,7 +1899,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar excursão apenas conforme integridade tendínea e liberação.",
-      "Precauções": "Reparo tendíneo exige protocolo específico; não usar sequência genérica. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Material de terapia da mão; respeitar protocolo de reparo tendíneo quando aplicável."
+      "Precauções": "Reparo tendíneo exige protocolo específico; não usar sequência genérica. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Material de terapia da mão; respeitar protocolo de reparo tendíneo quando aplicável. Não substituir protocolo individual de reparo de tendões flexores ou extensores."
     }
   },
   {
@@ -1916,7 +1916,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Ajustar resistência, tipo de preensão e demanda funcional.",
-      "Precauções": "Respeitar restrição de carga, dor persistente e reparos tendíneos. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
+      "Precauções": "Respeitar restrição de carga, dor persistente e reparos tendíneos. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal. Confirmar liberação de resistência após fratura ou reparo tendíneo."
     }
   },
   {
@@ -1933,7 +1933,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Progredir somente após demonstrar controle sem déficit extensor relevante.",
-      "Precauções": "Não realizar contra restrição do mecanismo extensor ou orientação cirúrgica. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Não realizar contra restrição do mecanismo extensor ou orientação cirúrgica. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Não progredir resistência se houver incapacidade de manter extensão ativa ou restrição cirúrgica."
     }
   },
   {
@@ -1950,7 +1950,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Introduzir tarefas de coordenação e resistência quando autorizadas.",
-      "Precauções": "Respeitar fratura, feridas, restrições de carga e cirurgia recente. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar fratura, feridas, restrições de carga e cirurgia recente. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Respeitar alinhamento, imobilização, feridas e restrições após reparos."
     }
   }
 ]);
