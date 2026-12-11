@@ -711,3 +711,311 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Terceira série: fichas originais para revisão; fontes gerais explicitadas onde necessário.
+conteudos.push(...[
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Cervicalgia",
+    "referencia": "https://doi.org/10.2519/jospt.2017.0302",
+    "campos": {
+      "Patologia e indicação": "Dor cervical após triagem de causas específicas; caracterizar mobilidade e sintomas irradiados.",
+      "Objetivos": "Recuperar movimento confortável e função cotidiana.",
+      "Contraindicações": "Trauma relevante, suspeita vascular, mielopatia ou déficit progressivo exigem avaliação apropriada.",
+      "Fase aguda": "Registrar amplitude, irritabilidade e tarefas limitadas; orientar atividade tolerada.",
+      "Fase subaguda": "Selecionar mobilidade ativa e exercícios de controle conforme classificação clínica.",
+      "Reabilitação": "Desenvolver resistência cervical e escapular de forma individualizada.",
+      "Retorno funcional": "Treinar demandas ocupacionais e atividades sustentadas.",
+      "Critérios de progressão e alta": "Comparar função, amplitude e metas; orientar continuidade e reavaliação."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Dorsalgia",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Dor torácica; referência geral de reabilitação, não diretriz específica. Investigar origem musculoesquelética e outras causas.",
+      "Objetivos": "Recuperar tolerância a movimentos e tarefas de tronco.",
+      "Contraindicações": "Dor torácica associada a falta de ar, sintomas sistêmicos, trauma ou déficit neurológico requer investigação imediata conforme quadro.",
+      "Fase aguda": "Caracterizar localização, relação com movimento e respiração; não presumir origem mecânica.",
+      "Fase subaguda": "Após avaliação, selecionar mobilidade confortável e ajustar demanda funcional.",
+      "Reabilitação": "Progredir capacidade de tronco e cintura escapular conforme achados.",
+      "Retorno funcional": "Retomar tarefas de alcance, rotação e permanência em posições.",
+      "Critérios de progressão e alta": "Documentar resposta funcional e ausência de deterioração; encaminhar se evolução atípica."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Radiculopatia cervical",
+    "referencia": "https://doi.org/10.2519/jospt.2017.0302",
+    "campos": {
+      "Patologia e indicação": "Sintomas cervicobraquiais compatíveis com comprometimento radicular após avaliação diferencial.",
+      "Objetivos": "Melhorar função do membro superior e acompanhar sintomas neurológicos.",
+      "Contraindicações": "Déficit motor progressivo, sinais de mielopatia ou suspeita vascular exigem avaliação apropriada.",
+      "Fase aguda": "Registrar distribuição de sintomas, força, sensibilidade e reflexos; identificar posições provocativas.",
+      "Fase subaguda": "Selecionar movimento e exercício tolerados, monitorando sintomas distais.",
+      "Reabilitação": "Progredir capacidade cervical e escapular sem agravar déficit neurológico.",
+      "Retorno funcional": "Retomar atividades de braço e pescoço conforme função.",
+      "Critérios de progressão e alta": "Reavaliar exame neurológico e função; encaminhar se houver progressão de déficit."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Síndrome facetária",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Patologia e indicação": "Hipótese de dor relacionada a articulações facetárias; exame isolado não confirma gerador de dor. Fonte geral para lombalgia.",
+      "Objetivos": "Melhorar função e tolerância às demandas de coluna.",
+      "Contraindicações": "Investigar trauma, sinais neurológicos e causas sistêmicas.",
+      "Fase aguda": "Caracterizar movimentos provocativos e limitações sem rotular anatomia como causa definitiva.",
+      "Fase subaguda": "Planejar atividade e mobilidade graduadas conforme resposta.",
+      "Reabilitação": "Desenvolver capacidade de tronco e estratégias de autocuidado.",
+      "Retorno funcional": "Retomar tarefas de extensão, rotação e carga conforme tolerância.",
+      "Critérios de progressão e alta": "Metas funcionais e autonomia; rever hipótese se resposta inadequada."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Ombro",
+    "titulo": "Síndrome de dor subacromial",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Patologia e indicação": "Dor do ombro relacionada à elevação e carga; investigar diagnósticos alternativos.",
+      "Objetivos": "Recuperar alcance e capacidade de trabalho.",
+      "Contraindicações": "Trauma com perda abrupta de função, suspeita de luxação ou lesão grave exige investigação.",
+      "Fase aguda": "Identificar demanda provocativa, amplitude e capacidade muscular.",
+      "Fase subaguda": "Selecionar exercício ativo e resistência ajustada à irritabilidade.",
+      "Reabilitação": "Progredir capacidade do manguito e tarefas de alcance.",
+      "Retorno funcional": "Treinar demandas acima da cabeça quando pertinentes.",
+      "Critérios de progressão e alta": "Comparar função e capacidade de carga; não depender de teste provocativo isolado."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Ombro",
+    "titulo": "Capsulite adesiva",
+    "referencia": "https://doi.org/10.2519/jospt.2013.0302",
+    "campos": {
+      "Patologia e indicação": "Limitação de amplitude ativa e passiva compatível com quadro capsular após avaliação.",
+      "Objetivos": "Melhorar função e amplitude respeitando irritabilidade.",
+      "Contraindicações": "Investigar trauma, infecção, restrições cirúrgicas e diagnóstico diferencial.",
+      "Fase aguda": "Registrar amplitude e dor; evitar mobilização agressiva em irritabilidade elevada.",
+      "Fase subaguda": "Selecionar mobilidade graduada conforme resposta e fase clínica.",
+      "Reabilitação": "Progredir movimento e capacidade muscular individualmente.",
+      "Retorno funcional": "Treinar vestir-se, higiene e alcance conforme metas.",
+      "Critérios de progressão e alta": "Comparar amplitude, função e autonomia sem exigir prazo fixo."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Cotovelo",
+    "titulo": "Epicondilalgia medial",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Dor medial associada à carga dos flexores/pronadores; fonte geral, evidência específica a revisar.",
+      "Objetivos": "Recuperar preensão e tolerância à carga.",
+      "Contraindicações": "Investigar neuropatia ulnar, lesão ligamentar e trauma.",
+      "Fase aguda": "Mapear demanda repetitiva e sintomas associados.",
+      "Fase subaguda": "Introduzir resistência individualizada conforme tolerância.",
+      "Reabilitação": "Progredir capacidade de flexores/pronadores e preensão.",
+      "Retorno funcional": "Simular tarefas ocupacionais e esportivas autorizadas.",
+      "Critérios de progressão e alta": "Reavaliar força, função e sintomas; encaminhar se alterações neurológicas."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Cotovelo",
+    "titulo": "Luxação de cotovelo",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40314037/",
+    "campos": {
+      "Patologia e indicação": "Luxação já reduzida e avaliada pela equipe ortopédica; distinguir simples de complexa.",
+      "Objetivos": "Recuperar amplitude e função preservando estabilidade.",
+      "Contraindicações": "Não manipular luxação não reduzida; respeitar restrições de estabilidade, fratura e cirurgia.",
+      "Fase aguda": "Confirmar estabilidade e instruções de proteção.",
+      "Fase subaguda": "Iniciar movimento autorizado conforme classificação e liberação.",
+      "Reabilitação": "Progredir amplitude e força sem comprometer estabilidade.",
+      "Retorno funcional": "Retomar apoio, alcance e carga somente após liberação.",
+      "Critérios de progressão e alta": "Reavaliar estabilidade, função e restrições; não usar calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Punho e mão",
+    "titulo": "Tenossinovite de De Quervain",
+    "referencia": "https://doi.org/10.1001/jamanetworkopen.2023.37001",
+    "campos": {
+      "Patologia e indicação": "Dor radial do punho associada aos tendões do primeiro compartimento; confirmar diferencial.",
+      "Objetivos": "Melhorar uso do polegar e tarefas de preensão.",
+      "Contraindicações": "Investigar trauma, dor óssea, infecção e alterações sensitivas.",
+      "Fase aguda": "Registrar atividades provocativas; discutir proteção e opções com equipe.",
+      "Fase subaguda": "Selecionar movimento e carga conforme tolerância e tratamento estabelecido.",
+      "Reabilitação": "Progredir capacidade de preensão e uso do polegar.",
+      "Retorno funcional": "Retomar tarefas repetitivas com adaptação individual.",
+      "Critérios de progressão e alta": "Comparar dor e função; encaminhar se resposta insuficiente."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Punho e mão",
+    "titulo": "Síndrome do túnel do carpo",
+    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "campos": {
+      "Patologia e indicação": "Sintomas compatíveis com compressão do mediano após avaliação diferencial.",
+      "Objetivos": "Melhorar função manual e monitorar alterações sensitivas e motoras.",
+      "Contraindicações": "Fraqueza progressiva ou atrofia requer avaliação médica; não retardar investigação.",
+      "Fase aguda": "Registrar distribuição dos sintomas, função e demanda; discutir manejo indicado.",
+      "Fase subaguda": "Reavaliar resposta às medidas estabelecidas; não prometer benefício duradouro de exercícios.",
+      "Reabilitação": "Selecionar recuperação funcional conforme tratamento e restrições; terapia pós-operatória não é obrigatória para todos.",
+      "Retorno funcional": "Retomar tarefas manuais conforme função e liberação.",
+      "Critérios de progressão e alta": "Reavaliar sensibilidade, força e função; encaminhar se persistência ou progressão."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Quadril",
+    "titulo": "Tendinopatia glútea",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40223303/",
+    "campos": {
+      "Patologia e indicação": "Dor lateral do quadril compatível com tendinopatia glútea após avaliação.",
+      "Objetivos": "Melhorar tolerância à marcha e apoio unipodal.",
+      "Contraindicações": "Investigar trauma, incapacidade súbita de apoio e causas alternativas.",
+      "Fase aguda": "Identificar cargas e posições provocativas; orientar ajustes individualizados.",
+      "Fase subaguda": "Introduzir exercício de abdutores com carga tolerada.",
+      "Reabilitação": "Progredir capacidade muscular e controle funcional.",
+      "Retorno funcional": "Treinar caminhada, escadas e apoio conforme metas.",
+      "Critérios de progressão e alta": "Comparar função, sintomas e tolerância à carga."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Joelho",
+    "titulo": "Síndrome da banda iliotibial",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Dor lateral relacionada à atividade repetitiva; referência geral, revisão específica obrigatória.",
+      "Objetivos": "Recuperar tolerância à atividade desencadeante.",
+      "Contraindicações": "Investigar trauma, derrame, bloqueio e outras causas de dor lateral.",
+      "Fase aguda": "Registrar volume de atividade, sintomas e fatores associados.",
+      "Fase subaguda": "Ajustar carga e selecionar exercícios conforme avaliação de quadril e joelho.",
+      "Reabilitação": "Progredir capacidade muscular e demanda repetitiva.",
+      "Retorno funcional": "Retomar corrida ou ciclismo gradualmente quando pertinente.",
+      "Critérios de progressão e alta": "Comparar tolerância à atividade e função, sem prazo fixo."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Joelho",
+    "titulo": "Lesão do LCA",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36731908/",
+    "campos": {
+      "Patologia e indicação": "Lesão confirmada; distinguir tratamento conservador e reconstrução. Fonte específica para pós-reconstrução.",
+      "Objetivos": "Recuperar extensão, força, controle e função conforme tratamento.",
+      "Contraindicações": "Respeitar restrições cirúrgicas e lesões associadas; investigar complicações.",
+      "Fase aguda": "Registrar derrame, extensão, ativação muscular e autorização de carga.",
+      "Fase subaguda": "Progredir marcha, amplitude e força conforme critérios da equipe.",
+      "Reabilitação": "Treinar força, controle e tarefas funcionais com medidas objetivas.",
+      "Retorno funcional": "Retorno à corrida e esporte depende de critérios físicos, clínicos e psicológicos.",
+      "Critérios de progressão e alta": "Decisão compartilhada com equipe; não liberar esporte somente por tempo."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Joelho",
+    "titulo": "Lesão meniscal",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Lesão meniscal confirmada ou hipótese clínica; distinguir degenerativa, traumática e pós-operatória. Fonte geral a complementar.",
+      "Objetivos": "Recuperar função, amplitude e tolerância à carga.",
+      "Contraindicações": "Bloqueio verdadeiro, trauma grave ou restrição após sutura exige avaliação específica.",
+      "Fase aguda": "Registrar derrame, bloqueio, amplitude e orientação ortopédica.",
+      "Fase subaguda": "Progredir movimento e carga dentro das restrições do tratamento.",
+      "Reabilitação": "Treinar força e controle conforme tolerância e tipo de lesão.",
+      "Retorno funcional": "Retomar agachamento, rotação e esporte quando autorizado.",
+      "Critérios de progressão e alta": "Reavaliar sintomas mecânicos, função e critérios definidos pela equipe."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Fasciopatia plantar",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/38037331/",
+    "campos": {
+      "Patologia e indicação": "Dor plantar do calcâneo compatível com fasciopatia após diferencial.",
+      "Objetivos": "Melhorar tolerância à marcha e atividades em pé.",
+      "Contraindicações": "Investigar fratura por estresse, sintomas neurológicos e causas sistêmicas.",
+      "Fase aguda": "Caracterizar dor aos primeiros passos e carga diária.",
+      "Fase subaguda": "Selecionar alongamento e exercício de pé/tornozelo conforme avaliação.",
+      "Reabilitação": "Progredir força e tolerância ao apoio; avaliar recursos complementares.",
+      "Retorno funcional": "Retomar caminhada e demandas específicas gradualmente.",
+      "Critérios de progressão e alta": "Comparar função e tolerância às atividades; reavaliar diagnóstico se necessário."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Tendinopatia de Aquiles",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/39611662/",
+    "campos": {
+      "Patologia e indicação": "Tendinopatia de Aquiles; distinguir porção média e insercional, pois fonte é específica da porção média.",
+      "Objetivos": "Melhorar capacidade dos flexores plantares e tolerância à carga.",
+      "Contraindicações": "Suspeita de ruptura exige avaliação imediata; adaptar carga a localização e condição clínica.",
+      "Fase aguda": "Registrar dor, capacidade de elevação do calcanhar e carga habitual.",
+      "Fase subaguda": "Selecionar exercício de carga tendínea individualizado.",
+      "Reabilitação": "Progredir resistência e demandas elásticas conforme avaliação.",
+      "Retorno funcional": "Retomar caminhada rápida, corrida ou saltos conforme critérios.",
+      "Critérios de progressão e alta": "Comparar capacidade de carga e função; não exigir ausência absoluta de dor como único critério."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Síndrome do túnel do tarso",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Sintomas plantares compatíveis com compressão do nervo tibial; evidência específica a revisar.",
+      "Objetivos": "Melhorar tolerância ao apoio e monitorar função neural.",
+      "Contraindicações": "Déficit progressivo, trauma ou suspeita de massa requer avaliação.",
+      "Fase aguda": "Registrar distribuição de sintomas, carga e exame neurológico.",
+      "Fase subaguda": "Ajustar atividades conforme avaliação e tratamento indicado.",
+      "Reabilitação": "Progredir função e movimento sem agravar sintomas neurais.",
+      "Retorno funcional": "Retomar tarefas de apoio conforme resposta.",
+      "Critérios de progressão e alta": "Reavaliar sensibilidade e função; encaminhar se persistência ou progressão."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Tendinopatia dos fibulares",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Dor lateral do tornozelo compatível com envolvimento dos fibulares; fonte geral a complementar.",
+      "Objetivos": "Melhorar estabilidade e capacidade de carga lateral.",
+      "Contraindicações": "Suspeita de luxação tendínea, ruptura ou fratura exige investigação.",
+      "Fase aguda": "Registrar sintomas com apoio e movimento, estabilidade e carga habitual.",
+      "Fase subaguda": "Selecionar resistência e mobilidade conforme integridade e liberação.",
+      "Reabilitação": "Progredir capacidade dos eversores e equilíbrio.",
+      "Retorno funcional": "Retomar demandas laterais e esportivas quando apropriado.",
+      "Critérios de progressão e alta": "Comparar função, estabilidade e resposta à carga."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Metatarsalgia",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Dor no antepé; termo sindrômico que exige diferenciação de causas. Fonte geral a complementar.",
+      "Objetivos": "Melhorar tolerância à marcha e distribuição de carga.",
+      "Contraindicações": "Investigar fratura por estresse, lesões cutâneas, neuropatia e comprometimento vascular.",
+      "Fase aguda": "Localizar dor, examinar calçado e demanda de apoio.",
+      "Fase subaguda": "Ajustar carga e selecionar intervenções conforme causa identificada.",
+      "Reabilitação": "Progredir função do pé e tolerância à marcha.",
+      "Retorno funcional": "Retomar demandas de apoio com adaptações necessárias.",
+      "Critérios de progressão e alta": "Comparar tolerância à marcha e função; rever hipótese se persistente."
+    }
+  }
+]);
