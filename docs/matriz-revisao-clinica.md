@@ -27,12 +27,12 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Exercícios | Ombro | Rotação externa | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Exercícios | Cotovelo | Fortalecimento de extensores | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Geral | Orientações domiciliares | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Materiais para pacientes | Geral | Preparação para consulta | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Materiais para pacientes | Geral | Preparação para consulta | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte consultada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Vértebra lombar | https://www.nice.org.uk/guidance/ng37 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Úmero | https://www.nice.org.uk/guidance/ng38 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Rádio e ulna | https://www.nice.org.uk/guidance/ng38 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Patela | https://www.nice.org.uk/guidance/ng38 | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Cóccix | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Cóccix | https://pmc.ncbi.nlm.nih.gov/articles/PMC11836747/ | Fonte consultada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Fêmur | https://www.nice.org.uk/guidance/cg124 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Tíbia e fíbula | https://www.nice.org.uk/guidance/ng37 | Conferir aplicabilidade | Pendente |
 | Protocolos | Coluna | Hérnia discal lombar | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
@@ -70,7 +70,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Tornozelo e pé | Tendinopatia de Aquiles | https://pubmed.ncbi.nlm.nih.gov/39611662/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Síndrome do túnel do tarso | https://pmc.ncbi.nlm.nih.gov/articles/PMC8693231/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Tendinopatia dos fibulares | https://pmc.ncbi.nlm.nih.gov/articles/PMC6154028/ | Fonte específica localizada; revisão integral pendente | Pendente |
-| Protocolos | Tornozelo e pé | Metatarsalgia | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Tornozelo e pé | Metatarsalgia | https://pubmed.ncbi.nlm.nih.gov/29362036/ | Fonte consultada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Clavícula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/clavicle-fractures/basic-technique/postoperative-treatment | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Escápula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/scapula/basic-technique/postoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Úmero proximal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-humerus/isolated-anatomical-neck-slight-displacement/nonoperative | Fonte por subtipo localizada; revisão integral pendente | Pendente |
@@ -114,7 +114,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Testes especiais | Quadril | FABER | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Quadril | Thomas | https://pubmed.ncbi.nlm.nih.gov/27602291/ | Fonte localizada; revisão integral pendente | Pendente |
 | Testes especiais | Quadril | Ober | https://pubmed.ncbi.nlm.nih.gov/26755689/ | Fonte localizada; revisão integral pendente | Pendente |
-| Testes especiais | Quadril | Trendelenburg | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Testes especiais | Quadril | Trendelenburg | https://pmc.ncbi.nlm.nih.gov/articles/PMC7570029/ | Fonte consultada; revisão integral pendente | Pendente |
 | Testes especiais | Joelho | Gaveta anterior | https://pubmed.ncbi.nlm.nih.gov/35949377/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Joelho | Gaveta posterior | https://www.aafp.org/afp/2018/1101/p576 | Conferir aplicabilidade | Pendente |
 | Testes especiais | Joelho | Thessaly | https://pubmed.ncbi.nlm.nih.gov/27693100/ | Conferir aplicabilidade | Pendente |
@@ -129,11 +129,11 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Exercícios | Ombro | Mobilidade assistida | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Exercícios | Ombro | Remada | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Exercícios | Ombro | Deslizamento na parede | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
-| Exercícios | Cotovelo | Flexão e extensão | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Exercícios | Cotovelo | Pronação e supinação | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Exercícios | Punho e mão | Mobilidade de punho | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Exercícios | Punho e mão | Deslizamento tendíneo | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Exercícios | Punho e mão | Preensão | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Exercícios | Cotovelo | Flexão e extensão | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
+| Exercícios | Cotovelo | Pronação e supinação | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
+| Exercícios | Punho e mão | Mobilidade de punho | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
+| Exercícios | Punho e mão | Deslizamento tendíneo | https://www.nth.nhs.uk/resources/hand-therapy-tendon-gliding-exercises/ | Fonte consultada; revisão integral pendente | Pendente |
+| Exercícios | Punho e mão | Preensão | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
 | Exercícios | Joelho | Elevação da perna estendida | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Exercícios | Tornozelo e pé | Mobilidade dos dedos | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Coluna | Dor lombar e sintomas irradiados | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
@@ -154,8 +154,8 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Conduta clínica | Tornozelo e pé | Conduta — Dor, entorse e instabilidade | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Fraturas | Reabilitação após fratura | https://www.nice.org.uk/guidance/ng211 | Conferir aplicabilidade | Pendente |
 | Conduta clínica | Fraturas | Conduta — Reabilitação após fratura | https://www.nice.org.uk/guidance/ng211 | Conferir aplicabilidade | Pendente |
-| Guias rápidos | Geral | Retorno ao trabalho e esporte | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Conduta clínica | Geral | Conduta — Retorno ao trabalho e esporte | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Guias rápidos | Geral | Retorno ao trabalho e esporte | https://bjsm.bmj.com/content/50/14/853 | Fonte consultada; revisão integral pendente | Pendente |
+| Conduta clínica | Geral | Conduta — Retorno ao trabalho e esporte | https://bjsm.bmj.com/content/50/14/853 | Fonte consultada; revisão integral pendente | Pendente |
 | Guias rápidos | Geral | Dor persistente e autocuidado | https://www.nice.org.uk/guidance/ng193 | Conferir aplicabilidade | Pendente |
 | Conduta clínica | Geral | Conduta — Dor persistente e autocuidado | https://www.nice.org.uk/guidance/ng193 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Coluna | Convivendo com dor lombar | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
@@ -164,7 +164,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Materiais para pacientes | Ombro | Cuidados com o ombro doloroso | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Ombro | Rigidez do ombro | https://doi.org/10.2519/jospt.2013.0302 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Cotovelo | Dor no cotovelo e tarefas repetitivas | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
-| Materiais para pacientes | Punho e mão | Cuidados com punho e mão | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Materiais para pacientes | Punho e mão | Cuidados com punho e mão | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
 | Materiais para pacientes | Punho e mão | Dormência e formigamento nas mãos | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Quadril | Atividades diárias com dor no quadril | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Joelho | Cuidados com dor no joelho | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
@@ -186,7 +186,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Decisão clínica | Geral | Critérios de progressão e alta | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Escalas clínicas | Geral | NDI | https://www.sralab.org/rehabilitation-measures/neck-disability-index | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | ODI | https://www.sralab.org/rehabilitation-measures/oswestry-disability-index | Conferir aplicabilidade | Pendente |
-| Escalas clínicas | Geral | Escala numérica de dor | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
+| Escalas clínicas | Geral | Escala numérica de dor | https://www.sralab.org/rehabilitation-measures/numeric-pain-rating-scale | Fonte consultada; revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Força muscular 0–5 | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
 | Escalas clínicas | Geral | Amplitude de movimento (graus) | https://www.sralab.org/rehabilitation-measures | Geral: complementar | Pendente |
 | Escalas clínicas | Geral | PSFS | https://www.sralab.org/rehabilitation-measures/patient-specific-functional-scale | Conferir aplicabilidade | Pendente |
