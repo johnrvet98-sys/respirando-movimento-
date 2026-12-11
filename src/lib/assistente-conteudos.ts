@@ -268,3 +268,69 @@ conteudos.push(...[
     }
   }
 ]);
+
+conteudos.push(...[
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Orientações domiciliares",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Reserve um momento para revisar o plano combinado com seu fisioterapeuta. Anote dúvidas e dificuldades.",
+      "Cuidados": "Não altere a carga ou frequência por conta própria. Confirme as restrições individuais.",
+      "Exercícios domiciliares": "Inserir somente os exercícios, parâmetros e precauções definidos no atendimento.",
+      "Quando procurar ajuda": "Entre em contato com a equipe se houver piora inesperada ou dificuldade para executar o plano; em emergência, procure atendimento imediato."
+    }
+  },
+  {
+    "categoria": "Materiais para pacientes",
+    "regiao": "Geral",
+    "titulo": "Preparação para consulta",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Orientações": "Leve exames pertinentes, lista de medicamentos e informações sobre tratamentos anteriores.",
+      "Cuidados": "Informe cirurgias, restrições, alergias e mudanças recentes de saúde.",
+      "Exercícios domiciliares": "Leve o plano anterior, se houver, para revisão.",
+      "Quando procurar ajuda": "Não aguarde a consulta marcada se houver uma emergência."
+    }
+  },
+  {
+    "categoria": "Redes sociais",
+    "regiao": "Geral",
+    "titulo": "Reels educativo",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Formato": "Reels",
+      "Tema": "O que acontece na primeira avaliação fisioterapêutica?",
+      "Roteiro": "Apresente a clínica, explique a conversa inicial, a avaliação funcional e a definição conjunta de metas. Encerre convidando o público a tirar dúvidas.",
+      "Legenda": "Cada pessoa tem uma história e objetivos diferentes. A avaliação ajuda a construir um plano individualizado.",
+      "Hashtags": "#Fisioterapia #RespirandoMovimento #Reabilitação"
+    }
+  },
+  {
+    "categoria": "Redes sociais",
+    "regiao": "Geral",
+    "titulo": "Carrossel informativo",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Formato": "Carrossel",
+      "Tema": "Como acompanhar sua evolução",
+      "Roteiro": "Slide 1: suas metas. Slide 2: atividades que ficaram mais fáceis. Slide 3: dificuldades que permanecem. Slide 4: converse com seu fisioterapeuta.",
+      "Legenda": "O acompanhamento da função e das metas ajuda a orientar a reavaliação. Resultados variam conforme a pessoa.",
+      "Hashtags": "#Fisioterapia #Funcionalidade #RespirandoMovimento"
+    }
+  },
+  {
+    "categoria": "Redes sociais",
+    "regiao": "Geral",
+    "titulo": "Stories de perguntas",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Formato": "Stories",
+      "Tema": "Dúvidas sobre avaliação",
+      "Roteiro": "Abra uma caixa de perguntas sobre como funciona a avaliação. Responda dúvidas gerais sem solicitar informações clínicas identificáveis e sem diagnosticar seguidores.",
+      "Legenda": "Quer entender como funciona nossa avaliação? Envie uma pergunta geral.",
+      "Hashtags": "#RespirandoMovimento #Fisioterapia"
+    }
+  }
+]);
