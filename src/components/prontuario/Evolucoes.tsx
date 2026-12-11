@@ -13,6 +13,7 @@ import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { GraficosEvolucao } from "@/components/prontuario/GraficosEvolucao";
 
 type Form = { id?: string; data: string; profissional_id: string; agendamento_id: string; conduta: string; dor_eva: number | null; arquivos: File[] };
 
@@ -119,6 +120,13 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
         <Button onClick={abrirNova}><Plus /> Nova evolução</Button>
         {lista.length > 0 && <Button variant="outline" onClick={imprimirHistorico}><Printer /> Histórico em PDF</Button>}
       </div>
+
+      <GraficosEvolucao
+        pacienteId={pacienteId}
+        evolucoes={lista}
+        carregandoEvolucoes={evolucoes.isPending}
+        erroEvolucoes={evolucoes.isError}
+      />
 
       {lista.length === 0 ? (
         <Empty>Nenhuma evolução registrada.</Empty>

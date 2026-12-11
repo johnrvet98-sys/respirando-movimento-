@@ -22,10 +22,19 @@ import { PacienteFinanceiro } from "@/components/financeiro/PacienteFinanceiro";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-export const Route = createFileRoute("/_app/pacientes/$id")({ component: PacienteDetalhe });
+type AbaClinica = "avaliacoes" | "evolucoes" | "documentos";
+
+export const Route = createFileRoute("/_app/pacientes/$id")({
+  validateSearch: (search): { aba?: AbaClinica } => {
+    const { aba } = search;
+    return aba === "avaliacoes" || aba === "evolucoes" || aba === "documentos" ? { aba } : {};
+  },
+  component: PacienteDetalhe,
+});
 
 function PacienteDetalhe() {
   const { id } = Route.useParams();
+  const { aba: destino } = Route.useSearch();
   const me = useMe();
   const navigate = useNavigate();
   const { data: profs = [] } = useProfissionais(false);
@@ -56,6 +65,8 @@ function PacienteDetalhe() {
   const sessoes = (agenda.data ?? []).filter((a) => a.status === "compareceu").length;
   const faltas = (agenda.data ?? []).filter((a) => a.status === "faltou").length;
   const wa = waLink(p.telefone_e164 ?? p.telefone);
+  const aba = me.isClinico ? destino : undefined;
+  const abaInicial = aba ?? (me.isClinico ? "prontuario" : "agenda");
 
   async function criarAvaliacao() {
     const m = modelos.find((x) => x.id === (modeloId || modelos[0]?.id));
@@ -78,7 +89,7 @@ function PacienteDetalhe() {
 
   return (
     <div>
-      <Link to="/pacientes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+      <Link to="/pacientes" search={{ aba }} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
         <ArrowLeft className="h-4 w-4" /> Pacientes
       </Link>
 
@@ -114,7 +125,7 @@ function PacienteDetalhe() {
         </div>
       </Card>
 
-      <Tabs defaultValue={me.isClinico ? "prontuario" : "agenda"}>
+      <Tabs key={`${p.id}:${abaInicial}`} defaultValue={abaInicial}>
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
           <TabsList>
             {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
