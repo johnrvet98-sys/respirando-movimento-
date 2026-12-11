@@ -67,3 +67,13 @@ describe("Guias rápidos e condutas clínicas",()=>{
  });
  }
 });
+
+describe("Materiais para pacientes",()=>{
+ it("preenche as 24 fichas educativas do catálogo",()=>{
+ const esperados=Object.entries(inventario["Materiais para pacientes"]).flatMap(([r,ts])=>ts.map(t=>r+"|"+t)).sort();
+ const fichas=conteudos.filter(x=>x.categoria==="Materiais para pacientes");
+ expect(esperados).toHaveLength(24);
+ expect(fichas.map(x=>x.regiao+"|"+x.titulo).sort()).toEqual(esperados);
+ for(const f of fichas)for(const k of ["Orientações","Cuidados","Exercícios domiciliares","Quando procurar ajuda"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
+ });
+});
