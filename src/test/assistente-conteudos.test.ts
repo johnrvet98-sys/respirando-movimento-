@@ -16,10 +16,19 @@ describe("Cobertura da biblioteca de protocolos",()=>{
  it("preenche exatamente todos os protocolos catalogados",()=>{
  const esperados=Object.entries(inventario["Protocolos"]).flatMap(([regiao,titulos])=>titulos.map(titulo=>regiao+"|"+titulo)).sort();
  const reais=conteudos.filter(f=>f.categoria==="Protocolos").map(f=>f.regiao+"|"+f.titulo).sort();
- expect(esperados).toHaveLength(37);
+ expect(esperados).toHaveLength(60);
  expect(reais).toEqual(esperados);
  });
  it("exige os oito campos clínicos em todos os protocolos",()=>{
  for(const f of conteudos.filter(x=>x.categoria==="Protocolos"))for(const campo of campos)expect(f.campos[campo]?.trim().length??0).toBeGreaterThan(0);
+ });
+});
+
+describe("Biblioteca de fraturas",()=>{
+ it("contém as 30 fichas de fraturas do catálogo",()=>{
+ const esperados=inventario.Protocolos.Fraturas.slice().sort();
+ const reais=conteudos.filter(x=>x.categoria==="Protocolos"&&x.regiao==="Fraturas").map(x=>x.titulo).sort();
+ expect(esperados).toHaveLength(30);
+ expect(reais).toEqual(esperados);
  });
 });
