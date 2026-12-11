@@ -54,3 +54,16 @@ describe("Biblioteca de exercícios",()=>{
  for(const f of conteudos.filter(x=>x.categoria==="Exercícios"))for(const k of ["Objetivo","Nível","Posição inicial","Execução","Séries","Repetições","Duração","Progressão","Precauções"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
  });
 });
+
+describe("Guias rápidos e condutas clínicas",()=>{
+ const categorias={"Guias rápidos":["Contexto","Fazer","Evitar","Sinais de alerta","Encaminhamento"],"Conduta clínica":["Objetivo da sessão","Intervenções","Dosagem","Precauções","Reavaliação"]};
+ for(const [categoria,campos] of Object.entries(categorias)){
+ it("preenche 15 fichas de "+categoria,()=>{
+ const esperados=Object.entries(inventario[categoria]).flatMap(([r,ts])=>ts.map(t=>r+"|"+t)).sort();
+ const fichas=conteudos.filter(x=>x.categoria===categoria);
+ expect(esperados).toHaveLength(15);
+ expect(fichas.map(x=>x.regiao+"|"+x.titulo).sort()).toEqual(esperados);
+ for(const f of fichas)for(const k of campos)expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
+ });
+ }
+});
