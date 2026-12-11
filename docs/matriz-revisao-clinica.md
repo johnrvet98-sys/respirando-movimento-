@@ -53,12 +53,12 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Guias rápidos | Geral | Precauções pós-operatórias | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Guias rápidos | Geral | Reavaliação funcional | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Protocolos | Coluna | Cervicalgia | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
-| Protocolos | Coluna | Dorsalgia | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Coluna | Dorsalgia | https://pubmed.ncbi.nlm.nih.gov/39488357/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Coluna | Radiculopatia cervical | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
 | Protocolos | Coluna | Síndrome facetária | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Protocolos | Ombro | Síndrome de dor subacromial | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Ombro | Capsulite adesiva | https://doi.org/10.2519/jospt.2013.0302 | Conferir aplicabilidade | Pendente |
-| Protocolos | Cotovelo | Epicondilalgia medial | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Cotovelo | Epicondilalgia medial | https://pmc.ncbi.nlm.nih.gov/articles/PMC8190485/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Cotovelo | Luxação de cotovelo | https://pubmed.ncbi.nlm.nih.gov/40314037/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Punho e mão | Tenossinovite de De Quervain | https://doi.org/10.1001/jamanetworkopen.2023.37001 | Conferir aplicabilidade | Pendente |
 | Protocolos | Punho e mão | Síndrome do túnel do carpo | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
@@ -68,7 +68,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Joelho | Lesão meniscal | https://pmc.ncbi.nlm.nih.gov/articles/PMC12163282/ | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Fasciopatia plantar | https://pubmed.ncbi.nlm.nih.gov/38037331/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Tendinopatia de Aquiles | https://pubmed.ncbi.nlm.nih.gov/39611662/ | Conferir aplicabilidade | Pendente |
-| Protocolos | Tornozelo e pé | Síndrome do túnel do tarso | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Tornozelo e pé | Síndrome do túnel do tarso | https://pmc.ncbi.nlm.nih.gov/articles/PMC8693231/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Tendinopatia dos fibulares | https://pmc.ncbi.nlm.nih.gov/articles/PMC6154028/ | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Metatarsalgia | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Clavícula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/clavicle-fractures/basic-technique/postoperative-treatment | Conferir aplicabilidade | Pendente |
@@ -87,7 +87,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Pelve | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Acetábulo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/acetabulum/both-columns/orif-through-modified-stoppa-approach | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Colo do fêmur | https://www.nice.org.uk/guidance/CG124/chapter/recommendations | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Fêmur distal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Fêmur distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-femur/extraarticular-fracture-multifragmentary/orif-bridge-plate | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Platô tibial | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-tibia/medial-plateau-split-depression-fracture/orif-conventional-plating | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Tornozelo (maleolar) | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Calcâneo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
@@ -112,8 +112,8 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Testes especiais | Punho e mão | Finkelstein | https://pmc.ncbi.nlm.nih.gov/articles/PMC6103758/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Quadril | FADIR | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Quadril | FABER | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Quadril | Thomas | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Quadril | Ober | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Testes especiais | Quadril | Thomas | https://pubmed.ncbi.nlm.nih.gov/27602291/ | Fonte localizada; revisão integral pendente | Pendente |
+| Testes especiais | Quadril | Ober | https://pubmed.ncbi.nlm.nih.gov/26755689/ | Fonte localizada; revisão integral pendente | Pendente |
 | Testes especiais | Quadril | Trendelenburg | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Testes especiais | Joelho | Gaveta anterior | https://pubmed.ncbi.nlm.nih.gov/35949377/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Joelho | Gaveta posterior | https://www.aafp.org/afp/2018/1101/p576 | Conferir aplicabilidade | Pendente |
@@ -123,7 +123,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Testes especiais | Tornozelo e pé | Gaveta anterior | https://pmc.ncbi.nlm.nih.gov/articles/PMC7853358/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Tornozelo e pé | Inclinação talar | https://pmc.ncbi.nlm.nih.gov/articles/PMC7853358/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Tornozelo e pé | Thompson | https://www.merckmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/approach-to-the-patient-with-joint-symptoms/evaluation-of-the-ankle | Conferir aplicabilidade | Pendente |
-| Testes especiais | Tornozelo e pé | Tinel do tibial posterior | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Testes especiais | Tornozelo e pé | Tinel do tibial posterior | https://pmc.ncbi.nlm.nih.gov/articles/PMC8693231/ | Fonte localizada; revisão integral pendente | Pendente |
 | Exercícios | Coluna | Bird dog | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Exercícios | Coluna | Dead bug | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Exercícios | Ombro | Mobilidade assistida | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
