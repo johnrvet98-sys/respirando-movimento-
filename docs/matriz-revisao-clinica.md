@@ -63,29 +63,29 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Punho e mão | Tenossinovite de De Quervain | https://doi.org/10.1001/jamanetworkopen.2023.37001 | Conferir aplicabilidade | Pendente |
 | Protocolos | Punho e mão | Síndrome do túnel do carpo | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Quadril | Tendinopatia glútea | https://pubmed.ncbi.nlm.nih.gov/40223303/ | Conferir aplicabilidade | Pendente |
-| Protocolos | Joelho | Síndrome da banda iliotibial | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Joelho | Síndrome da banda iliotibial | https://pmc.ncbi.nlm.nih.gov/articles/PMC11377285/ | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Joelho | Lesão do LCA | https://pubmed.ncbi.nlm.nih.gov/36731908/ | Conferir aplicabilidade | Pendente |
-| Protocolos | Joelho | Lesão meniscal | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Joelho | Lesão meniscal | https://pmc.ncbi.nlm.nih.gov/articles/PMC12163282/ | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Fasciopatia plantar | https://pubmed.ncbi.nlm.nih.gov/38037331/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Tendinopatia de Aquiles | https://pubmed.ncbi.nlm.nih.gov/39611662/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Síndrome do túnel do tarso | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Protocolos | Tornozelo e pé | Tendinopatia dos fibulares | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Protocolos | Tornozelo e pé | Tendinopatia dos fibulares | https://pmc.ncbi.nlm.nih.gov/articles/PMC6154028/ | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Tornozelo e pé | Metatarsalgia | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Clavícula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/clavicle-fractures/basic-technique/postoperative-treatment | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Escápula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/scapula/basic-technique/postoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Úmero proximal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-humerus/isolated-anatomical-neck-slight-displacement/nonoperative | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Diáfise do úmero | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/humeral-shaft/simple-fracture-oblique-30/nonoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Úmero distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-humerus/complete-articular-simple-articular-simple-metaphyseal/orif-plate-fixation | Fonte por subtipo localizada; revisão integral pendente | Pendente |
-| Protocolos | Fraturas | Olécrano | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Cabeça do rádio | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Olécrano | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-forearm/ulna-articular-olecranon/cerclage-compression-wiring | Fonte específica localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Cabeça do rádio | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-forearm/radius-complete-articular | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Rádio distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-forearm/extraarticular-fracture-of-the-radius-with-dorsal-displacement-or-tilt/nonoperative-treatment-cast | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Escafoide | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/carpal-bones/scaphoid-tubercle/nonoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Metacarpos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/metacarpals/further-reading/postoperative-treatment-phases | Fonte por subtipo localizada; revisão integral pendente | Pendente |
-| Protocolos | Fraturas | Falanges da mão | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Falanges da mão | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/hand-proximal-phalanges/proximal-extraarticular-transverse/nonoperative-treatment | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Vértebra cervical | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Vértebra torácica | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Pelve | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Acetábulo | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Acetábulo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/acetabulum/both-columns/orif-through-modified-stoppa-approach | Fonte específica localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Colo do fêmur | https://www.nice.org.uk/guidance/CG124/chapter/recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Fêmur distal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Platô tibial | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-tibia/medial-plateau-split-depression-fracture/orif-conventional-plating | Fonte por subtipo localizada; revisão integral pendente | Pendente |
@@ -93,7 +93,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Calcâneo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Tálus | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Metatarsos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Falanges do pé | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Falanges do pé | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/foot-phalanges/lesser-toe-fractures | Fonte específica localizada; revisão integral pendente | Pendente |
 | Testes especiais | Coluna | Lasègue | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Coluna | Slump | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Coluna | Spurling | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
