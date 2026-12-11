@@ -1993,3 +1993,293 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Guias e condutas originais: revisão clínica obrigatória.
+conteudos.push(...[
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Coluna",
+    "titulo": "Dor lombar e sintomas irradiados",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Contexto": "Distribuição dos sintomas, função e exame neurológico pertinente.",
+      "Fazer": "Investigar sinais neurológicos, mudanças de sintomas e limitações; documentar tarefas toleradas.",
+      "Evitar": "Repouso prolongado indiscriminado e atribuir causa anatômica sem evidência.",
+      "Sinais de alerta": "Alteração esfincteriana recente, anestesia em sela ou fraqueza progressiva. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar imediatamente se suspeita de cauda equina; investigar outras causas específicas."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Coluna",
+    "titulo": "Conduta — Dor lombar e sintomas irradiados",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo da sessão": "Recuperar marcha, transferências e participação.",
+      "Intervenções": "Educação e atividade graduada selecionadas após avaliação; registrar resposta.",
+      "Dosagem": "Tempo de atividade, amplitude e carga definidos individualmente. Sem dosagem automática.",
+      "Precauções": "Monitorar sintomas distais e mudanças neurológicas.",
+      "Reavaliação": "Repetir medidas de função e exame pertinente."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Coluna",
+    "titulo": "Dor cervical e sintomas no braço",
+    "referencia": "https://doi.org/10.2519/jospt.2017.0302",
+    "campos": {
+      "Contexto": "Mobilidade cervical, função do braço e sintomas neurológicos.",
+      "Fazer": "Registrar história, trauma, exame neurológico e restrições.",
+      "Evitar": "Manobras provocativas sem triagem ou forçar amplitude.",
+      "Sinais de alerta": "Déficit progressivo, alterações de marcha ou suspeita vascular. Lista não exaustiva.",
+      "Encaminhamento": "Avaliação urgente quando houver suspeita de comprometimento grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Coluna",
+    "titulo": "Conduta — Dor cervical e sintomas no braço",
+    "referencia": "https://doi.org/10.2519/jospt.2017.0302",
+    "campos": {
+      "Objetivo da sessão": "Melhorar tolerância às atividades cervicais e do braço.",
+      "Intervenções": "Movimento ativo e controle cervical/escapular individualizados após triagem.",
+      "Dosagem": "Registrar amplitude, resistência e resposta. Sem dosagem automática.",
+      "Precauções": "Respeitar restrições e investigar sintomas neurológicos novos.",
+      "Reavaliação": "Reavaliar função, amplitude e sintomas irradiados."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Ombro",
+    "titulo": "Dor e limitação do ombro",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Contexto": "Dor com alcance, carga e limitação de movimento.",
+      "Fazer": "Comparar amplitude ativa/passiva, força e demandas de trabalho.",
+      "Evitar": "Interpretar teste provocativo isolado como diagnóstico.",
+      "Sinais de alerta": "Trauma com perda abrupta de função, deformidade ou suspeita de infecção. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar conforme suspeita de lesão grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Ombro",
+    "titulo": "Conduta — Dor e limitação do ombro",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Objetivo da sessão": "Recuperar alcance e capacidade de carga.",
+      "Intervenções": "Selecionar exercícios de mobilidade e resistência conforme avaliação.",
+      "Dosagem": "Registrar amplitude, resistência, repetições e tolerância. Sem dosagem automática.",
+      "Precauções": "Respeitar estabilidade e restrições após cirurgia.",
+      "Reavaliação": "Comparar alcance, função e força."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Cotovelo",
+    "titulo": "Dor lateral e medial do cotovelo",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36453071/",
+    "campos": {
+      "Contexto": "Dor relacionada a preensão ou movimento do punho; fonte específica para dor lateral.",
+      "Fazer": "Investigar carga, força de preensão e sintomas neurais.",
+      "Evitar": "Aplicar mesma conduta à dor medial sem diferencial.",
+      "Sinais de alerta": "Trauma, deformidade ou déficit neurológico progressivo. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar se suspeita de lesão estrutural relevante."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Cotovelo",
+    "titulo": "Conduta — Dor lateral e medial do cotovelo",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36453071/",
+    "campos": {
+      "Objetivo da sessão": "Melhorar capacidade de preensão e tarefas manuais.",
+      "Intervenções": "Selecionar carga dos músculos pertinentes conforme avaliação; revisar evidência específica para dor medial.",
+      "Dosagem": "Registrar resistência e volume tolerado. Sem dosagem automática.",
+      "Precauções": "Evitar carga não autorizada em trauma ou reparo.",
+      "Reavaliação": "Comparar tarefas e força de preensão."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Punho e mão",
+    "titulo": "Dor e parestesias da mão",
+    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "campos": {
+      "Contexto": "Sintomas sensitivos, motores e limitações manuais; referência específica para túnel do carpo.",
+      "Fazer": "Mapear território sensitivo, força e demanda manual.",
+      "Evitar": "Atribuir toda parestesia ao nervo mediano.",
+      "Sinais de alerta": "Fraqueza progressiva, alteração vascular ou trauma importante. Lista não exaustiva.",
+      "Encaminhamento": "Solicitar avaliação apropriada quando houver deterioração."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Punho e mão",
+    "titulo": "Conduta — Dor e parestesias da mão",
+    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "campos": {
+      "Objetivo da sessão": "Preservar função e autonomia manual.",
+      "Intervenções": "Adaptar tarefas e selecionar movimento autorizado conforme diagnóstico e tratamento.",
+      "Dosagem": "Registrar amplitude, carga e frequência individualizadas. Sem dosagem automática.",
+      "Precauções": "Reparos tendíneos e fraturas exigem restrições específicas.",
+      "Reavaliação": "Reavaliar sensibilidade, força e função."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Quadril",
+    "titulo": "Dor no quadril e marcha",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Contexto": "Limitação de marcha e apoio; referência específica para osteoartrose.",
+      "Fazer": "Avaliar capacidade de apoio, marcha e tarefas funcionais.",
+      "Evitar": "Presumir osteoartrose em toda dor no quadril.",
+      "Sinais de alerta": "Incapacidade súbita de apoio após trauma ou quadro sistêmico. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar se suspeita de fratura ou outra condição grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Quadril",
+    "titulo": "Conduta — Dor no quadril e marcha",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo da sessão": "Melhorar transferências e locomoção.",
+      "Intervenções": "Selecionar força, mobilidade e exercício funcional conforme causa e restrições.",
+      "Dosagem": "Registrar assistência, carga e distância tolerada. Sem dosagem automática.",
+      "Precauções": "Considerar risco de queda e restrições de artroplastia.",
+      "Reavaliação": "Comparar marcha, transferências e metas."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Joelho",
+    "titulo": "Dor, derrame e função do joelho",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Contexto": "Dor e limitação do joelho; referência específica para osteoartrose.",
+      "Fazer": "Registrar derrame, amplitude, força e capacidade de apoio.",
+      "Evitar": "Forçar articulação bloqueada ou progredir carga sem avaliação.",
+      "Sinais de alerta": "Articulação quente com febre, trauma importante ou bloqueio verdadeiro. Lista não exaustiva.",
+      "Encaminhamento": "Avaliar urgentemente suspeita de infecção ou lesão grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Joelho",
+    "titulo": "Conduta — Dor, derrame e função do joelho",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo da sessão": "Melhorar marcha, transferências e escadas.",
+      "Intervenções": "Selecionar exercícios de quadríceps, quadril e tarefas funcionais quando apropriados.",
+      "Dosagem": "Registrar amplitude, resistência e assistência. Sem dosagem automática.",
+      "Precauções": "Respeitar lesões associadas e restrições cirúrgicas.",
+      "Reavaliação": "Comparar função, derrame e amplitude."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Dor, entorse e instabilidade",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Contexto": "Limitação de marcha após lesão; referência específica para entorse lateral.",
+      "Fazer": "Investigar necessidade de avaliação de fratura e documentar apoio e estabilidade.",
+      "Evitar": "Presumir entorse simples ou forçar apoio não liberado.",
+      "Sinais de alerta": "Deformidade, alteração neurovascular ou suspeita de ruptura tendínea. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar conforme suspeita de fratura ou comprometimento grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Conduta — Dor, entorse e instabilidade",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Objetivo da sessão": "Recuperar marcha e controle postural.",
+      "Intervenções": "Mobilidade protegida, força e equilíbrio conforme avaliação e liberação.",
+      "Dosagem": "Registrar carga, assistência e desafio postural. Sem dosagem automática.",
+      "Precauções": "Prevenir quedas e respeitar estabilidade.",
+      "Reavaliação": "Comparar marcha, equilíbrio e tolerância."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Fraturas",
+    "titulo": "Reabilitação após fratura",
+    "referencia": "https://www.nice.org.uk/guidance/ng211",
+    "campos": {
+      "Contexto": "Fratura confirmada com tratamento ortopédico definido.",
+      "Fazer": "Conferir estabilidade, órtese, restrições e autorização de carga.",
+      "Evitar": "Usar prazo universal ou mobilizar segmento sem autorização.",
+      "Sinais de alerta": "Dor desproporcional, alteração neurovascular, ferida infectada ou deterioração. Lista não exaustiva.",
+      "Encaminhamento": "Avaliação imediata se suspeita de complicação grave."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Fraturas",
+    "titulo": "Conduta — Reabilitação após fratura",
+    "referencia": "https://www.nice.org.uk/guidance/ng211",
+    "campos": {
+      "Objetivo da sessão": "Preservar função permitida e recuperar autonomia.",
+      "Intervenções": "Treinar transferências, mobilidade e força autorizadas conforme localização.",
+      "Dosagem": "Registrar carga permitida, assistência e limites de movimento. Sem dosagem automática.",
+      "Precauções": "Conferir instruções ortopédicas antes de cada progressão.",
+      "Reavaliação": "Documentar função e novas liberações."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Geral",
+    "titulo": "Retorno ao trabalho e esporte",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Contexto": "Planejamento baseado em demandas reais e avaliação individual.",
+      "Fazer": "Identificar tarefas, riscos, capacidade e metas compartilhadas.",
+      "Evitar": "Usar apenas tempo decorrido como critério de retorno.",
+      "Sinais de alerta": "Deterioração inesperada ou nova lesão durante progressão. Lista não exaustiva.",
+      "Encaminhamento": "Reavaliar e encaminhar conforme necessidade."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Geral",
+    "titulo": "Conduta — Retorno ao trabalho e esporte",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo da sessão": "Recuperar capacidade de executar demandas específicas.",
+      "Intervenções": "Treinar tarefas graduadas e documentar desempenho e confiança.",
+      "Dosagem": "Registrar carga, volume, pausas e exposição às demandas. Sem dosagem automática.",
+      "Precauções": "Respeitar restrições e critérios específicos da condição.",
+      "Reavaliação": "Comparar desempenho com metas e decidir conjuntamente."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Geral",
+    "titulo": "Dor persistente e autocuidado",
+    "referencia": "https://www.nice.org.uk/guidance/ng193",
+    "campos": {
+      "Contexto": "Dor persistente; distinguir dor primária e secundária.",
+      "Fazer": "Investigar impacto funcional, sono, objetivos e contexto individual.",
+      "Evitar": "Invalidar relato ou presumir dano estrutural como única causa.",
+      "Sinais de alerta": "Mudança abrupta de sintomas, sinais sistêmicos ou neurológicos novos. Lista não exaustiva.",
+      "Encaminhamento": "Encaminhar conforme avaliação e necessidade interdisciplinar."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Geral",
+    "titulo": "Conduta — Dor persistente e autocuidado",
+    "referencia": "https://www.nice.org.uk/guidance/ng193",
+    "campos": {
+      "Objetivo da sessão": "Melhorar participação e autonomia.",
+      "Intervenções": "Educação, atividade escolhida em conjunto e acompanhamento conforme diagnóstico.",
+      "Dosagem": "Registrar tolerância, frequência e metas de participação. Sem dosagem automática.",
+      "Precauções": "Adaptar plano à resposta e investigar piora nova.",
+      "Reavaliação": "Reavaliar função e objetivos valorizados pelo paciente."
+    }
+  }
+]);
