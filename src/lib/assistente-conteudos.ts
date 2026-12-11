@@ -334,3 +334,380 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Ampliação editorial: referências gerais e fichas condicionadas à revisão específica.
+conteudos.push(...[
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Vértebra lombar",
+    "referencia": "https://www.nice.org.uk/guidance/ng37",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar estabilidade vertebral, exame neurológico e restrições de mobilização. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar transferências e marcha com proteção definida pela equipe.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar transferências e marcha com proteção definida pela equipe conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Úmero",
+    "referencia": "https://www.nice.org.uk/guidance/ng38",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar segmento fraturado, estabilidade e restrições de movimento do ombro ou cotovelo. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar alcance e atividades de membro superior após liberação.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar alcance e atividades de membro superior após liberação conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Rádio e ulna",
+    "referencia": "https://www.nice.org.uk/guidance/ng38",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar nível da fratura, estabilidade e restrições de rotação e carga. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar preensão e tarefas manuais após liberação.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar preensão e tarefas manuais após liberação conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Patela",
+    "referencia": "https://www.nice.org.uk/guidance/ng38",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar integridade do mecanismo extensor e limites de flexão e apoio. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar marcha, transferências e escadas após liberação.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar marcha, transferências e escadas após liberação conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Cóccix",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar diagnóstico diferencial, tolerância ao sentar e orientações médicas. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar transferências e tolerância às posições habituais.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar transferências e tolerância às posições habituais conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Fêmur",
+    "referencia": "https://www.nice.org.uk/guidance/cg124",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar localização da fratura, procedimento e autorização de apoio; diretriz citada é específica de quadril. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar marcha com dispositivo apropriado e transferências.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar marcha com dispositivo apropriado e transferências conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Tíbia e fíbula",
+    "referencia": "https://www.nice.org.uk/guidance/ng37",
+    "campos": {
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar estabilidade, condição de partes moles e autorização de carga. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Objetivos": "Preservar função permitida e recuperar marcha e retorno progressivo às demandas de apoio.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
+      "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
+      "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
+      "Retorno funcional": "Treinar marcha e retorno progressivo às demandas de apoio conforme metas e autorização.",
+      "Critérios de progressão e alta": "Confirmação de restrições atualizadas, metas funcionais e autonomia segura; sem calendário universal."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Hérnia discal lombar",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Patologia e indicação": "Confirmar diagnóstico e registrar sintomas radiculares e impacto funcional. Referência geral para revisão de aplicabilidade.",
+      "Objetivos": "Melhorar mobilidade e participação toleradas.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
+      "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
+      "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
+      "Retorno funcional": "Praticar tarefas relevantes para o paciente.",
+      "Critérios de progressão e alta": "Comparar metas funcionais, segurança e autonomia; documentar necessidade de encaminhamento."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Estenose lombar",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Patologia e indicação": "Confirmar diagnóstico e registrar tolerância à marcha e sintomas neurológicos. Referência geral para revisão de aplicabilidade.",
+      "Objetivos": "Melhorar capacidade de caminhar e realizar tarefas.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
+      "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
+      "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
+      "Retorno funcional": "Praticar tarefas relevantes para o paciente.",
+      "Critérios de progressão e alta": "Comparar metas funcionais, segurança e autonomia; documentar necessidade de encaminhamento."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Coluna",
+    "titulo": "Espondilolistese",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Patologia e indicação": "Confirmar diagnóstico e registrar estabilidade e sintomas neurológicos. Referência geral para revisão de aplicabilidade.",
+      "Objetivos": "Melhorar função e controle de carga.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
+      "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
+      "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
+      "Retorno funcional": "Praticar tarefas relevantes para o paciente.",
+      "Critérios de progressão e alta": "Comparar metas funcionais, segurança e autonomia; documentar necessidade de encaminhamento."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Instabilidade crônica",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Patologia e indicação": "Confirmar diagnóstico e registrar episódios de falseio e controle postural. Referência geral para revisão de aplicabilidade.",
+      "Objetivos": "Melhorar equilíbrio e estabilidade funcional.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
+      "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
+      "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
+      "Retorno funcional": "Praticar tarefas relevantes para o paciente.",
+      "Critérios de progressão e alta": "Comparar metas funcionais, segurança e autonomia; documentar necessidade de encaminhamento."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Coluna",
+    "titulo": "Mobilidade torácica",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo": "mobilidade do tronco",
+      "Nível": "Individualizado",
+      "Posição inicial": "sentado com apoio",
+      "Execução": "movimentar o tronco na amplitude definida pelo profissional",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Coluna",
+    "titulo": "Inclinação pélvica",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo": "controle de movimento",
+      "Nível": "Individualizado",
+      "Posição inicial": "deitado com apoio",
+      "Execução": "realizar movimento pélvico suave na amplitude orientada",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Coluna",
+    "titulo": "Ponte",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo": "controle lombo-pélvico",
+      "Nível": "Individualizado",
+      "Posição inicial": "deitado com joelhos flexionados",
+      "Execução": "elevar a pelve conforme orientação e retornar com controle",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Quadril",
+    "titulo": "Ponte",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo": "capacidade muscular e controle",
+      "Nível": "Individualizado",
+      "Posição inicial": "deitado com joelhos flexionados",
+      "Execução": "elevar a pelve conforme orientação e retornar com controle",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Joelho",
+    "titulo": "Agachamento",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo": "função de membros inferiores",
+      "Nível": "Individualizado",
+      "Posição inicial": "em pé com apoio disponível",
+      "Execução": "flexionar quadris e joelhos dentro da amplitude liberada",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Joelho",
+    "titulo": "Step-up",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo": "capacidade de subir degraus",
+      "Nível": "Individualizado",
+      "Posição inicial": "junto a degrau estável com apoio",
+      "Execução": "subir e descer conforme técnica orientada",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Elevação de calcanhar",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Objetivo": "capacidade dos flexores plantares",
+      "Nível": "Individualizado",
+      "Posição inicial": "em posição estável com apoio",
+      "Execução": "elevar e baixar calcanhares conforme liberação de carga",
+      "Séries": "Definir pelo profissional",
+      "Repetições": "Definir pelo profissional",
+      "Duração": "Definir pelo profissional",
+      "Progressão": "Ajustar amplitude, assistência e resistência após reavaliação.",
+      "Precauções": "Respeitar restrições de movimento e carga, risco de queda e resposta aos sintomas. Referência geral; confirmar adequação específica."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Geral",
+    "titulo": "Avaliação inicial",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo da sessão": "Documentar história, função, objetivos e medidas iniciais.",
+      "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
+      "Dosagem": "Individualizar e documentar parâmetros.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Reavaliação": "Registrar resposta e próximos passos."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Geral",
+    "titulo": "Sessão de acompanhamento",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo da sessão": "Registrar resposta anterior e revisar objetivos da sessão.",
+      "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
+      "Dosagem": "Individualizar e documentar parâmetros.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Reavaliação": "Registrar resposta e próximos passos."
+    }
+  },
+  {
+    "categoria": "Conduta clínica",
+    "regiao": "Geral",
+    "titulo": "Planejamento de alta",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo da sessão": "Comparar metas, autonomia e necessidades de continuidade.",
+      "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
+      "Dosagem": "Individualizar e documentar parâmetros.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Reavaliação": "Registrar resposta e próximos passos."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Geral",
+    "titulo": "Encaminhamento",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Contexto": "Registrar motivo, urgência avaliada pelo profissional e destino.",
+      "Fazer": "Documentar achados, restrições e decisão profissional.",
+      "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Geral",
+    "titulo": "Precauções pós-operatórias",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Contexto": "Conferir instruções cirúrgicas e restrições de carga e movimento.",
+      "Fazer": "Documentar achados, restrições e decisão profissional.",
+      "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
+    }
+  },
+  {
+    "categoria": "Guias rápidos",
+    "regiao": "Geral",
+    "titulo": "Reavaliação funcional",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Contexto": "Comparar medidas e tarefas relevantes com avaliação inicial.",
+      "Fazer": "Documentar achados, restrições e decisão profissional.",
+      "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
+    }
+  }
+]);
