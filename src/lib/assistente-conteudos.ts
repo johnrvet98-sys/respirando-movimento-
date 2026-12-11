@@ -1019,3 +1019,375 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Fraturas adicionais: roteiros editoriais para adultos, dependentes de revisão específica.
+conteudos.push(...[
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Clavícula",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/clavicle-fractures/basic-technique/postoperative-treatment",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar segmento e estabilidade da cintura escapular; uso de tipoia. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar elevação, transporte de objetos e trabalho com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento autorizado de mão, punho e cotovelo.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar alcance do ombro e carga no membro superior somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de alcance do ombro e carga no membro superior com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar elevação, transporte de objetos e trabalho após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Escápula",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar envolvimento da glenoide, colo ou corpo e lesões torácicas associadas. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar alcance e tarefas acima da cabeça com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade distal e posicionamento protegido.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar controle escapular e amplitude glenoumeral liberada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de controle escapular e amplitude glenoumeral liberada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar alcance e tarefas acima da cabeça após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Úmero proximal",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar tuberosidades, estabilidade e restrições após fixação ou artroplastia. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar vestir-se, higiene e alcance com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção do ombro e mobilidade distal autorizada.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude ativa e capacidade muscular conforme liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de amplitude ativa e capacidade muscular conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar vestir-se, higiene e alcance após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Diáfise do úmero",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade da diáfise, órtese e função do nervo radial. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar preensão, alcance e transporte com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade distal permitida e avaliação da função radial.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento do ombro e cotovelo e carga autorizada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de movimento do ombro e cotovelo e carga autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar preensão, alcance e transporte após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Úmero distal",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, estabilidade da fixação e função ulnar. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar alimentação, higiene e alcance com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar controle de edema e mobilidade de mão permitida.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude do cotovelo sem comprometer fixação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de amplitude do cotovelo sem comprometer fixação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar alimentação, higiene e alcance após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Olécrano",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar mecanismo extensor do cotovelo e fixação. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar empurrar e apoiar o membro quando liberado com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção da extensão ativa ou resistida quando restrita.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar flexão e extensão liberadas, progressão de tríceps autorizada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de flexão e extensão liberadas, progressão de tríceps autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar empurrar e apoiar o membro quando liberado após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Cabeça do rádio",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do cotovelo e lesões ligamentares associadas. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar girar maçanetas e tarefas manuais com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade de mão e punho permitida.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar flexoextensão e rotação do antebraço conforme estabilidade somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de flexoextensão e rotação do antebraço conforme estabilidade com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar girar maçanetas e tarefas manuais após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Rádio distal",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do punho, imobilização e sintomas do mediano. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar tarefas finas, autocuidado e carga com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento autorizado dos dedos e controle de edema.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade do punho, rotação e preensão após liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade do punho, rotação e preensão após liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar tarefas finas, autocuidado e carga após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Escafoide",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar localização, estabilidade e risco de não consolidação. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar apoio de mão e carga após confirmação de consolidação com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger punho e polegar conforme imobilização.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento e preensão somente após liberação específica somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de movimento e preensão somente após liberação específica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar apoio de mão e carga após confirmação de consolidação após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Metacarpos",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar alinhamento rotacional, estabilidade e órtese. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar escrita, pinça e manipulação com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento dos dedos permitido sem comprometer alinhamento.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade digital e força de preensão autorizada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade digital e força de preensão autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar escrita, pinça e manipulação após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Falanges da mão",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar segmento, alinhamento, tendões e estabilidade articular. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar pinça, destreza e preensão com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger a fratura e manter movimento digital permitido.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar deslizamento tendíneo e amplitude liberada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de deslizamento tendíneo e amplitude liberada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar pinça, destreza e preensão após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Vértebra cervical",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade cervical, órtese e exame neurológico. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar autocuidado e atividades de coluna liberadas com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar posicionamento e transferências autorizados.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e controle cervical somente com liberação específica somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade e controle cervical somente com liberação específica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar autocuidado e atividades de coluna liberadas após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Vértebra torácica",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade vertebral, função neurológica e restrições de tronco. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar tarefas domésticas e mobilidade comunitária com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências protegidas e função respiratória conforme avaliação.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha e capacidade de tronco dentro das restrições somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de marcha e capacidade de tronco dentro das restrições com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar tarefas domésticas e mobilidade comunitária após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Pelve",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do anel pélvico, lesões associadas e apoio permitido. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar locomoção e independência nas transferências com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências e exercícios permitidos sem contrariar apoio.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha assistida e força conforme liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de marcha assistida e força conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar locomoção e independência nas transferências após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Acetábulo",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar congruência articular, abordagem cirúrgica e carga permitida. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar marcha, escadas e atividades de quadril com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências com proteção do quadril.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude e marcha assistida conforme autorização somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de amplitude e marcha assistida conforme autorização com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar marcha, escadas e atividades de quadril após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Colo do fêmur",
+    "referencia": "https://www.nice.org.uk/guidance/CG124/chapter/recommendations",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar tratamento, função prévia, risco de queda e instruções de apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar independência domiciliar e comunitária com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilização e transferências assistidas quando autorizadas.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha e força funcional conforme condição clínica somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de marcha e força funcional conforme condição clínica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar independência domiciliar e comunitária após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Fêmur distal",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, fixação e restrições do joelho. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar escadas e tarefas com apoio com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar atividades permitidas e transferências protegidas.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude do joelho, marcha e força conforme liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de amplitude do joelho, marcha e força conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar escadas e tarefas com apoio após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Platô tibial",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar depressão articular, estabilidade e lesões ligamentares ou meniscais. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar marcha, degraus e agachamento liberado com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger apoio e movimento conforme instruções cirúrgicas.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude de joelho e progressão de carga autorizada somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de amplitude de joelho e progressão de carga autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar marcha, degraus e agachamento liberado após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Tornozelo (maleolar)",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade da mortise, sindesmose e restrições de apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar equilíbrio e caminhada em terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção da articulação e controle de edema.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e marcha conforme liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade e marcha conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar equilíbrio e caminhada em terreno irregular após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Calcâneo",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar envolvimento subtalar, condição de partes moles e apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar tolerância a apoio prolongado e terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger retropé e monitorar pele.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade autorizada de tornozelo e retropé, progressão de marcha somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade autorizada de tornozelo e retropé, progressão de marcha com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar tolerância a apoio prolongado e terreno irregular após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Tálus",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar localização, vascularização, estabilidade e risco de complicações. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar marcha e atividades de apoio autorizadas com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger apoio e amplitude conforme orientação.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento e carga somente após reavaliação ortopédica somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de movimento e carga somente após reavaliação ortopédica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar marcha e atividades de apoio autorizadas após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Metatarsos",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar raio afetado, localização e estabilidade; distinguir quinto metatarso proximal. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar calçados habituais e caminhada com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção do antepé e apoio permitido.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e marcha conforme consolidação e liberação somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de mobilidade e marcha conforme consolidação e liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar calçados habituais e caminhada após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Fraturas",
+    "titulo": "Falanges do pé",
+    "referencia": "https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference",
+    "campos": {
+      "Patologia e indicação": "Fratura confirmada em adulto; documentar dedo afetado, alinhamento, feridas e estabilidade. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
+      "Objetivos": "Recuperar calçado, caminhada e propulsão com segurança, respeitando estabilidade e objetivos individuais.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção e calçado conforme orientação.",
+      "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento permitido e adaptação de marcha somente na amplitude e carga autorizadas.",
+      "Reabilitação": "Progressão individualizada de movimento permitido e adaptação de marcha com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
+      "Retorno funcional": "Treinar calçado, caminhada e propulsão após liberação pertinente, adaptando assistência e demanda.",
+      "Critérios de progressão e alta": "Registrar metas atingidas, função, capacidade de autocuidado, restrições atualizadas e plano de seguimento; confirmar autorização para carga ou impacto quando exigida."
+    }
+  }
+]);
