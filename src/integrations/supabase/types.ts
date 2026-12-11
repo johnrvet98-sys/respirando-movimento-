@@ -152,7 +152,7 @@ export type PlanoPagamentoRow = {
 
 type Ins<R, Required extends keyof R> = Pick<R, Required> & Partial<Omit<R, Required>>;
 
-export type AssistenteBibliotecaRow = { id: string; categoria: string; regiao: string; titulo: string; conteudo: Json; referencia: string; estado: "rascunho" | "validado"; revisado_por: string | null; revisado_em: string | null; created_by: string; created_at: string };
+export type AssistenteBibliotecaRow = { id: string; categoria: string; regiao: string; titulo: string; conteudo: Json; referencia: string; estado: "rascunho" | "validado"; revisado_por: string | null; revisado_em: string | null; parecer_revisao: string | null; registro_revisor: string | null; created_by: string; created_at: string };
 export type AssistenteRegistroRow = { id: string; paciente_id: string; categoria: string; titulo: string; dados: Json; created_by: string; created_at: string };
 
 export type Database = {
@@ -196,6 +196,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      aprovar_ficha_clinica: { Args: { _id: string; _parecer: string }; Returns: string };
       claim_due_messages: { Args: { _limit?: number }; Returns: MessageQueueRow[] };
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
       aprovar_solicitacao_acesso: { Args: { _id: string; _nivel: AppRole; _profissional_id?: string | null; _criar_profissional?: boolean }; Returns: string | null };
