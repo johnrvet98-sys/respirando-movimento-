@@ -1785,3 +1785,211 @@ conteudos.push(...[
     }
   }
 ]);
+
+// Completação do catálogo de exercícios: conteúdo editorial para revisão.
+conteudos.push(...[
+  {
+    "categoria": "Exercícios",
+    "regiao": "Coluna",
+    "titulo": "Bird dog",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo": "Controle lombo-pélvico e coordenação contralateral",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Quatro apoios, mãos sob ombros e joelhos sob quadris.",
+      "Execução": "Elevar braço e perna opostos na amplitude autorizada, mantendo tronco estável; retornar lentamente.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Iniciar com um membro, depois combinar membros contralaterais.",
+      "Precauções": "Adaptar apoio em punhos e joelhos; interromper se sintomas irradiados novos ou progressivos. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Coluna",
+    "titulo": "Dead bug",
+    "referencia": "https://www.nice.org.uk/guidance/ng59",
+    "campos": {
+      "Objetivo": "Controle do tronco durante movimento dos membros",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Decúbito dorsal com joelhos flexionados e braços apoiados ou elevados.",
+      "Execução": "Mover alternadamente braço ou perna sem perder controle do tronco e sem prender a respiração.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Progredir de deslizamento do calcanhar para movimentos contralaterais com alavanca maior.",
+      "Precauções": "Adaptar amplitude e posição em caso de sintomas lombares ou restrição pós-operatória. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Ombro",
+    "titulo": "Mobilidade assistida",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Objetivo": "Recuperar amplitude ativa assistida",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado ou deitado, membro apoiado e assistência contralateral.",
+      "Execução": "Conduzir o braço na direção e amplitude liberadas, sem forçar o limite.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Reduzir assistência conforme controle ativo.",
+      "Precauções": "Respeitar restrições cirúrgicas, instabilidade e irritabilidade. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Ombro",
+    "titulo": "Remada",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Objetivo": "Capacidade dos músculos escapulares e extensores do ombro",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado ou em pé, resistência ancorada com segurança.",
+      "Execução": "Trazer cotovelos para trás de maneira controlada e retornar sem elevação compensatória dos ombros.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Aumentar resistência ou amplitude após avaliação.",
+      "Precauções": "Evitar tensão cervical excessiva e carga não liberada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Ombro",
+    "titulo": "Deslizamento na parede",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Objetivo": "Mobilidade e controle do alcance",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Em pé frente à parede, mãos ou antebraços apoiados.",
+      "Execução": "Deslizar os braços para cima até o limite autorizado e retornar lentamente.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Aumentar alcance ou reduzir apoio conforme controle.",
+      "Precauções": "Respeitar restrições de elevação e interromper se instabilidade ou piora inesperada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Cotovelo",
+    "titulo": "Flexão e extensão",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo": "Mobilidade do cotovelo",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado, braço apoiado.",
+      "Execução": "Flexionar e estender cotovelo dentro dos limites prescritos.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Aumentar amplitude antes de introduzir resistência, quando liberado.",
+      "Precauções": "Respeitar restrições após luxação, fratura e reparo tendíneo. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Cotovelo",
+    "titulo": "Pronação e supinação",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo": "Mobilidade rotacional do antebraço",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado, cotovelo junto ao tronco e antebraço apoiado.",
+      "Execução": "Girar palma para cima e para baixo sem compensar com ombro.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Ampliar movimento e depois resistência conforme liberação.",
+      "Precauções": "Respeitar estabilidade radioulnar e restrições de fratura. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Punho e mão",
+    "titulo": "Mobilidade de punho",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo": "Recuperar amplitude ativa do punho",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Antebraço apoiado com mão livre.",
+      "Execução": "Realizar flexão, extensão ou desvios selecionados dentro dos limites autorizados.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Aumentar amplitude e capacidade funcional conforme reavaliação.",
+      "Precauções": "Não forçar articulação imobilizada ou recém-operada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Punho e mão",
+    "titulo": "Deslizamento tendíneo",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo": "Mobilidade digital e excursão tendínea",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Antebraço apoiado, punho em posição definida pelo profissional.",
+      "Execução": "Alternar posições digitais autorizadas, incluindo extensão e flexão seletiva, conforme técnica individual.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Aumentar excursão apenas conforme integridade tendínea e liberação.",
+      "Precauções": "Reparo tendíneo exige protocolo específico; não usar sequência genérica. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Punho e mão",
+    "titulo": "Preensão",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Objetivo": "Capacidade de preensão funcional",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado, antebraço apoiado, objeto de resistência adequada.",
+      "Execução": "Comprimir objeto de maneira controlada e liberar gradualmente.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Ajustar resistência, tipo de preensão e demanda funcional.",
+      "Precauções": "Respeitar restrição de carga, dor persistente e reparos tendíneos. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Joelho",
+    "titulo": "Elevação da perna estendida",
+    "referencia": "https://www.nice.org.uk/guidance/ng226",
+    "campos": {
+      "Objetivo": "Controle ativo do quadríceps e membro inferior",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Decúbito dorsal, membro a exercitar estendido e outro apoiado.",
+      "Execução": "Ativar quadríceps e elevar membro na amplitude liberada sem perder extensão do joelho.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Progredir somente após demonstrar controle sem déficit extensor relevante.",
+      "Precauções": "Não realizar contra restrição do mecanismo extensor ou orientação cirúrgica. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Tornozelo e pé",
+    "titulo": "Mobilidade dos dedos",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "campos": {
+      "Objetivo": "Mobilidade digital e função do antepé",
+      "Nível": "Individualizado conforme capacidade e avaliação",
+      "Posição inicial": "Sentado com pé apoiado ou descarregado conforme liberação.",
+      "Execução": "Flexionar e estender dedos na amplitude permitida sem forçar articulações.",
+      "Séries": "Definir pelo fisioterapeuta",
+      "Repetições": "Definir pelo fisioterapeuta",
+      "Duração": "Definir pelo fisioterapeuta",
+      "Progressão": "Introduzir tarefas de coordenação e resistência quando autorizadas.",
+      "Precauções": "Respeitar fratura, feridas, restrições de carga e cirurgia recente. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+    }
+  }
+]);
