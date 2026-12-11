@@ -1,0 +1,58 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Card, Field, NativeSelect, Empty, Pill } from "@/components/kit";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { useMe } from "@/lib/session";
+import { unwrap } from "@/lib/queries";
+
+export const categorias = ["Protocolos","Conduta clínica","Guias rápidos","Decisão clínica","Exercícios","Testes especiais","Escalas clínicas","Materiais para pacientes","Redes sociais"] as const;
+export const regioes = ["Coluna","Ombro","Cotovelo","Punho e mão","Quadril","Joelho","Tornozelo e pé","Fraturas","Geral"];
+const campos: Record<string,string[]> = {
+  "Protocolos":["Patologia e indicação","Objetivos","Contraindicações","Fase aguda","Fase subaguda","Reabilitação","Retorno funcional","Critérios de progressão e alta"],
+  "Conduta clínica":["Objetivo da sessão","Intervenções","Dosagem","Precauções","Reavaliação"],
+  "Guias rápidos":["Contexto","Fazer","Evitar","Sinais de alerta","Encaminhamento"],
+  "Decisão clínica":["Hipóteses","Dados de avaliação","Sinais de alerta","Alternativas","Justificativa"],
+  "Exercícios":["Objetivo","Nível","Posição inicial","Execução","Séries","Repetições","Duração","Progressão","Precauções"],
+  "Testes especiais":["Objetivo","Execução","Interpretação","Limitações","Contraindicações"],
+  "Escalas clínicas":["Instrumento","Versão","Instruções","Pontuação","Interpretação","Licença"],
+  "Materiais para pacientes":["Orientações","Cuidados","Exercícios domiciliares","Quando procurar ajuda"],
+  "Redes sociais":["Formato","Tema","Roteiro","Legenda","Hashtags"],
+  "Mapa anatômico":["Região","Lateralidade","Localização","Sintomas","Intensidade","Observações"],
+};
+function Campos({ categoria, dados, setDados }: {categoria:string;dados:Record<string,string>;setDados:(d:Record<string,string>)=>void}) {
+  return <div className="grid gap-3 sm:grid-cols-2">{(campos[categoria] ?? ["Observações"]).map(k=><Field key={k} label={k}><Textarea value={dados[k] ?? ""} onChange={e=>setDados({...dados,[k]:e.target.value})}/></Field>)}</div>;
+}
+export function BibliotecaClinica() {
+  const me=useMe(); const qc=useQueryClient();
+  const [categoria,setCategoria]=useState<string>(categorias[0]); const [regiao,setRegiao]=useState(""); const [busca,setBusca]=useState("");
+  const [titulo,setTitulo]=useState(""); const [referencia,setReferencia]=useState(""); const [dados,setDados]=useState<Record<string,string>>({}); const [editId,setEditId]=useState<string|null>(null); const [busy,setBusy]=useState(false);
+  const q=useQuery({queryKey:["assistente-biblioteca"],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_biblioteca").select("*").order("titulo"))});
+  const lista=(q.data??[]).filter(x=>x.categoria===categoria && (!regiao||x.regiao===regiao) && x.titulo.toLocaleLowerCase("pt-BR").includes(busca.toLocaleLowerCase("pt-BR")));
+  function limpar(){setTitulo("");setReferencia("");setDados({});setEditId(null);}
+  async function salvar(){
+    if(!titulo.trim()||!regiao||!Object.values(dados).some(v=>v.trim()))return void toast.error("Informe título, região e conteúdo.");
+    setBusy(true);
+    try { const row={categoria,regiao,titulo:titulo.trim(),conteudo:dados,referencia:referencia.trim()};
+      const {error}=editId?await supabase.from("assistente_biblioteca").update(row).eq("id",editId).eq("estado","rascunho").select("id").single():await supabase.from("assistente_biblioteca").insert(row);
+      if(error)throw error;limpar();await qc.invalidateQueries({queryKey:["assistente-biblioteca"]});toast.success("Rascunho salvo.");
+    }catch(e){toast.error(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
+  }
+  if(!me.isClinico)return null;
+  return <div className="space-y-4">
+    <Card><p className="text-sm text-muted-foreground">Biblioteca de autoria da clínica. Rascunhos não são recomendações validadas. Registre fontes e obtenha revisão profissional antes de aplicar conteúdo clínico.</p>
+    <div className="mt-4 grid gap-3 sm:grid-cols-3"><Field label="Módulo"><NativeSelect value={categoria} onChange={e=>{setCategoria(e.target.value);limpar();}}>{categorias.map(x=><option key={x}>{x}</option>)}</NativeSelect></Field><Field label="Região"><NativeSelect value={regiao} onChange={e=>setRegiao(e.target.value)}><option value="">Todas</option>{regioes.map(x=><option key={x}>{x}</option>)}</NativeSelect></Field><Field label="Pesquisar"><Input value={busca} onChange={e=>setBusca(e.target.value)}/></Field></div></Card>
+    {q.isError?<Empty>Não foi possível carregar a biblioteca. Confira a migração do banco.</Empty>:q.isLoading?<p>Carregando…</p>:lista.length===0?<Empty>Nenhum conteúdo cadastrado nesta categoria.</Empty>:lista.map(x=><Card key={x.id}><h3 className="font-semibold">{x.titulo}</h3><Pill>{x.estado} · {x.regiao}</Pill><dl className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries((x.conteudo??{}) as Record<string,string>).map(([k,v])=><div key={k}><dt className="text-xs font-semibold">{k}</dt><dd className="whitespace-pre-wrap text-sm">{String(v)}</dd></div>)}</dl><p className="mt-3 text-xs">Referência: {x.referencia||"Não informada"}</p>{x.estado==="rascunho"&&(me.isAdmin||x.created_by===me.userId)&&<Button variant="outline" className="mt-3" onClick={()=>{setEditId(x.id);setRegiao(x.regiao);setTitulo(x.titulo);setReferencia(x.referencia);setDados(x.conteudo as Record<string,string>);}}>Editar rascunho</Button>}</Card>)}
+    <Card><h2 className="mb-4 font-semibold">{editId?"Editar rascunho":"Novo conteúdo"}</h2><div className="space-y-3"><Field label="Título"><Input value={titulo} onChange={e=>setTitulo(e.target.value)}/></Field><Campos categoria={categoria} dados={dados} setDados={setDados}/><Field label="Referência e licença"><Textarea value={referencia} onChange={e=>setReferencia(e.target.value)}/></Field><div className="flex gap-2"><Button disabled={busy} onClick={()=>void salvar()}>Salvar rascunho</Button><Button variant="ghost" onClick={limpar}>Limpar</Button></div></div></Card>
+  </div>;
+}
+export function RegistrosAssistente({pacienteId}:{pacienteId:string}) {
+  const me=useMe();const qc=useQueryClient();const [categoria,setCategoria]=useState("Protocolos");const [titulo,setTitulo]=useState("");const [dados,setDados]=useState<Record<string,string>>({});const [busy,setBusy]=useState(false);
+  const q=useQuery({queryKey:["assistente-registros",pacienteId],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_registros").select("*").eq("paciente_id",pacienteId).order("created_at",{ascending:false}))});
+  async function salvar(){if(!titulo.trim()||!Object.values(dados).some(v=>v.trim()))return void toast.error("Preencha título e conteúdo.");setBusy(true);try{const {error}=await supabase.from("assistente_registros").insert({paciente_id:pacienteId,categoria,titulo:titulo.trim(),dados});if(error)throw error;setTitulo("");setDados({});await qc.invalidateQueries({queryKey:["assistente-registros",pacienteId]});toast.success("Registro salvo.");}catch(e){toast.error(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}}
+  if(!me.isClinico)return null;
+  return <div className="space-y-4"><Card><h2 className="font-semibold">Registro clínico complementar</h2><p className="my-2 text-sm text-muted-foreground">Registro manual pelo profissional, sem diagnóstico ou prescrição automática. Correções são novos registros.</p><div className="space-y-3"><Field label="Categoria"><NativeSelect value={categoria} onChange={e=>{setCategoria(e.target.value);setDados({});}}>{[...categorias.filter(x=>x!=="Redes sociais"&&x!=="Guias rápidos"),"Mapa anatômico"].map(x=><option key={x}>{x}</option>)}</NativeSelect></Field><Field label="Título"><Input value={titulo} onChange={e=>setTitulo(e.target.value)}/></Field><Campos categoria={categoria} dados={dados} setDados={setDados}/><Button disabled={busy} onClick={()=>void salvar()}>Registrar no paciente</Button></div></Card>{q.isError?<Empty>Não foi possível carregar os registros. Confira a migração.</Empty>:q.isLoading?<p>Carregando…</p>:(q.data??[]).length===0?<Empty>Sem registros complementares.</Empty>:(q.data??[]).map(x=><Card key={x.id}><h3 className="font-semibold">{x.titulo}</h3><p className="text-xs text-muted-foreground">{x.categoria} · {new Date(x.created_at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})}</p><dl className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries(x.dados as Record<string,string>).map(([k,v])=><div key={k}><dt className="text-xs font-semibold">{k}</dt><dd className="whitespace-pre-wrap text-sm">{String(v)}</dd></div>)}</dl></Card>)}</div>;
+}
