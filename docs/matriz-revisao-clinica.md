@@ -94,8 +94,8 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Tálus | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Metatarsos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Falanges do pé | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Testes especiais | Coluna | Lasègue | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Coluna | Slump | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Testes especiais | Coluna | Lasègue | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Coluna | Slump | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Coluna | Spurling | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Coluna | Distração cervical | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Coluna | Valsalva | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
@@ -104,14 +104,14 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Testes especiais | Ombro | Lift-off | https://www.aafp.org/afp/2000/0515/p3079 | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Speed | https://pubmed.ncbi.nlm.nih.gov/17720798/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Yergason | https://www.aafp.org/afp/2000/0515/p3079 | Conferir aplicabilidade | Pendente |
-| Testes especiais | Cotovelo | Cozen | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Cotovelo | Mill | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Cotovelo | Maudsley | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Punho e mão | Phalen | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Punho e mão | Tinel | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Punho e mão | Finkelstein | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Quadril | FADIR | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
-| Testes especiais | Quadril | FABER | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
+| Testes especiais | Cotovelo | Cozen | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Cotovelo | Mill | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Cotovelo | Maudsley | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Punho e mão | Phalen | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Punho e mão | Tinel | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Punho e mão | Finkelstein | https://pmc.ncbi.nlm.nih.gov/articles/PMC6103758/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Quadril | FADIR | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Quadril | FABER | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
 | Testes especiais | Quadril | Thomas | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Testes especiais | Quadril | Ober | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Testes especiais | Quadril | Trendelenburg | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
