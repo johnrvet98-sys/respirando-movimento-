@@ -274,7 +274,7 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Geral",
     "titulo": "Orientações domiciliares",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Orientações": "Reserve um momento para revisar o plano combinado com seu fisioterapeuta. Anote dúvidas e dificuldades.",
       "Cuidados": "Não altere a carga ou frequência por conta própria. Confirme as restrições individuais.",
@@ -597,7 +597,7 @@ conteudos.push(...[
     "categoria": "Conduta clínica",
     "regiao": "Geral",
     "titulo": "Avaliação inicial",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Objetivo da sessão": "Documentar história, função, objetivos e medidas iniciais.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
@@ -610,7 +610,7 @@ conteudos.push(...[
     "categoria": "Conduta clínica",
     "regiao": "Geral",
     "titulo": "Sessão de acompanhamento",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Objetivo da sessão": "Registrar resposta anterior e revisar objetivos da sessão.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
@@ -623,7 +623,7 @@ conteudos.push(...[
     "categoria": "Conduta clínica",
     "regiao": "Geral",
     "titulo": "Planejamento de alta",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Objetivo da sessão": "Comparar metas, autonomia e necessidades de continuidade.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
@@ -636,7 +636,7 @@ conteudos.push(...[
     "categoria": "Guias rápidos",
     "regiao": "Geral",
     "titulo": "Encaminhamento",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Contexto": "Registrar motivo, urgência avaliada pelo profissional e destino.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
@@ -649,7 +649,7 @@ conteudos.push(...[
     "categoria": "Guias rápidos",
     "regiao": "Geral",
     "titulo": "Precauções pós-operatórias",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Contexto": "Conferir instruções cirúrgicas e restrições de carga e movimento.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
@@ -662,7 +662,7 @@ conteudos.push(...[
     "categoria": "Guias rápidos",
     "regiao": "Geral",
     "titulo": "Reavaliação funcional",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Contexto": "Comparar medidas e tarefas relevantes com avaliação inicial.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
@@ -2455,7 +2455,7 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Geral",
     "titulo": "Retorno gradual às atividades",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Orientações": "Combine metas realistas para trabalho, lazer e esporte. Registre quais tarefas conseguiu retomar.",
       "Cuidados": "Não use apenas o tempo de recuperação para decidir o retorno.",
@@ -2467,7 +2467,7 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Geral",
     "titulo": "Organização do plano domiciliar",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Orientações": "Escolha um local seguro e um horário que facilite seguir seu plano. Marque as sessões realizadas e leve dúvidas à consulta.",
       "Cuidados": "Não compense exercícios esquecidos duplicando a dose sem orientação.",
@@ -2479,7 +2479,7 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Geral",
     "titulo": "Cuidados após alta fisioterapêutica",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Orientações": "Revise as metas alcançadas e o plano de continuidade. Saiba como entrar em contato com a clínica se precisar de reavaliação.",
       "Cuidados": "Não interprete a alta como autorização automática para qualquer atividade de alto impacto.",
@@ -2507,7 +2507,7 @@ conteudos.push(...[
     "categoria": "Decisão clínica",
     "regiao": "Geral",
     "titulo": "Triagem e encaminhamento",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Hipóteses": "Considerar causas específicas e complicações; não concluir diagnóstico pela triagem.",
       "Dados de avaliação": "Documentar história, exame pertinente, restrições e incertezas.",
@@ -2520,7 +2520,7 @@ conteudos.push(...[
     "categoria": "Decisão clínica",
     "regiao": "Geral",
     "titulo": "Seleção de medidas de desfecho",
-    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "referencia": "https://www.cosmin.nl/finding-right-tool/select-best-measurement-instrument/",
     "campos": {
       "Hipóteses": "Escolher instrumento conforme função e objetivo do paciente.",
       "Dados de avaliação": "Registrar população, versão, método, medida inicial e condição de aplicação.",
@@ -2533,7 +2533,7 @@ conteudos.push(...[
     "categoria": "Decisão clínica",
     "regiao": "Geral",
     "titulo": "Revisão de hipóteses clínicas",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng197/chapter/Recommendations",
     "campos": {
       "Hipóteses": "Reconsiderar hipótese diante de evolução atípica ou resposta insuficiente.",
       "Dados de avaliação": "Comparar achados atuais, anteriores, adesão e mudanças clínicas.",
@@ -2546,7 +2546,7 @@ conteudos.push(...[
     "categoria": "Decisão clínica",
     "regiao": "Geral",
     "titulo": "Seleção de protocolo revisado",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng197/chapter/Recommendations",
     "campos": {
       "Hipóteses": "Relacionar achados ao protocolo compatível com a condição e restrições.",
       "Dados de avaliação": "Conferir diagnóstico, subtipo, fase, tratamento e objetivos.",
@@ -2559,7 +2559,7 @@ conteudos.push(...[
     "categoria": "Decisão clínica",
     "regiao": "Geral",
     "titulo": "Critérios de progressão e alta",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng211/chapter/Recommendations",
     "campos": {
       "Hipóteses": "Avaliar se metas e critérios específicos foram atingidos.",
       "Dados de avaliação": "Comparar desempenho, medidas, autonomia e restrições atualizadas.",
@@ -2614,7 +2614,7 @@ conteudos.push(...[
     "categoria": "Escalas clínicas",
     "regiao": "Geral",
     "titulo": "Força muscular 0–5",
-    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "referencia": "https://www.ukri.org/councils/mrc/facilities-and-resources/find-an-mrc-facility-or-resource/mrc-muscle-scale/",
     "campos": {
       "Instrumento": "Força muscular 0–5",
       "Versão": "Graduação manual 0–5",
@@ -2628,7 +2628,7 @@ conteudos.push(...[
     "categoria": "Escalas clínicas",
     "regiao": "Geral",
     "titulo": "Amplitude de movimento (graus)",
-    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40325757/",
     "campos": {
       "Instrumento": "Amplitude de movimento (graus)",
       "Versão": "Goniometria",
