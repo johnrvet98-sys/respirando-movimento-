@@ -8,7 +8,7 @@ export const inventario: Record<string, Record<string,string[]>> = {
  "Quadril":["Tendinopatia glútea","Osteoartrose do quadril"],
  "Joelho":["Síndrome da banda iliotibial","Dor patelofemoral","Osteoartrose do joelho","Lesão do LCA","Lesão meniscal"],
  "Tornozelo e pé":["Entorse de tornozelo","Fasciopatia plantar","Tendinopatia de Aquiles","Instabilidade crônica","Síndrome do túnel do tarso","Tendinopatia dos fibulares","Metatarsalgia"],
- "Fraturas":["Vértebra lombar","Úmero","Rádio e ulna","Patela","Cóccix","Fêmur","Tíbia e fíbula"]},
+ "Fraturas":["Vértebra lombar","Úmero","Rádio e ulna","Patela","Cóccix","Fêmur","Tíbia e fíbula","Clavícula","Escápula","Úmero proximal","Diáfise do úmero","Úmero distal","Olécrano","Cabeça do rádio","Rádio distal","Escafoide","Metacarpos","Falanges da mão","Vértebra cervical","Vértebra torácica","Pelve","Acetábulo","Colo do fêmur","Fêmur distal","Platô tibial","Tornozelo (maleolar)","Calcâneo","Tálus","Metatarsos","Falanges do pé"]},
  "Testes especiais":{
  "Coluna":["Lasègue","Slump","Spurling","Distração cervical","Valsalva"],
  "Ombro":["Jobe","Hawkins-Kennedy","Neer","Drop arm","Lift-off","Speed","Yergason"],
