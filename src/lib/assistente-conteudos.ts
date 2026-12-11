@@ -73,3 +73,198 @@ export const conteudos: ConteudoClinico[] = [
  "Alternativas":"Explicitar incerteza e diagnósticos diferenciais.",
  "Justificativa":"Documentar por que os achados sustentam ou enfraquecem cada hipótese; não produzir diagnóstico automático."}}
 ];
+
+// Segunda série editorial; revisão profissional obrigatória.
+conteudos.push(...[
+  {
+    "categoria": "Protocolos",
+    "regiao": "Quadril",
+    "titulo": "Osteoartrose do quadril",
+    "referencia": "https://www.nice.org.uk/guidance/ng226/chapter/Recommendations",
+    "campos": {
+      "Patologia e indicação": "Dor e limitação funcional relacionadas à osteoartrose após avaliação.",
+      "Objetivos": "Melhorar mobilidade, autonomia e capacidade de caminhar.",
+      "Contraindicações": "Investigar dor súbita intensa, trauma ou quadro sistêmico.",
+      "Fase aguda": "Identificar atividades limitadas e orientar manejo de carga.",
+      "Fase subaguda": "Introduzir exercício terapêutico adaptado e educação.",
+      "Reabilitação": "Desenvolver força e capacidade aeróbica conforme tolerância.",
+      "Retorno funcional": "Treinar tarefas relevantes, como caminhar e levantar de cadeira.",
+      "Critérios de progressão e alta": "Reavaliar função, metas e autonomia; considerar encaminhamento se limitação persistir."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Joelho",
+    "titulo": "Osteoartrose do joelho",
+    "referencia": "https://www.nice.org.uk/guidance/ng226/chapter/Recommendations",
+    "campos": {
+      "Patologia e indicação": "Osteoartrose sintomática do joelho após avaliação.",
+      "Objetivos": "Melhorar capacidade de caminhar, subir degraus e realizar tarefas.",
+      "Contraindicações": "Articulação quente e muito inchada ou trauma exige avaliação diferencial.",
+      "Fase aguda": "Avaliar marcha, sintomas e necessidades de suporte.",
+      "Fase subaguda": "Organizar exercício de força e atividade aeróbica adaptados.",
+      "Reabilitação": "Aumentar demanda funcional progressivamente.",
+      "Retorno funcional": "Praticar tarefas cotidianas de acordo com metas.",
+      "Critérios de progressão e alta": "Comparar função, dor e participação; estabelecer continuidade do exercício."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Joelho",
+    "titulo": "Dor patelofemoral",
+    "referencia": "https://bjsm.bmj.com/content/58/24/1486",
+    "campos": {
+      "Patologia e indicação": "Dor anterior do joelho associada à carga, após exclusão de outras causas.",
+      "Objetivos": "Recuperar tolerância a escadas, agachamento e atividade física.",
+      "Contraindicações": "Investigar trauma, bloqueio articular ou derrame importante.",
+      "Fase aguda": "Mapear atividades provocativas e ajustar demanda temporariamente.",
+      "Fase subaguda": "Introduzir exercícios de joelho e, quando indicado, quadril.",
+      "Reabilitação": "Progredir carga muscular com educação e monitoramento da resposta.",
+      "Retorno funcional": "Retomar demandas específicas do trabalho ou esporte.",
+      "Critérios de progressão e alta": "Reavaliar tarefas provocativas e metas relatadas pelo paciente."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Ombro",
+    "titulo": "Tendinopatia do manguito rotador",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Patologia e indicação": "Adultos com suspeita clínica de tendinopatia após avaliação diferencial.",
+      "Objetivos": "Recuperar capacidade de alcançar, elevar e transportar objetos.",
+      "Contraindicações": "Trauma com perda súbita de força ou suspeita de lesão grave exige investigação.",
+      "Fase aguda": "Identificar limitações, demanda ocupacional e irritabilidade.",
+      "Fase subaguda": "Planejar movimento ativo e exercício conforme avaliação.",
+      "Reabilitação": "Progredir força e capacidade de carga com plano individualizado.",
+      "Retorno funcional": "Preparar retorno a tarefas acima da cabeça quando pertinente.",
+      "Critérios de progressão e alta": "Comparar medidas de função e tolerância às demandas específicas."
+    }
+  },
+  {
+    "categoria": "Protocolos",
+    "regiao": "Cotovelo",
+    "titulo": "Epicondilalgia lateral",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36453071/",
+    "campos": {
+      "Patologia e indicação": "Dor lateral do cotovelo relacionada a tarefas de preensão e carga.",
+      "Objetivos": "Melhorar função da mão e tolerância ocupacional.",
+      "Contraindicações": "Investigar trauma, sintomas neurológicos e dor referida.",
+      "Fase aguda": "Avaliar preensão, atividades provocativas e demanda repetitiva.",
+      "Fase subaguda": "Planejar exercício resistido adaptado à irritabilidade.",
+      "Reabilitação": "Progredir capacidade dos extensores e demandas de preensão.",
+      "Retorno funcional": "Treinar tarefas de trabalho ou esporte.",
+      "Critérios de progressão e alta": "Reavaliar função, sintomas e força de preensão conforme instrumentos adequados."
+    }
+  },
+  {
+    "categoria": "Testes especiais",
+    "regiao": "Joelho",
+    "titulo": "Lachman",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/12690600/",
+    "campos": {
+      "Objetivo": "Investigar integridade funcional do ligamento cruzado anterior.",
+      "Execução": "Com joelho em flexão leve, estabilizar fêmur e avaliar translação anterior da tíbia; confirmar técnica padronizada com revisor.",
+      "Interpretação": "Comparar translação e qualidade do ponto final com lado contralateral.",
+      "Limitações": "Dor, defesa muscular e lesões associadas podem modificar o achado.",
+      "Contraindicações": "Não realizar manobras provocativas em suspeita de fratura ou restrição cirúrgica."
+    }
+  },
+  {
+    "categoria": "Testes especiais",
+    "regiao": "Joelho",
+    "titulo": "McMurray",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/12690600/",
+    "campos": {
+      "Objetivo": "Investigar sinais compatíveis com lesão meniscal.",
+      "Execução": "Avaliação passiva com flexão e rotação tibial durante movimento do joelho; técnica específica deve ser revisada.",
+      "Interpretação": "Registrar dor habitual, localização e ressalto; não confirmar lesão isoladamente.",
+      "Limitações": "Resultado negativo não exclui lesão meniscal.",
+      "Contraindicações": "Evitar em trauma grave, bloqueio doloroso ou restrição pós-operatória."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Quadril",
+    "titulo": "Sentar e levantar",
+    "referencia": "https://www.nice.org.uk/guidance/ng226/chapter/Recommendations",
+    "campos": {
+      "Objetivo": "Força funcional e transferência.",
+      "Nível": "Individualizado",
+      "Posição inicial": "Sentado em cadeira firme.",
+      "Execução": "Levantar e sentar com controle, usando apoio quando necessário.",
+      "Séries": "Definir após avaliação",
+      "Repetições": "Definir após avaliação",
+      "Duração": "Definir após avaliação",
+      "Progressão": "Adaptar altura da cadeira e assistência conforme desempenho.",
+      "Precauções": "Risco de queda, restrições de carga e sintomas inesperados."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Joelho",
+    "titulo": "Extensão de joelho",
+    "referencia": "https://bjsm.bmj.com/content/58/24/1486",
+    "campos": {
+      "Objetivo": "Capacidade do quadríceps.",
+      "Nível": "Individualizado",
+      "Posição inicial": "Sentado com apoio estável.",
+      "Execução": "Estender o joelho na amplitude definida pelo fisioterapeuta e retornar com controle.",
+      "Séries": "Definir após avaliação",
+      "Repetições": "Definir após avaliação",
+      "Duração": "Definir após avaliação",
+      "Progressão": "Ajustar resistência e amplitude conforme resposta.",
+      "Precauções": "Respeitar restrições pós-operatórias e irritabilidade."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Quadril",
+    "titulo": "Abdução de quadril",
+    "referencia": "https://bjsm.bmj.com/content/58/24/1486",
+    "campos": {
+      "Objetivo": "Capacidade dos abdutores de quadril.",
+      "Nível": "Individualizado",
+      "Posição inicial": "Posição estável escolhida pelo profissional.",
+      "Execução": "Afastar o membro lateralmente mantendo controle do tronco.",
+      "Séries": "Definir após avaliação",
+      "Repetições": "Definir após avaliação",
+      "Duração": "Definir após avaliação",
+      "Progressão": "Ajustar resistência e posição segundo avaliação.",
+      "Precauções": "Evitar compensações e respeitar restrições de carga."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Ombro",
+    "titulo": "Rotação externa",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40165544/",
+    "campos": {
+      "Objetivo": "Capacidade dos rotadores externos.",
+      "Nível": "Individualizado",
+      "Posição inicial": "Sentado ou em pé com braço apoiado junto ao tronco.",
+      "Execução": "Realizar rotação externa na amplitude liberada.",
+      "Séries": "Definir após avaliação",
+      "Repetições": "Definir após avaliação",
+      "Duração": "Definir após avaliação",
+      "Progressão": "Progredir resistência conforme tolerância e controle.",
+      "Precauções": "Respeitar restrições pós-operatórias e sinais de lesão aguda."
+    }
+  },
+  {
+    "categoria": "Exercícios",
+    "regiao": "Cotovelo",
+    "titulo": "Fortalecimento de extensores",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/36453071/",
+    "campos": {
+      "Objetivo": "Capacidade dos extensores do punho.",
+      "Nível": "Individualizado",
+      "Posição inicial": "Antebraço apoiado em posição confortável.",
+      "Execução": "Executar extensão de punho contra resistência selecionada pelo profissional.",
+      "Séries": "Definir após avaliação",
+      "Repetições": "Definir após avaliação",
+      "Duração": "Definir após avaliação",
+      "Progressão": "Ajustar carga e volume pela resposta funcional.",
+      "Precauções": "Evitar progressão diante de piora persistente ou sintomas neurológicos."
+    }
+  }
+]);
