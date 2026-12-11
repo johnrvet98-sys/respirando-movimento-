@@ -160,7 +160,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Joelho",
     "titulo": "Lachman",
-    "referencia": "https://pubmed.ncbi.nlm.nih.gov/12690600/",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/35949377/",
     "campos": {
       "Objetivo": "Investigar integridade funcional do ligamento cruzado anterior.",
       "Execução": "Com joelho em flexão leve, estabilizar fêmur e avaliar translação anterior da tíbia; confirmar técnica padronizada com revisor.",
@@ -173,7 +173,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Joelho",
     "titulo": "McMurray",
-    "referencia": "https://pubmed.ncbi.nlm.nih.gov/12690600/",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/27693100/",
     "campos": {
       "Objetivo": "Investigar sinais compatíveis com lesão meniscal.",
       "Execução": "Avaliação passiva com flexão e rotação tibial durante movimento do joelho; técnica específica deve ser revisada.",
@@ -1424,7 +1424,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Ombro",
     "titulo": "Neer",
-    "referencia": "https://www.aafp.org/afp/2000/0515/p3079",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/17720798/",
     "campos": {
       "Objetivo": "Investigar dor provocada na elevação do ombro.",
       "Execução": "Elevação passiva controlada do braço com estabilização escapular, conforme variante revisada.",
@@ -1463,7 +1463,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Ombro",
     "titulo": "Speed",
-    "referencia": "https://www.aafp.org/afp/2000/0515/p3079",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/17720798/",
     "campos": {
       "Objetivo": "Investigar sintomas relacionados ao complexo do bíceps.",
       "Execução": "Solicitar flexão resistida do ombro com antebraço supinado na posição padronizada.",
@@ -1632,7 +1632,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Joelho",
     "titulo": "Gaveta anterior",
-    "referencia": "https://www.aafp.org/afp/2018/1101/p576",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/35949377/",
     "campos": {
       "Objetivo": "Investigar translação anterior tibial.",
       "Execução": "Com joelho flexionado e pé estabilizado, avaliar deslocamento anterior da tíbia.",
@@ -1658,7 +1658,7 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Joelho",
     "titulo": "Thessaly",
-    "referencia": "https://www.aafp.org/afp/2018/1101/p576",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/27693100/",
     "campos": {
       "Objetivo": "Investigar sintomas meniscais sob carga.",
       "Execução": "Com apoio seguro, realizar rotação controlada em apoio unipodal com leve flexão, somente se tolerado.",
