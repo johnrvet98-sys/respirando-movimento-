@@ -146,7 +146,7 @@ function PacienteDetalhe() {
         {me.isClinico && (
           <TabsContent value="arquivos" className="mt-4"><Arquivos pacienteId={p.id} /></TabsContent>
         )}
-        {me.isClinico && <TabsContent value="assistente" className="mt-4"><RegistrosAssistente key={p.id} pacienteId={p.id} /></TabsContent>}
+        {me.isClinico && <TabsContent value="assistente" className="mt-4"><RegistrosAssistente key={p.id} paciente={p} /></TabsContent>}
         <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">
