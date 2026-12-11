@@ -32,3 +32,14 @@ describe("Biblioteca de fraturas",()=>{
  expect(reais).toEqual(esperados);
  });
 });
+
+describe("Biblioteca de testes especiais",()=>{
+ it("preenche todos os testes por região sem duplicar chaves",()=>{
+ const esperados=Object.entries(inventario["Testes especiais"]).flatMap(([r,ts])=>ts.map(t=>r+"|"+t)).sort();
+ const reais=conteudos.filter(x=>x.categoria==="Testes especiais").map(x=>x.regiao+"|"+x.titulo).sort();
+ expect(esperados).toHaveLength(34);expect(reais).toEqual(esperados);
+ });
+ it("exige cinco campos clínicos em cada teste",()=>{
+ for(const f of conteudos.filter(x=>x.categoria==="Testes especiais"))for(const k of ["Objetivo","Execução","Interpretação","Limitações","Contraindicações"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
+ });
+});
