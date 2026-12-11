@@ -7,7 +7,7 @@ export const conteudos: ConteudoClinico[] = [
  {categoria:"Protocolos",regiao:"Coluna",titulo:"Lombalgia mecânica",referencia:lombar,campos:{
  "Patologia e indicação":"Adultos com dor lombar inespecífica, após avaliação diferencial.",
  "Objetivos":"Recuperar função e participação nas atividades habituais.",
- "Contraindicações":"Investigar suspeita de trauma relevante, infecção, neoplasia ou déficit neurológico progressivo antes de iniciar.",
+ "Contraindicações":"Investigar suspeita de trauma relevante, infecção, neoplasia ou déficit neurológico progressivo antes de iniciar. Alterações esfincterianas recentes, anestesia em sela ou déficit motor progressivo exigem avaliação emergencial.",
  "Fase aguda":"Educação individualizada e manutenção das atividades toleradas; avaliar impacto funcional.",
  "Fase subaguda":"Planejar atividade graduada conforme capacidades e preferências.",
  "Reabilitação":"Programa ativo individualizado, com reavaliação de função e tolerância.",
@@ -16,7 +16,7 @@ export const conteudos: ConteudoClinico[] = [
  {categoria:"Protocolos",regiao:"Tornozelo e pé",titulo:"Entorse de tornozelo",referencia:tornozelo,campos:{
  "Patologia e indicação":"Entorse lateral confirmada após avaliação de lesões associadas.",
  "Objetivos":"Recuperar marcha, amplitude, controle postural e confiança.",
- "Contraindicações":"Suspeita de fratura, lesão sindesmótica ou comprometimento neurovascular requer avaliação apropriada.",
+ "Contraindicações":"Suspeita de fratura, lesão sindesmótica ou comprometimento neurovascular requer avaliação apropriada. Investigar lesão sindesmótica e suspeita de fratura antes de testes de estresse.",
  "Fase aguda":"Avaliar necessidade de suporte externo e proteção da carga.",
  "Fase subaguda":"Mobilidade ativa protegida e progressão individualizada da carga.",
  "Reabilitação":"Treinar força, equilíbrio e coordenação conforme déficits.",
@@ -84,7 +84,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor e limitação funcional relacionadas à osteoartrose após avaliação.",
       "Objetivos": "Melhorar mobilidade, autonomia e capacidade de caminhar.",
-      "Contraindicações": "Investigar dor súbita intensa, trauma ou quadro sistêmico.",
+      "Contraindicações": "Investigar dor súbita intensa, trauma ou quadro sistêmico. Dor aguda intensa com incapacidade de apoio ou febre requer avaliação antes do exercício.",
       "Fase aguda": "Identificar atividades limitadas e orientar manejo de carga.",
       "Fase subaguda": "Introduzir exercício terapêutico adaptado e educação.",
       "Reabilitação": "Desenvolver força e capacidade aeróbica conforme tolerância.",
@@ -100,7 +100,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Osteoartrose sintomática do joelho após avaliação.",
       "Objetivos": "Melhorar capacidade de caminhar, subir degraus e realizar tarefas.",
-      "Contraindicações": "Articulação quente e muito inchada ou trauma exige avaliação diferencial.",
+      "Contraindicações": "Articulação quente e muito inchada ou trauma exige avaliação diferencial. Articulação agudamente quente e edemaciada requer avaliação de causas alternativas.",
       "Fase aguda": "Avaliar marcha, sintomas e necessidades de suporte.",
       "Fase subaguda": "Organizar exercício de força e atividade aeróbica adaptados.",
       "Reabilitação": "Aumentar demanda funcional progressivamente.",
@@ -116,7 +116,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor anterior do joelho associada à carga, após exclusão de outras causas.",
       "Objetivos": "Recuperar tolerância a escadas, agachamento e atividade física.",
-      "Contraindicações": "Investigar trauma, bloqueio articular ou derrame importante.",
+      "Contraindicações": "Investigar trauma, bloqueio articular ou derrame importante. Investigar derrame importante ou instabilidade antes de aumentar demanda do joelho.",
       "Fase aguda": "Mapear atividades provocativas e ajustar demanda temporariamente.",
       "Fase subaguda": "Introduzir exercícios de joelho e, quando indicado, quadril.",
       "Reabilitação": "Progredir carga muscular com educação e monitoramento da resposta.",
@@ -132,7 +132,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Adultos com suspeita clínica de tendinopatia após avaliação diferencial.",
       "Objetivos": "Recuperar capacidade de alcançar, elevar e transportar objetos.",
-      "Contraindicações": "Trauma com perda súbita de força ou suspeita de lesão grave exige investigação.",
+      "Contraindicações": "Trauma com perda súbita de força ou suspeita de lesão grave exige investigação. Adaptar resistência à irritabilidade e excluir ruptura aguda quando indicada.",
       "Fase aguda": "Identificar limitações, demanda ocupacional e irritabilidade.",
       "Fase subaguda": "Planejar movimento ativo e exercício conforme avaliação.",
       "Reabilitação": "Progredir força e capacidade de carga com plano individualizado.",
@@ -148,7 +148,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor lateral do cotovelo relacionada a tarefas de preensão e carga.",
       "Objetivos": "Melhorar função da mão e tolerância ocupacional.",
-      "Contraindicações": "Investigar trauma, sintomas neurológicos e dor referida.",
+      "Contraindicações": "Investigar trauma, sintomas neurológicos e dor referida. Investigar sintomas de comprometimento neural antes de progredir resistência.",
       "Fase aguda": "Avaliar preensão, atividades provocativas e demanda repetitiva.",
       "Fase subaguda": "Planejar exercício resistido adaptado à irritabilidade.",
       "Reabilitação": "Progredir capacidade dos extensores e demandas de preensão.",
@@ -418,7 +418,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Confirmar diagnóstico e registrar sintomas radiculares e impacto funcional. Referência geral para revisão de aplicabilidade.",
       "Objetivos": "Melhorar mobilidade e participação toleradas.",
-      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir. Não progredir exercícios diante de déficit neurológico progressivo; suspeita de cauda equina exige emergência.",
       "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
       "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
       "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
@@ -434,7 +434,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Confirmar diagnóstico e registrar tolerância à marcha e sintomas neurológicos. Referência geral para revisão de aplicabilidade.",
       "Objetivos": "Melhorar capacidade de caminhar e realizar tarefas.",
-      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir. Diferenciar limitação vascular de sintomas neurogênicos; investigar perda de força progressiva.",
       "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
       "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
       "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
@@ -450,7 +450,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Confirmar diagnóstico e registrar estabilidade e sintomas neurológicos. Referência geral para revisão de aplicabilidade.",
       "Objetivos": "Melhorar função e controle de carga.",
-      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir. Confirmar estabilidade e restrições antes de carga ou movimentos provocativos.",
       "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
       "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
       "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
@@ -466,7 +466,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Confirmar diagnóstico e registrar episódios de falseio e controle postural. Referência geral para revisão de aplicabilidade.",
       "Objetivos": "Melhorar equilíbrio e estabilidade funcional.",
-      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir.",
+      "Contraindicações": "Investigar sinais de alerta, trauma relevante e restrições individuais antes de intervir. Avaliar risco de queda e excluir lesão aguda associada antes de treino instável.",
       "Fase aguda": "Mapear limitações e ajustar atividades conforme avaliação.",
       "Fase subaguda": "Selecionar estratégias ativas individualizadas compatíveis com os achados.",
       "Reabilitação": "Reavaliar função e progredir demandas toleradas.",
@@ -683,7 +683,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor cervical após triagem de causas específicas; caracterizar mobilidade e sintomas irradiados.",
       "Objetivos": "Recuperar movimento confortável e função cotidiana.",
-      "Contraindicações": "Trauma relevante, suspeita vascular, mielopatia ou déficit progressivo exigem avaliação apropriada.",
+      "Contraindicações": "Trauma relevante, suspeita vascular, mielopatia ou déficit progressivo exigem avaliação apropriada. Não realizar manipulação diante de suspeita de lesão vascular ou instabilidade; sintomas neurológicos súbitos exigem urgência.",
       "Fase aguda": "Registrar amplitude, irritabilidade e tarefas limitadas; orientar atividade tolerada.",
       "Fase subaguda": "Selecionar mobilidade ativa e exercícios de controle conforme classificação clínica.",
       "Reabilitação": "Desenvolver resistência cervical e escapular de forma individualizada.",
@@ -699,7 +699,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor torácica; referência geral de reabilitação, não diretriz específica. Investigar origem musculoesquelética e outras causas.",
       "Objetivos": "Recuperar tolerância a movimentos e tarefas de tronco.",
-      "Contraindicações": "Dor torácica associada a falta de ar, sintomas sistêmicos, trauma ou déficit neurológico requer investigação imediata conforme quadro. Diretriz ACR de investigação por imagem, não de tratamento fisioterapêutico: considerar causas infecciosas, neoplásicas e inflamatórias e sinais de mielopatia.",
+      "Contraindicações": "Dor torácica associada a falta de ar, sintomas sistêmicos, trauma ou déficit neurológico requer investigação imediata conforme quadro. Diretriz ACR de investigação por imagem, não de tratamento fisioterapêutico: considerar causas infecciosas, neoplásicas e inflamatórias e sinais de mielopatia. Dor torácica com dispneia ou mal-estar súbito exige avaliação emergencial.",
       "Fase aguda": "Caracterizar localização, relação com movimento e respiração; não presumir origem mecânica.",
       "Fase subaguda": "Após avaliação, selecionar mobilidade confortável e ajustar demanda funcional.",
       "Reabilitação": "Progredir capacidade de tronco e cintura escapular conforme achados.",
@@ -715,7 +715,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Sintomas cervicobraquiais compatíveis com comprometimento radicular após avaliação diferencial.",
       "Objetivos": "Melhorar função do membro superior e acompanhar sintomas neurológicos.",
-      "Contraindicações": "Déficit motor progressivo, sinais de mielopatia ou suspeita vascular exigem avaliação apropriada.",
+      "Contraindicações": "Déficit motor progressivo, sinais de mielopatia ou suspeita vascular exigem avaliação apropriada. Alterações de marcha, destreza manual ou força progressiva requerem investigação de mielopatia.",
       "Fase aguda": "Registrar distribuição de sintomas, força, sensibilidade e reflexos; identificar posições provocativas.",
       "Fase subaguda": "Selecionar movimento e exercício tolerados, monitorando sintomas distais.",
       "Reabilitação": "Progredir capacidade cervical e escapular sem agravar déficit neurológico.",
@@ -731,7 +731,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Hipótese de dor relacionada a articulações facetárias; exame isolado não confirma gerador de dor. Fonte geral para lombalgia.",
       "Objetivos": "Melhorar função e tolerância às demandas de coluna.",
-      "Contraindicações": "Investigar trauma, sinais neurológicos e causas sistêmicas.",
+      "Contraindicações": "Investigar trauma, sinais neurológicos e causas sistêmicas. Não presumir origem facetária por um teste provocativo isolado.",
       "Fase aguda": "Caracterizar movimentos provocativos e limitações sem rotular anatomia como causa definitiva.",
       "Fase subaguda": "Planejar atividade e mobilidade graduadas conforme resposta.",
       "Reabilitação": "Desenvolver capacidade de tronco e estratégias de autocuidado.",
@@ -747,7 +747,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor do ombro relacionada à elevação e carga; investigar diagnósticos alternativos.",
       "Objetivos": "Recuperar alcance e capacidade de trabalho.",
-      "Contraindicações": "Trauma com perda abrupta de função, suspeita de luxação ou lesão grave exige investigação.",
+      "Contraindicações": "Trauma com perda abrupta de função, suspeita de luxação ou lesão grave exige investigação. Investigar perda súbita de força após trauma antes de resistência.",
       "Fase aguda": "Identificar demanda provocativa, amplitude e capacidade muscular.",
       "Fase subaguda": "Selecionar exercício ativo e resistência ajustada à irritabilidade.",
       "Reabilitação": "Progredir capacidade do manguito e tarefas de alcance.",
@@ -763,7 +763,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Limitação de amplitude ativa e passiva compatível com quadro capsular após avaliação.",
       "Objetivos": "Melhorar função e amplitude respeitando irritabilidade.",
-      "Contraindicações": "Investigar trauma, infecção, restrições cirúrgicas e diagnóstico diferencial.",
+      "Contraindicações": "Investigar trauma, infecção, restrições cirúrgicas e diagnóstico diferencial. Não forçar amplitude em quadro altamente irritável; excluir restrições estruturais e pós-operatórias.",
       "Fase aguda": "Registrar amplitude e dor; evitar mobilização agressiva em irritabilidade elevada.",
       "Fase subaguda": "Selecionar mobilidade graduada conforme resposta e fase clínica.",
       "Reabilitação": "Progredir movimento e capacidade muscular individualmente.",
@@ -779,7 +779,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor medial associada à carga dos flexores/pronadores; fonte geral, evidência específica a revisar. Revisão clínica de tendinopatias do cotovelo; diferenciar comprometimento ulnar e ligamentar antes de aplicar carga.",
       "Objetivos": "Recuperar preensão e tolerância à carga.",
-      "Contraindicações": "Investigar neuropatia ulnar, lesão ligamentar e trauma.",
+      "Contraindicações": "Investigar neuropatia ulnar, lesão ligamentar e trauma. Considerar instabilidade ligamentar e sintomas no território ulnar.",
       "Fase aguda": "Mapear demanda repetitiva e sintomas associados.",
       "Fase subaguda": "Introduzir resistência individualizada conforme tolerância.",
       "Reabilitação": "Progredir capacidade de flexores/pronadores e preensão.",
@@ -795,7 +795,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Luxação já reduzida e avaliada pela equipe ortopédica; distinguir simples de complexa.",
       "Objetivos": "Recuperar amplitude e função preservando estabilidade.",
-      "Contraindicações": "Não manipular luxação não reduzida; respeitar restrições de estabilidade, fratura e cirurgia.",
+      "Contraindicações": "Não manipular luxação não reduzida; respeitar restrições de estabilidade, fratura e cirurgia. Alteração neurovascular após luxação exige avaliação urgente; respeitar arco de movimento liberado.",
       "Fase aguda": "Confirmar estabilidade e instruções de proteção.",
       "Fase subaguda": "Iniciar movimento autorizado conforme classificação e liberação.",
       "Reabilitação": "Progredir amplitude e força sem comprometer estabilidade.",
@@ -811,7 +811,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor radial do punho associada aos tendões do primeiro compartimento; confirmar diferencial.",
       "Objetivos": "Melhorar uso do polegar e tarefas de preensão.",
-      "Contraindicações": "Investigar trauma, dor óssea, infecção e alterações sensitivas.",
+      "Contraindicações": "Investigar trauma, dor óssea, infecção e alterações sensitivas. Não forçar desvio do punho diante de trauma ou suspeita de fratura.",
       "Fase aguda": "Registrar atividades provocativas; discutir proteção e opções com equipe.",
       "Fase subaguda": "Selecionar movimento e carga conforme tolerância e tratamento estabelecido.",
       "Reabilitação": "Progredir capacidade de preensão e uso do polegar.",
@@ -827,7 +827,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Sintomas compatíveis com compressão do mediano após avaliação diferencial.",
       "Objetivos": "Melhorar função manual e monitorar alterações sensitivas e motoras.",
-      "Contraindicações": "Fraqueza progressiva ou atrofia requer avaliação médica; não retardar investigação.",
+      "Contraindicações": "Fraqueza progressiva ou atrofia requer avaliação médica; não retardar investigação. Não adiar encaminhamento diante de perda motora progressiva.",
       "Fase aguda": "Registrar distribuição dos sintomas, função e demanda; discutir manejo indicado.",
       "Fase subaguda": "Reavaliar resposta às medidas estabelecidas; não prometer benefício duradouro de exercícios.",
       "Reabilitação": "Selecionar recuperação funcional conforme tratamento e restrições; terapia pós-operatória não é obrigatória para todos.",
@@ -843,7 +843,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor lateral do quadril compatível com tendinopatia glútea após avaliação.",
       "Objetivos": "Melhorar tolerância à marcha e apoio unipodal.",
-      "Contraindicações": "Investigar trauma, incapacidade súbita de apoio e causas alternativas.",
+      "Contraindicações": "Investigar trauma, incapacidade súbita de apoio e causas alternativas. Adaptar posições compressivas e investigar incapacidade de apoio após trauma.",
       "Fase aguda": "Identificar cargas e posições provocativas; orientar ajustes individualizados.",
       "Fase subaguda": "Introduzir exercício de abdutores com carga tolerada.",
       "Reabilitação": "Progredir capacidade muscular e controle funcional.",
@@ -859,7 +859,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor lateral relacionada à atividade repetitiva; referência geral, revisão específica obrigatória. Revisão sistemática em corredores; extrapolação para outras populações requer cautela.",
       "Objetivos": "Recuperar tolerância à atividade desencadeante.",
-      "Contraindicações": "Investigar trauma, derrame, bloqueio e outras causas de dor lateral.",
+      "Contraindicações": "Investigar trauma, derrame, bloqueio e outras causas de dor lateral. Diferenciar dor lateral de lesão articular ou óssea; não progredir corrida diante de piora persistente.",
       "Fase aguda": "Registrar volume de atividade, sintomas e fatores associados.",
       "Fase subaguda": "Ajustar carga e selecionar exercícios conforme avaliação de quadril e joelho.",
       "Reabilitação": "Progredir capacidade muscular e demanda repetitiva.",
@@ -875,7 +875,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Lesão confirmada; distinguir tratamento conservador e reconstrução. Fonte específica para pós-reconstrução.",
       "Objetivos": "Recuperar extensão, força, controle e função conforme tratamento.",
-      "Contraindicações": "Respeitar restrições cirúrgicas e lesões associadas; investigar complicações.",
+      "Contraindicações": "Respeitar restrições cirúrgicas e lesões associadas; investigar complicações. Confirmar restrições de lesões meniscais associadas e evitar retorno por tempo isolado.",
       "Fase aguda": "Registrar derrame, extensão, ativação muscular e autorização de carga.",
       "Fase subaguda": "Progredir marcha, amplitude e força conforme critérios da equipe.",
       "Reabilitação": "Treinar força, controle e tarefas funcionais com medidas objetivas.",
@@ -891,7 +891,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Lesão meniscal confirmada ou hipótese clínica; distinguir degenerativa, traumática e pós-operatória. Fonte geral a complementar. Consenso internacional de reabilitação; distinguir lesão degenerativa, traumática e reparo cirúrgico; recomendações têm níveis variáveis de evidência.",
       "Objetivos": "Recuperar função, amplitude e tolerância à carga.",
-      "Contraindicações": "Bloqueio verdadeiro, trauma grave ou restrição após sutura exige avaliação específica.",
+      "Contraindicações": "Bloqueio verdadeiro, trauma grave ou restrição após sutura exige avaliação específica. Distinguir meniscectomia de reparo; não aplicar limites universais de flexão ou carga.",
       "Fase aguda": "Registrar derrame, bloqueio, amplitude e orientação ortopédica.",
       "Fase subaguda": "Progredir movimento e carga dentro das restrições do tratamento.",
       "Reabilitação": "Treinar força e controle conforme tolerância e tipo de lesão.",
@@ -907,7 +907,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor plantar do calcâneo compatível com fasciopatia após diferencial.",
       "Objetivos": "Melhorar tolerância à marcha e atividades em pé.",
-      "Contraindicações": "Investigar fratura por estresse, sintomas neurológicos e causas sistêmicas.",
+      "Contraindicações": "Investigar fratura por estresse, sintomas neurológicos e causas sistêmicas. Investigar dor óssea focal, sintomas neurológicos ou ferida antes de carga.",
       "Fase aguda": "Caracterizar dor aos primeiros passos e carga diária.",
       "Fase subaguda": "Selecionar alongamento e exercício de pé/tornozelo conforme avaliação.",
       "Reabilitação": "Progredir força e tolerância ao apoio; avaliar recursos complementares.",
@@ -923,7 +923,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Tendinopatia de Aquiles; distinguir porção média e insercional, pois fonte é específica da porção média.",
       "Objetivos": "Melhorar capacidade dos flexores plantares e tolerância à carga.",
-      "Contraindicações": "Suspeita de ruptura exige avaliação imediata; adaptar carga a localização e condição clínica.",
+      "Contraindicações": "Suspeita de ruptura exige avaliação imediata; adaptar carga a localização e condição clínica. Perda súbita de impulso ou suspeita de ruptura requer avaliação antes de resistência.",
       "Fase aguda": "Registrar dor, capacidade de elevação do calcanhar e carga habitual.",
       "Fase subaguda": "Selecionar exercício de carga tendínea individualizado.",
       "Reabilitação": "Progredir resistência e demandas elásticas conforme avaliação.",
@@ -939,7 +939,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Sintomas plantares compatíveis com compressão do nervo tibial; evidência específica a revisar. Revisão narrativa; diagnóstico depende da combinação de achados e identificação da causa compressiva.",
       "Objetivos": "Melhorar tolerância ao apoio e monitorar função neural.",
-      "Contraindicações": "Déficit progressivo, trauma ou suspeita de massa requer avaliação.",
+      "Contraindicações": "Déficit progressivo, trauma ou suspeita de massa requer avaliação. Investigar perda sensitiva ou motora progressiva e causas compressivas.",
       "Fase aguda": "Registrar distribuição de sintomas, carga e exame neurológico.",
       "Fase subaguda": "Ajustar atividades conforme avaliação e tratamento indicado.",
       "Reabilitação": "Progredir função e movimento sem agravar sintomas neurais.",
@@ -955,7 +955,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor lateral do tornozelo compatível com envolvimento dos fibulares; fonte geral a complementar. Consenso de especialistas apoiado em revisão; distinguir tendinopatia, ruptura e instabilidade; restrições pós-operatórias variam com o procedimento.",
       "Objetivos": "Melhorar estabilidade e capacidade de carga lateral.",
-      "Contraindicações": "Suspeita de luxação tendínea, ruptura ou fratura exige investigação.",
+      "Contraindicações": "Suspeita de luxação tendínea, ruptura ou fratura exige investigação. Investigar ressalto traumático ou suspeita de ruptura antes de resistência.",
       "Fase aguda": "Registrar sintomas com apoio e movimento, estabilidade e carga habitual.",
       "Fase subaguda": "Selecionar resistência e mobilidade conforme integridade e liberação.",
       "Reabilitação": "Progredir capacidade dos eversores e equilíbrio.",
@@ -971,7 +971,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Dor no antepé; termo sindrômico que exige diferenciação de causas. Fonte geral a complementar. A causa da dor anterior do pé deve orientar a escolha da intervenção.",
       "Objetivos": "Melhorar tolerância à marcha e distribuição de carga.",
-      "Contraindicações": "Investigar fratura por estresse, lesões cutâneas, neuropatia e comprometimento vascular.",
+      "Contraindicações": "Investigar fratura por estresse, lesões cutâneas, neuropatia e comprometimento vascular. Excluir lesão por estresse e comprometimento cutâneo ou vascular antes de aumentar apoio.",
       "Fase aguda": "Localizar dor, examinar calçado e demanda de apoio.",
       "Fase subaguda": "Ajustar carga e selecionar intervenções conforme causa identificada.",
       "Reabilitação": "Progredir função do pé e tolerância à marcha.",
