@@ -18,6 +18,7 @@ import { ExportarRegistro } from "@/components/ExportarRegistro";
 import type { PacienteRow } from "@/integrations/supabase/types";
 
 export const categorias = ["Protocolos","Conduta clínica","Guias rápidos","Decisão clínica","Exercícios","Testes especiais","Escalas clínicas","Materiais para pacientes"] as const;
+export type CategoriaClinica = (typeof categorias)[number];
 export const regioes = ["Coluna","Ombro","Cotovelo","Punho e mão","Quadril","Joelho","Tornozelo e pé","Fraturas","Geral"];
 const campos: Record<string,string[]> = {
   "Protocolos":["Patologia e indicação","Objetivos","Contraindicações","Fase aguda","Fase subaguda","Reabilitação","Retorno funcional","Critérios de progressão e alta"],
@@ -33,48 +34,291 @@ const campos: Record<string,string[]> = {
 function Campos({ categoria, dados, setDados }: {categoria:string;dados:Record<string,string>;setDados:(d:Record<string,string>)=>void}) {
   return <div className="grid gap-3 sm:grid-cols-2">{(campos[categoria] ?? ["Observações"]).map(k=><Field key={k} label={k}><Textarea value={dados[k] ?? ""} onChange={e=>setDados({...dados,[k]:e.target.value})}/></Field>)}</div>;
 }
-export function BibliotecaClinica() {
-  const me=useMe(); const qc=useQueryClient();
-  const [categoria,setCategoria]=useState<string>(categorias[0]); const [regiao,setRegiao]=useState(""); const [busca,setBusca]=useState("");
-  const [titulo,setTitulo]=useState(""); const [referencia,setReferencia]=useState(""); const [dados,setDados]=useState<Record<string,string>>({}); const [editId,setEditId]=useState<string|null>(null); const [busy,setBusy]=useState(false);
-  const [revisaoId,setRevisaoId]=useState<string|null>(null);const [parecer,setParecer]=useState("");const [confirmado,setConfirmado]=useState(false);
-  const podeRevisar=me.isClinico&&!!me.profissional?.ativo&&!!me.profissional?.registro?.trim();
-  const q=useQuery({queryKey:["assistente-biblioteca"],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_biblioteca").select("*").order("titulo"))});
-  const catalogo=Object.entries(inventario[categoria]??{}).flatMap(([r,nomes])=>nomes.map(nome=>({r,nome}))).filter(x=>(!regiao||x.r===regiao)&&normalizarBusca(x.nome).includes(normalizarBusca(busca)));
-  const lista=(q.data??[]).filter(x=>x.categoria===categoria && (!regiao||x.regiao===regiao) && normalizarBusca(x.titulo).includes(normalizarBusca(busca)));
-  function limpar(){setTitulo("");setReferencia("");setDados({});setEditId(null);}
-  async function salvar(){
-    if(!titulo.trim()||!regiao||!Object.values(dados).some(v=>v.trim()))return void toast.error("Informe título, região e conteúdo.");
-    setBusy(true);
-    try { const row={categoria,regiao,titulo:titulo.trim(),conteudo:dados,referencia:referencia.trim()};
-      const {error}=editId?await supabase.from("assistente_biblioteca").update(row).eq("id",editId).eq("estado","rascunho").select("id").single():await supabase.from("assistente_biblioteca").insert(row);
-      if(error)throw error;limpar();await qc.invalidateQueries({queryKey:["assistente-biblioteca"]});toast.success("Rascunho salvo.");
-    }catch(e){toast.error(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
-  }
-  async function revisar(id:string) {
-    if(!podeRevisar || !me.userId || busy || !confirmado || parecer.trim().length<30)return;
-    const item=lista.find(x=>x.id===id);
-    if(!item || item.estado!=="rascunho" || !item.referencia.trim())return void toast.error("Informe uma referência antes da revisão.");
-    const conteudo=item.conteudo as Record<string,string>;
-    if(!(campos[item.categoria]??[]).every(k=>typeof conteudo[k]==="string"&&conteudo[k].trim()))return void toast.error("Preencha todos os campos clínicos antes da aprovação.");
+export function BibliotecaClinica({
+  categoria,
+  regiaoInicial = "",
+  topicoInicial = "",
+}: {
+  categoria: CategoriaClinica;
+  regiaoInicial?: string;
+  topicoInicial?: string;
+}) {
+  const me = useMe();
+  const qc = useQueryClient();
+  const [filtroRegiao, setFiltroRegiao] = useState(regiaoInicial);
+  const [busca, setBusca] = useState(topicoInicial);
+  const [rascunho, setRascunho] = useState<EditorClinico | null>(null);
+  const [revisao, setRevisao] = useState<{ id: string; titulo: string } | null>(null);
+  const [parecer, setParecer] = useState("");
+  const [confirmado, setConfirmado] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const podeRevisar = me.isClinico && !!me.profissional?.ativo && !!me.profissional?.registro?.trim();
+  const q = useQuery({
+    queryKey: ["assistente-biblioteca"],
+    enabled: me.isClinico,
+    queryFn: () => unwrap(supabase.from("assistente_biblioteca").select("*").order("titulo")),
+  });
+  const termo = normalizarBusca(busca);
+  const correspondeAoFiltro = (regiao: string, titulo: string) =>
+    (!filtroRegiao || regiao === filtroRegiao) && normalizarBusca(titulo).includes(termo);
+  const catalogo = Object.entries(inventario[categoria] ?? {}).flatMap(([regiao, nomes]) =>
+    nomes.filter((nome) => correspondeAoFiltro(regiao, nome)).map((titulo) => ({
+      regiao,
+      titulo,
+      ficha: conteudos.find((ficha) =>
+        ficha.categoria === categoria && ficha.regiao === regiao && ficha.titulo === titulo),
+    })),
+  );
+  const lista = (q.data ?? []).filter(
+    (ficha) => ficha.categoria === categoria && correspondeAoFiltro(ficha.regiao, ficha.titulo),
+  );
+
+  async function salvar() {
+    if (!rascunho || busy) return;
+    const { id, regiao, titulo, referencia, dados } = rascunho;
+    if (!titulo.trim() || !regiao || !Object.values(dados).some((valor) => valor.trim())) {
+      toast.error("Informe título, região e conteúdo.");
+      return;
+    }
+
     setBusy(true);
     try {
-      const {error}=await supabase.rpc("aprovar_ficha_clinica",{_id:id,_parecer:parecer.trim()});
-      if(error)throw error;
-      await Promise.all([qc.invalidateQueries({queryKey:["assistente-biblioteca"]}),qc.invalidateQueries({queryKey:["exercicios-validados"]}),qc.invalidateQueries({queryKey:["protocolos-validados"]}),qc.invalidateQueries({queryKey:["materiais-validados"]})]);setRevisaoId(null);setParecer("");setConfirmado(false);toast.success("Revisão registrada.");
-    }catch(e){toast.error(e instanceof Error?e.message:"Não foi possível registrar revisão.");}finally{setBusy(false);}
+      const row = { categoria, regiao, titulo: titulo.trim(), conteudo: dados, referencia: referencia.trim() };
+      const { error } = id
+        ? await supabase.from("assistente_biblioteca").update(row).eq("id", id).eq("estado", "rascunho").select("id").single()
+        : await supabase.from("assistente_biblioteca").insert(row);
+      if (error) throw error;
+      setRascunho(null);
+      await qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] });
+      toast.success("Rascunho salvo.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(false);
+    }
   }
-  if(!me.isClinico)return null;
-  return <div className="space-y-4">
-    <Card><p className="text-sm text-muted-foreground">Biblioteca de autoria da clínica. Rascunhos não são recomendações validadas. Registre fontes e obtenha revisão profissional antes de aplicar conteúdo clínico.</p>
-    <div className="mt-4 grid gap-3 sm:grid-cols-3"><Field label="Módulo"><NativeSelect value={categoria} onChange={e=>{setCategoria(e.target.value);limpar();}}>{categorias.map(x=><option key={x}>{x}</option>)}</NativeSelect></Field><Field label="Região"><NativeSelect value={regiao} onChange={e=>setRegiao(e.target.value)}><option value="">Todas</option>{regioes.map(x=><option key={x}>{x}</option>)}</NativeSelect></Field><Field label="Pesquisar"><Input value={busca} onChange={e=>setBusca(e.target.value)}/></Field></div></Card>
-    <Card><h2 className="font-semibold">Catálogo editorial · {catalogo.length} tópicos</h2><p className="my-2 text-sm text-muted-foreground">Índice inicial para autoria e revisão. Os títulos não representam protocolos prontos. Os tópicos marcados com rascunho disponível incluem conteúdo inicial e referência. Selecione um para revisar e salvar no formulário.</p><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalogo.map(x=><Button key={x.r+":"+x.nome} variant="outline" className="h-auto justify-start whitespace-normal text-left" onClick={()=>{limpar();setRegiao(x.r);setTitulo(x.nome);const ficha=conteudos.find(y=>y.categoria===categoria&&y.regiao===x.r&&y.titulo===x.nome);if(ficha){setDados({...ficha.campos});setReferencia(ficha.referencia);}}}>{x.nome} · {x.r}{conteudos.some(y=>y.categoria===categoria&&y.regiao===x.r&&y.titulo===x.nome)?" · Rascunho disponível":""}</Button>)}</div></Card>
-    <Modal open={!!revisaoId} onClose={()=>{if(!busy)setRevisaoId(null);}} title="Revisão científica e clínica" wide><div className="space-y-3"><p className="font-medium">{lista.find(x=>x.id===revisaoId)?.titulo}</p><p className="text-sm">Responsável: {me.profissional?.nome} · Registro: {me.profissional?.registro}</p><Field label="Parecer técnico (mínimo 30 caracteres)"><Textarea rows={7} disabled={busy} value={parecer} onChange={e=>setParecer(e.target.value)} placeholder="Fonte específica e seção consultada; população, indicação, contraindicações, limitações, licença e conclusão da revisão."/></Field><label className="flex items-start gap-2 text-sm"><input type="checkbox" disabled={busy} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/>Declaro que sou profissional habilitado e conferi integralmente o conteúdo, a aplicabilidade das fontes, as contraindicações e a licença.</label><Button disabled={busy||!podeRevisar||!confirmado||parecer.trim().length<30} onClick={()=>{if(revisaoId)void revisar(revisaoId);}}>Aprovar ficha e registrar parecer</Button></div></Modal>
-    {categoria==="Escalas clínicas" && <CalculadoraNDI />}
-    {q.isError?<Empty>Não foi possível carregar a biblioteca. Confira a migração do banco.</Empty>:q.isLoading?<p>Carregando…</p>:lista.length===0?<Empty>Nenhum conteúdo cadastrado nesta categoria.</Empty>:lista.map(x=><Card key={x.id}><h3 className="font-semibold">{x.titulo}</h3><Pill>{x.estado} · {x.regiao}</Pill><dl className="mt-3 grid gap-3 sm:grid-cols-2">{Object.entries((x.conteudo??{}) as Record<string,string>).map(([k,v])=><div key={k}><dt className="text-xs font-semibold">{k}</dt><dd className="whitespace-pre-wrap text-sm">{String(v)}</dd></div>)}</dl><p className="mt-3 text-xs">Referência: {x.referencia||"Não informada"}</p>{x.estado==="rascunho"&&(me.isAdmin||x.created_by===me.userId)&&<Button variant="outline" className="mt-3" onClick={()=>{setEditId(x.id);setRegiao(x.regiao);setTitulo(x.titulo);setReferencia(x.referencia);setDados(x.conteudo as Record<string,string>);}}>Editar rascunho</Button>}{podeRevisar&&x.estado==="rascunho"&&<Button className="mt-3 ml-2" disabled={busy||!x.referencia.trim()} onClick={()=>{setRevisaoId(x.id);setParecer("");setConfirmado(false);}}>Registrar revisão profissional</Button>}{x.revisado_em&&<div className="mt-2 text-sm text-muted-foreground"><p>Revisão registrada em {new Date(x.revisado_em).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})} · Registro: {x.registro_revisor??"Não informado"}</p><p className="whitespace-pre-wrap">{x.parecer_revisao}</p></div>}</Card>)}
-    <Card><h2 className="mb-4 font-semibold">{editId?"Editar rascunho":"Novo conteúdo"}</h2><div className="space-y-3"><Field label="Título"><Input value={titulo} onChange={e=>setTitulo(e.target.value)}/></Field><Campos categoria={categoria} dados={dados} setDados={setDados}/><Field label="Referência e licença"><Textarea value={referencia} onChange={e=>setReferencia(e.target.value)}/></Field><div className="flex gap-2"><Button disabled={busy} onClick={()=>void salvar()}>Salvar rascunho</Button><Button variant="ghost" onClick={limpar}>Limpar</Button></div></div></Card>
-  </div>;
+
+  async function revisar() {
+    if (!revisao || !podeRevisar || !me.userId || busy || !confirmado || parecer.trim().length < 30) return;
+    const item = lista.find((ficha) => ficha.id === revisao.id);
+    if (!item || item.estado !== "rascunho" || !item.referencia.trim()) {
+      toast.error("Informe uma referência antes da revisão.");
+      return;
+    }
+    const conteudo = item.conteudo as Record<string, string>;
+    if (!(campos[item.categoria] ?? []).every((campo) => typeof conteudo[campo] === "string" && conteudo[campo].trim())) {
+      toast.error("Preencha todos os campos clínicos antes da aprovação.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.rpc("aprovar_ficha_clinica", {
+        _id: revisao.id,
+        _parecer: parecer.trim(),
+      });
+      if (error) throw error;
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] }),
+        qc.invalidateQueries({ queryKey: ["exercicios-validados"] }),
+        qc.invalidateQueries({ queryKey: ["protocolos-validados"] }),
+        qc.invalidateQueries({ queryKey: ["materiais-validados"] }),
+      ]);
+      setRevisao(null);
+      toast.success("Revisão registrada.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível registrar revisão.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!me.isClinico) return null;
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <Field label="Região">
+            <NativeSelect value={filtroRegiao} onChange={(event) => setFiltroRegiao(event.target.value)}>
+              <option value="">Todas</option>
+              {regioes.map((regiao) => <option key={regiao}>{regiao}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field label="Pesquisar neste módulo">
+            <Input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} />
+          </Field>
+          <Button onClick={() => setRascunho({ regiao: filtroRegiao, titulo: "", referencia: "", dados: {} })}>
+            Novo rascunho
+          </Button>
+        </div>
+      </Card>
+
+      <Card>
+        <h2 className="font-semibold">Catálogo editorial</h2>
+        <p className="my-2 text-sm text-muted-foreground">
+          As fichas do catálogo são rascunhos para revisão profissional.
+        </p>
+        {catalogo.length === 0 ? (
+          <Empty>Nenhum tópico para estes filtros.</Empty>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {catalogo.map(({ regiao, titulo, ficha }) => (
+              <details
+                key={JSON.stringify([regiao, titulo])}
+                open={titulo === topicoInicial && regiao === regiaoInicial ? true : undefined}
+                className="rounded-lg border"
+              >
+                <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+                  {titulo}
+                  <span className="ml-2 font-normal text-muted-foreground">· {regiao}</span>
+                </summary>
+                <div className="space-y-3 border-t p-4">
+                  {ficha && (
+                    <>
+                      <Pill className="bg-muted text-muted-foreground">Rascunho editorial</Pill>
+                      <CamposFicha conteudo={ficha.campos} />
+                      <p className="break-words text-xs text-muted-foreground">Referência · {ficha.referencia}</p>
+                    </>
+                  )}
+                  <Button
+                    variant="outline"
+                    onClick={() => setRascunho({
+                      regiao,
+                      titulo,
+                      referencia: ficha?.referencia ?? "",
+                      dados: { ...ficha?.campos },
+                    })}
+                  >
+                    Abrir no editor de rascunhos
+                  </Button>
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {categoria === "Escalas clínicas" && <CalculadoraNDI />}
+
+      <section aria-labelledby="fichas-da-clinica" className="space-y-3">
+        <h2 id="fichas-da-clinica" className="font-semibold">Fichas da clínica</h2>
+        {q.isError ? <Empty>Não foi possível carregar as fichas. Confira a migração do banco.</Empty>
+          : q.isLoading ? <p role="status">Carregando…</p>
+          : lista.length === 0 ? <Empty>Nenhuma ficha da clínica para estes filtros.</Empty>
+          : lista.map((item) => (
+            <details key={item.id} className="card-elegant">
+              <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+                {item.titulo}
+                <Pill className="ml-2 bg-muted text-muted-foreground">{item.estado} · {item.regiao}</Pill>
+              </summary>
+              <div className="space-y-3 border-t p-4">
+                <CamposFicha conteudo={item.conteudo as Record<string, string>} />
+                <p className="break-words text-xs text-muted-foreground">Referência · {item.referencia || "Não informada"}</p>
+                {item.estado === "rascunho" && (
+                  <div className="flex flex-wrap gap-2">
+                    {(me.isAdmin || item.created_by === me.userId) && (
+                      <Button variant="outline" onClick={() => setRascunho({
+                        id: item.id,
+                        regiao: item.regiao,
+                        titulo: item.titulo,
+                        referencia: item.referencia,
+                        dados: item.conteudo as Record<string, string>,
+                      })}>
+                        Editar rascunho
+                      </Button>
+                    )}
+                    {podeRevisar && (
+                      <Button disabled={busy || !item.referencia.trim()} onClick={() => {
+                        setRevisao({ id: item.id, titulo: item.titulo });
+                        setParecer("");
+                        setConfirmado(false);
+                      }}>
+                        Registrar revisão profissional
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {item.revisado_em && (
+                  <div className="text-sm text-muted-foreground">
+                    <p>Revisão registrada em {new Date(item.revisado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · Registro {item.registro_revisor ?? "não informado"}</p>
+                    <p className="whitespace-pre-wrap">{item.parecer_revisao}</p>
+                  </div>
+                )}
+              </div>
+            </details>
+          ))}
+      </section>
+
+      <Modal open={!!rascunho} onClose={() => { if (!busy) setRascunho(null); }} title={rascunho?.id ? "Editar rascunho" : "Novo rascunho"} wide>
+        {rascunho && (
+          <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
+            <fieldset disabled={busy} className="space-y-3">
+              <Field label="Região">
+                <NativeSelect required value={rascunho.regiao} onChange={(event) => setRascunho({ ...rascunho, regiao: event.target.value })}>
+                  <option value="">Selecione a região</option>
+                  {rascunho.regiao && !regioes.includes(rascunho.regiao) && <option>{rascunho.regiao}</option>}
+                  {regioes.map((regiao) => <option key={regiao}>{regiao}</option>)}
+                </NativeSelect>
+              </Field>
+              <Field label="Título">
+                <Input required value={rascunho.titulo} onChange={(event) => setRascunho({ ...rascunho, titulo: event.target.value })} />
+              </Field>
+              <Campos categoria={categoria} dados={rascunho.dados} setDados={(dados) => setRascunho({ ...rascunho, dados })} />
+              <Field label="Referência e licença">
+                <Textarea value={rascunho.referencia} onChange={(event) => setRascunho({ ...rascunho, referencia: event.target.value })} />
+              </Field>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit">Salvar rascunho</Button>
+                <Button type="button" variant="outline" onClick={() => setRascunho(null)}>Cancelar</Button>
+              </div>
+            </fieldset>
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={!!revisao} onClose={() => { if (!busy) setRevisao(null); }} title="Revisão científica e clínica" wide>
+        <div className="space-y-3">
+          <p className="font-medium">{revisao?.titulo}</p>
+          <p className="text-sm">Responsável · {me.profissional?.nome} · Registro {me.profissional?.registro}</p>
+          <Field label="Parecer técnico (mínimo 30 caracteres)">
+            <Textarea rows={7} disabled={busy} value={parecer} onChange={(event) => setParecer(event.target.value)} placeholder="Fonte específica e seção consultada, população, indicação, contraindicações, limitações, licença e conclusão da revisão." />
+          </Field>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" disabled={busy} checked={confirmado} onChange={(event) => setConfirmado(event.target.checked)} />
+            Declaro que sou profissional habilitado e conferi integralmente o conteúdo, a aplicabilidade das fontes, as contraindicações e a licença.
+          </label>
+          <Button disabled={busy || !podeRevisar || !confirmado || parecer.trim().length < 30} onClick={() => void revisar()}>
+            Aprovar ficha e registrar parecer
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
 }
+
+type EditorClinico = {
+  id?: string;
+  regiao: string;
+  titulo: string;
+  referencia: string;
+  dados: Record<string, string>;
+};
+
+function CamposFicha({ conteudo }: { conteudo: Record<string, string> }) {
+  return (
+    <dl className="grid gap-2 sm:grid-cols-2">
+      {Object.entries(conteudo ?? {}).map(([campo, valor]) => (
+        <div key={campo} className="rounded-lg bg-muted/60 p-3">
+          <dt className="mb-1 text-xs font-semibold">{campo}</dt>
+          <dd className="break-words whitespace-pre-wrap text-sm">{String(valor)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function RegistrosAssistente({paciente}:{paciente:PacienteRow}) {
   const pacienteId=paciente.id;
   const me=useMe();const qc=useQueryClient();const [categoria,setCategoria]=useState("Protocolos");const [titulo,setTitulo]=useState("");const [dados,setDados]=useState<Record<string,string>>({});const [busy,setBusy]=useState(false);
