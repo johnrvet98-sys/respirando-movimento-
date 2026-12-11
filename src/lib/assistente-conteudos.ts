@@ -293,45 +293,6 @@ conteudos.push(...[
       "Exercícios domiciliares": "Leve o plano anterior, se houver, para revisão.",
       "Quando procurar ajuda": "Não aguarde a consulta marcada se houver uma emergência."
     }
-  },
-  {
-    "categoria": "Redes sociais",
-    "regiao": "Geral",
-    "titulo": "Reels educativo",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
-    "campos": {
-      "Formato": "Reels",
-      "Tema": "O que acontece na primeira avaliação fisioterapêutica?",
-      "Roteiro": "Apresente a clínica, explique a conversa inicial, a avaliação funcional e a definição conjunta de metas. Encerre convidando o público a tirar dúvidas.",
-      "Legenda": "Cada pessoa tem uma história e objetivos diferentes. A avaliação ajuda a construir um plano individualizado.",
-      "Hashtags": "#Fisioterapia #RespirandoMovimento #Reabilitação"
-    }
-  },
-  {
-    "categoria": "Redes sociais",
-    "regiao": "Geral",
-    "titulo": "Carrossel informativo",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
-    "campos": {
-      "Formato": "Carrossel",
-      "Tema": "Como acompanhar sua evolução",
-      "Roteiro": "Slide 1: suas metas. Slide 2: atividades que ficaram mais fáceis. Slide 3: dificuldades que permanecem. Slide 4: converse com seu fisioterapeuta.",
-      "Legenda": "O acompanhamento da função e das metas ajuda a orientar a reavaliação. Resultados variam conforme a pessoa.",
-      "Hashtags": "#Fisioterapia #Funcionalidade #RespirandoMovimento"
-    }
-  },
-  {
-    "categoria": "Redes sociais",
-    "regiao": "Geral",
-    "titulo": "Stories de perguntas",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
-    "campos": {
-      "Formato": "Stories",
-      "Tema": "Dúvidas sobre avaliação",
-      "Roteiro": "Abra uma caixa de perguntas sobre como funciona a avaliação. Responda dúvidas gerais sem solicitar informações clínicas identificáveis e sem diagnosticar seguidores.",
-      "Legenda": "Quer entender como funciona nossa avaliação? Envie uma pergunta geral.",
-      "Hashtags": "#RespirandoMovimento #Fisioterapia"
-    }
   }
 ]);
 
@@ -2536,6 +2497,215 @@ conteudos.push(...[
       "Cuidados": "Não se obrigue a aumentar atividades rapidamente nem abandone tratamentos prescritos sem orientação.",
       "Exercícios domiciliares": "Escolha com a equipe atividades graduadas e compatíveis com sua condição.",
       "Quando procurar ajuda": "Procure avaliação se houver mudança súbita do quadro ou sintomas novos preocupantes."
+    }
+  }
+]);
+
+// Decisão clínica e instrumentos de avaliação — revisão profissional antes do uso.
+conteudos.push(...[
+  {
+    "categoria": "Decisão clínica",
+    "regiao": "Geral",
+    "titulo": "Triagem e encaminhamento",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Hipóteses": "Considerar causas específicas e complicações; não concluir diagnóstico pela triagem.",
+      "Dados de avaliação": "Documentar história, exame pertinente, restrições e incertezas.",
+      "Sinais de alerta": "Registrar sinais presentes, ausentes na avaliação ou não investigados; suspeita de emergência exige atendimento imediato.",
+      "Alternativas": "Avaliação adicional, encaminhamento ou atendimento urgente conforme julgamento profissional.",
+      "Justificativa": "Registrar motivo, destino, urgência e orientações comunicadas."
+    }
+  },
+  {
+    "categoria": "Decisão clínica",
+    "regiao": "Geral",
+    "titulo": "Seleção de medidas de desfecho",
+    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "campos": {
+      "Hipóteses": "Escolher instrumento conforme função e objetivo do paciente.",
+      "Dados de avaliação": "Registrar população, versão, método, medida inicial e condição de aplicação.",
+      "Sinais de alerta": "Não executar teste funcional quando houver contraindicação ou risco não controlado.",
+      "Alternativas": "Medidas autorreferidas, amplitude, força, marcha ou tarefa funcional.",
+      "Justificativa": "Comparar somente medidas equivalentes e contextualizar variação."
+    }
+  },
+  {
+    "categoria": "Decisão clínica",
+    "regiao": "Geral",
+    "titulo": "Revisão de hipóteses clínicas",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Hipóteses": "Reconsiderar hipótese diante de evolução atípica ou resposta insuficiente.",
+      "Dados de avaliação": "Comparar achados atuais, anteriores, adesão e mudanças clínicas.",
+      "Sinais de alerta": "Investigar deterioração, sintomas novos e complicações.",
+      "Alternativas": "Reavaliar, modificar plano ou encaminhar.",
+      "Justificativa": "Documentar evidências favoráveis e contrárias e próximos passos."
+    }
+  },
+  {
+    "categoria": "Decisão clínica",
+    "regiao": "Geral",
+    "titulo": "Seleção de protocolo revisado",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Hipóteses": "Relacionar achados ao protocolo compatível com a condição e restrições.",
+      "Dados de avaliação": "Conferir diagnóstico, subtipo, fase, tratamento e objetivos.",
+      "Sinais de alerta": "Não usar protocolo para substituir investigação de sinais de alerta.",
+      "Alternativas": "Plano individual, avaliação adicional ou encaminhamento.",
+      "Justificativa": "Registrar versão selecionada e justificativa das adaptações."
+    }
+  },
+  {
+    "categoria": "Decisão clínica",
+    "regiao": "Geral",
+    "titulo": "Critérios de progressão e alta",
+    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "campos": {
+      "Hipóteses": "Avaliar se metas e critérios específicos foram atingidos.",
+      "Dados de avaliação": "Comparar desempenho, medidas, autonomia e restrições atualizadas.",
+      "Sinais de alerta": "Não liberar carga ou esporte apenas pelo tempo decorrido.",
+      "Alternativas": "Manter, progredir, reavaliar ou encaminhar conforme avaliação.",
+      "Justificativa": "Registrar critérios objetivos, decisão e seguimento."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "NDI",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/neck-disability-index",
+    "campos": {
+      "Instrumento": "NDI",
+      "Versão": "Versão autorizada de 10 itens",
+      "Instruções": "Transcrever os dez valores de 0 a 5.",
+      "Pontuação": "Soma 0–50; percentual = soma × 2.",
+      "Interpretação": "Maior pontuação representa maior limitação autorreferida; sem classificação automática.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "ODI",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/oswestry-disability-index",
+    "campos": {
+      "Instrumento": "ODI",
+      "Versão": "Versão autorizada de 10 itens",
+      "Instruções": "Transcrever dez respostas de 0 a 5; esta implementação exige todos os itens.",
+      "Pontuação": "Soma 0–50; percentual = soma × 2.",
+      "Interpretação": "Maior percentual representa maior limitação; não comparar versões diferentes.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Escala numérica de dor",
+    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "campos": {
+      "Instrumento": "Escala numérica de dor",
+      "Versão": "Escala numérica 0–10",
+      "Instruções": "Registrar intensidade e contexto da medida.",
+      "Pontuação": "Inteiro de 0 a 10.",
+      "Interpretação": "Maior valor representa maior intensidade autorreferida.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Força muscular 0–5",
+    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "campos": {
+      "Instrumento": "Força muscular 0–5",
+      "Versão": "Graduação manual 0–5",
+      "Instruções": "Registrar músculo, lado, posição e método.",
+      "Pontuação": "Graduação inteira de 0 a 5.",
+      "Interpretação": "Medida ordinal; não calcular médias como força física.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Amplitude de movimento (graus)",
+    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "campos": {
+      "Instrumento": "Amplitude de movimento (graus)",
+      "Versão": "Goniometria",
+      "Instruções": "Registrar articulação, lado, movimento, método e posição.",
+      "Pontuação": "Valor em graus.",
+      "Interpretação": "Comparar movimento e método equivalentes.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "PSFS",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/patient-specific-functional-scale",
+    "campos": {
+      "Instrumento": "PSFS",
+      "Versão": "Versão autorizada; três atividades",
+      "Instruções": "Registrar três atividades escolhidas pelo paciente e respectivas notas de 0 a 10.",
+      "Pontuação": "Média aritmética das três notas.",
+      "Interpretação": "Maior nota representa maior capacidade; repetir as mesmas atividades.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Timed Up and Go (TUG)",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/timed-and-go",
+    "campos": {
+      "Instrumento": "Timed Up and Go (TUG)",
+      "Versão": "Protocolo padronizado",
+      "Instruções": "Registrar tempo obtido por profissional, condições e dispositivo.",
+      "Pontuação": "Segundos.",
+      "Interpretação": "Comparar condições equivalentes; não classificar risco automaticamente.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Teste de caminhada de 10 metros",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/10-meter-walk-test",
+    "campos": {
+      "Instrumento": "Teste de caminhada de 10 metros",
+      "Versão": "Protocolo padronizado",
+      "Instruções": "Registrar distância efetivamente cronometrada e tempo em segundos.",
+      "Pontuação": "Velocidade = distância / tempo em m/s.",
+      "Interpretação": "Comparar mesmo protocolo, ritmo e assistência.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Teste de caminhada de 6 minutos",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/6-minute-walk-test",
+    "campos": {
+      "Instrumento": "Teste de caminhada de 6 minutos",
+      "Versão": "Protocolo padronizado",
+      "Instruções": "Registrar distância percorrida em teste concluído e condições.",
+      "Pontuação": "Metros.",
+      "Interpretação": "Comparar condições equivalentes; registrar interrupções separadamente.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+    }
+  },
+  {
+    "categoria": "Escalas clínicas",
+    "regiao": "Geral",
+    "titulo": "Sentar e levantar 5 vezes",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6023606/",
+    "campos": {
+      "Instrumento": "Sentar e levantar 5 vezes",
+      "Versão": "Protocolo padronizado",
+      "Instruções": "Registrar tempo de execução completa, cadeira e assistência.",
+      "Pontuação": "Segundos.",
+      "Interpretação": "Comparar condições equivalentes; não atribuir zero a teste não realizado.",
+      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   }
 ]);
