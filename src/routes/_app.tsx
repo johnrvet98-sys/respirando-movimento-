@@ -31,6 +31,7 @@ const NAV = [
   { to: "/solicitacoes", label: "Aguardando aprovação", icon: ClipboardCheck },
   { to: "/pacientes", label: "Pacientes", icon: Users },
   { to: "/avaliacoes", label: "Fichas de avaliação", icon: ClipboardList },
+  { to: "/assistente-clinico", label: "Assistente clínico", icon: Stethoscope },
   { to: "/crm", label: "CRM / Funil", icon: Filter },
   { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
   { to: "/fisioterapeutas", label: "Fisioterapeutas", icon: Stethoscope },
@@ -75,7 +76,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
       return (a.count ?? 0) + (f.count ?? 0);
     },
   });
-  const itens = me.soContabil ? NAV.filter((i) => i.to === "/financeiro") : NAV;
+  const itens = me.soContabil ? NAV.filter((i) => i.to === "/financeiro") : NAV.filter((i) => i.to !== "/assistente-clinico" || me.isClinico);
   return (
     <nav className="flex flex-col gap-1 px-3">
       {itens.map((item) => {

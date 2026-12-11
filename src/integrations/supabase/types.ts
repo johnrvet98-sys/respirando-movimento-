@@ -152,10 +152,15 @@ export type PlanoPagamentoRow = {
 
 type Ins<R, Required extends keyof R> = Pick<R, Required> & Partial<Omit<R, Required>>;
 
+export type AssistenteBibliotecaRow = { id: string; categoria: string; regiao: string; titulo: string; conteudo: Json; referencia: string; estado: "rascunho" | "validado"; revisado_por: string | null; revisado_em: string | null; parecer_revisao: string | null; registro_revisor: string | null; created_by: string; created_at: string };
+export type AssistenteRegistroRow = { id: string; paciente_id: string; categoria: string; titulo: string; dados: Json; created_by: string; created_at: string };
+
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
     Tables: {
+      assistente_biblioteca: Table<AssistenteBibliotecaRow, Ins<AssistenteBibliotecaRow, "categoria" | "regiao" | "titulo">>;
+      assistente_registros: Table<AssistenteRegistroRow, Ins<AssistenteRegistroRow, "paciente_id" | "categoria" | "titulo" | "dados">>;
       agendamentos: Table<AgendamentoRow, Ins<AgendamentoRow, "fim" | "inicio" | "paciente_id" | "profissional_id">>;
       avaliacao_links: Table<AvaliacaoLinkRow, Ins<AvaliacaoLinkRow, "modelo_id">>;
       avaliacao_modelos: Table<AvaliacaoModeloRow, Ins<AvaliacaoModeloRow, "nome">>;
@@ -191,6 +196,7 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      aprovar_ficha_clinica: { Args: { _id: string; _parecer: string }; Returns: string };
       claim_due_messages: { Args: { _limit?: number }; Returns: MessageQueueRow[] };
       converter_lead_em_paciente: { Args: { _lead_id: string }; Returns: string };
       aprovar_solicitacao_acesso: { Args: { _id: string; _nivel: AppRole; _profissional_id?: string | null; _criar_profissional?: boolean }; Returns: string | null };
