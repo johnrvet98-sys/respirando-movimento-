@@ -306,7 +306,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar estabilidade vertebral, exame neurológico e restrições de mobilização. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar transferências e marcha com proteção definida pela equipe.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Confirmar estabilidade vertebral, restrições de flexão, rotação e carga; novo déficit motor, alteração esfincteriana ou anestesia perineal exige atendimento emergencial.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -322,7 +322,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar segmento fraturado, estabilidade e restrições de movimento do ombro ou cotovelo. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar alcance e atividades de membro superior após liberação.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Conferir integridade neurovascular e estabilidade da fratura; não aplicar resistência ou apoio no braço sem autorização.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -338,7 +338,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar nível da fratura, estabilidade e restrições de rotação e carga. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar preensão e tarefas manuais após liberação.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Confirmar estabilidade da articulação radioulnar e restrições de rotação do antebraço; dor crescente sob imobilização requer avaliação urgente.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -354,7 +354,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar integridade do mecanismo extensor e limites de flexão e apoio. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar marcha, transferências e escadas após liberação.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Confirmar integridade do mecanismo extensor e limites de flexão e extensão resistida.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -370,7 +370,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar diagnóstico diferencial, tolerância ao sentar e orientações médicas. A referência é ponto de partida para revisão, não validação de protocolo específico. Revisão de coccigodinia, não protocolo específico de consolidação de fratura.",
       "Objetivos": "Preservar função permitida e recuperar transferências e tolerância às posições habituais.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Evitar pressão direta dolorosa; sintomas neurológicos ou esfincterianos novos exigem investigação urgente.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -386,7 +386,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar localização da fratura, procedimento e autorização de apoio; diretriz citada é específica de quadril. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar marcha com dispositivo apropriado e transferências.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Confirmar localização, fixação e carga permitida; não extrapolar recomendações de fratura proximal para diáfise ou segmento distal.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -402,7 +402,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar estabilidade, condição de partes moles e autorização de carga. A referência é ponto de partida para revisão, não validação de protocolo específico.",
       "Objetivos": "Preservar função permitida e recuperar marcha e retorno progressivo às demandas de apoio.",
-      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
+      "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada. Vigiar sinais de síndrome compartimental; dor intensa crescente, alterações sensitivas ou motoras exigem atendimento urgente.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
       "Fase subaguda": "Reavaliar restrições e função, selecionar atividades expressamente permitidas pela equipe.",
       "Reabilitação": "Progressão individualizada após confirmação de liberação clínica; documentar resposta.",
@@ -991,7 +991,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar segmento e estabilidade da cintura escapular; uso de tipoia. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar elevação, transporte de objetos e trabalho com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar limites de elevação, suporte do membro e carga; alteração respiratória ou neurovascular nova exige avaliação urgente.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento autorizado de mão, punho e cotovelo.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar alcance do ombro e carga no membro superior somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de alcance do ombro e carga no membro superior com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1007,7 +1007,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar envolvimento da glenoide, colo ou corpo e lesões torácicas associadas. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência de cuidados pós-operatórios; não extrapolar para tratamento conservador.",
       "Objetivos": "Recuperar alcance e tarefas acima da cabeça com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Considerar lesões torácicas associadas e restrições do ombro; dispneia nova exige avaliação urgente.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade distal e posicionamento protegido.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar controle escapular e amplitude glenoumeral liberada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de controle escapular e amplitude glenoumeral liberada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1023,7 +1023,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar tuberosidades, estabilidade e restrições após fixação ou artroplastia. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência restrita a fratura pouco desviada do colo anatômico tratada conservadoramente.",
       "Objetivos": "Recuperar vestir-se, higiene e alcance com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Respeitar estabilidade e restrições de rotação, elevação e resistência conforme tratamento.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção do ombro e mobilidade distal autorizada.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude ativa e capacidade muscular conforme liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de amplitude ativa e capacidade muscular conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1039,7 +1039,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade da diáfise, órtese e função do nervo radial. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência para tratamento conservador de padrão oblíquo simples; confirmar adequação da órtese e estabilidade.",
       "Objetivos": "Recuperar preensão, alcance e transporte com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Monitorar função do nervo radial; nova perda de extensão do punho ou dedos exige avaliação.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade distal permitida e avaliação da função radial.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento do ombro e cotovelo e carga autorizada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de movimento do ombro e cotovelo e carga autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1055,7 +1055,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, estabilidade da fixação e função ulnar. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência para fixação com placa de padrão articular e metafisário simples; não extrapolar para outras técnicas.",
       "Objetivos": "Recuperar alimentação, higiene e alcance com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Evitar apoio e extensão resistida sem liberação, especialmente se houve abordagem do tríceps ou osteotomia do olécrano.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar controle de edema e mobilidade de mão permitida.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude do cotovelo sem comprometer fixação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de amplitude do cotovelo sem comprometer fixação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1071,7 +1071,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar mecanismo extensor do cotovelo e fixação. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte específica para fixação com cerclagem compressiva; confirmar estabilidade e restrições de extensão resistida com cirurgião.",
       "Objetivos": "Recuperar empurrar e apoiar o membro quando liberado com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar integridade do mecanismo extensor; não avançar extensão resistida ou apoio sem autorização.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção da extensão ativa ou resistida quando restrita.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar flexão e extensão liberadas, progressão de tríceps autorizada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de flexão e extensão liberadas, progressão de tríceps autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1087,7 +1087,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do cotovelo e lesões ligamentares associadas. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. A fonte diferencia tratamento segundo estabilidade e lesões associadas; não presumir liberação de rotação ou carga.",
       "Objetivos": "Recuperar girar maçanetas e tarefas manuais com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Considerar instabilidade do cotovelo e lesões associadas no antebraço; respeitar limites de rotação e apoio.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilidade de mão e punho permitida.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar flexoextensão e rotação do antebraço conforme estabilidade somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de flexoextensão e rotação do antebraço conforme estabilidade com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1103,7 +1103,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do punho, imobilização e sintomas do mediano. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência para padrão extra-articular com desvio dorsal tratado com gesso.",
       "Objetivos": "Recuperar tarefas finas, autocuidado e carga com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Conferir restrições de pronação, supinação e carga; parestesias progressivas ou dor intensa sob gesso exigem avaliação.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento autorizado dos dedos e controle de edema.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade do punho, rotação e preensão após liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade do punho, rotação e preensão após liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1119,7 +1119,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar localização, estabilidade e risco de não consolidação. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência específica para tubérculo do escafoide; não extrapolar para cintura ou polo proximal.",
       "Objetivos": "Recuperar apoio de mão e carga após confirmação de consolidação com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Não presumir consolidação pela redução da dor; confirmar estabilidade e liberação antes de apoio ou resistência do punho.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger punho e polegar conforme imobilização.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento e preensão somente após liberação específica somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de movimento e preensão somente após liberação específica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1135,7 +1135,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar alinhamento rotacional, estabilidade e órtese. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência pós-operatória; confirmar tipo de lesão, estabilidade e restrições individuais.",
       "Objetivos": "Recuperar escrita, pinça e manipulação com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Observar desalinhamento rotacional e restrições de preensão; respeitar estabilidade e lesões tendíneas associadas.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar movimento dos dedos permitido sem comprometer alinhamento.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade digital e força de preensão autorizada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade digital e força de preensão autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1151,7 +1151,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar segmento, alinhamento, tendões e estabilidade articular. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte para padrão estável extra-articular transversal; outras fraturas ou lesões tendíneas exigem protocolo próprio.",
       "Objetivos": "Recuperar pinça, destreza e preensão com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar estabilidade, alinhamento e integridade tendínea; não forçar mobilização ou preensão contra restrições.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger a fratura e manter movimento digital permitido.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar deslizamento tendíneo e amplitude liberada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de deslizamento tendíneo e amplitude liberada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1167,7 +1167,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade cervical, órtese e exame neurológico. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar autocuidado e atividades de coluna liberadas com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Não realizar manipulação ou mobilização cervical sem confirmação de estabilidade e autorização especializada; novo déficit neurológico exige urgência.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar posicionamento e transferências autorizados.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e controle cervical somente com liberação específica somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade e controle cervical somente com liberação específica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1183,7 +1183,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade vertebral, função neurológica e restrições de tronco. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar tarefas domésticas e mobilidade comunitária com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar estabilidade e restrições de movimento; deterioração neurológica ou respiratória exige avaliação urgente.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências protegidas e função respiratória conforme avaliação.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha e capacidade de tronco dentro das restrições somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de marcha e capacidade de tronco dentro das restrições com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1199,7 +1199,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade do anel pélvico, lesões associadas e apoio permitido. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar locomoção e independência nas transferências com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar estabilidade do anel pélvico e carga autorizada; novos sinais de instabilidade hemodinâmica ou déficit neurológico exigem urgência.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências e exercícios permitidos sem contrariar apoio.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha assistida e força conforme liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de marcha assistida e força conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1215,7 +1215,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar congruência articular, abordagem cirúrgica e carga permitida. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte específica de fixação das duas colunas; carga e movimento dependem da autorização cirúrgica.",
       "Objetivos": "Recuperar marcha, escadas e atividades de quadril com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Respeitar carga e restrições de quadril específicas da fixação e abordagem; não liberar apoio por tempo isolado.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar transferências com proteção do quadril.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude e marcha assistida conforme autorização somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de amplitude e marcha assistida conforme autorização com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1231,7 +1231,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar tratamento, função prévia, risco de queda e instruções de apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar independência domiciliar e comunitária com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Distinguir osteossíntese de artroplastia; seguir carga e precauções individualizadas, sem impor restrições universais.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar mobilização e transferências assistidas quando autorizadas.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar marcha e força funcional conforme condição clínica somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de marcha e força funcional conforme condição clínica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1247,7 +1247,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar superfície articular, fixação e restrições do joelho. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte específica de fixação em ponte de fratura extra-articular multifragmentária; não extrapolar limites de carga para outros padrões.",
       "Objetivos": "Recuperar escadas e tarefas com apoio com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar estabilidade da fixação, carga permitida e limites de movimento do joelho.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar atividades permitidas e transferências protegidas.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude do joelho, marcha e força conforme liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de amplitude do joelho, marcha e força conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1263,7 +1263,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar depressão articular, estabilidade e lesões ligamentares ou meniscais. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Referência específica de fixação do platô medial com cisalhamento e depressão; vigiar sinais de síndrome compartimental.",
       "Objetivos": "Recuperar marcha, degraus e agachamento liberado com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Respeitar restrições de carga e mobilidade; suspeita de síndrome compartimental exige avaliação emergencial.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger apoio e movimento conforme instruções cirúrgicas.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar amplitude de joelho e progressão de carga autorizada somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de amplitude de joelho e progressão de carga autorizada com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1279,7 +1279,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade da mortise, sindesmose e restrições de apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar equilíbrio e caminhada em terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar estabilidade sindesmótica, condição da ferida e limites de carga; não avançar apoio sem liberação.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção da articulação e controle de edema.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e marcha conforme liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade e marcha conforme liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1295,7 +1295,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar envolvimento subtalar, condição de partes moles e apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar tolerância a apoio prolongado e terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Respeitar restrições de apoio e condição das partes moles; deterioração da pele ou ferida exige avaliação.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger retropé e monitorar pele.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade autorizada de tornozelo e retropé, progressão de marcha somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade autorizada de tornozelo e retropé, progressão de marcha com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1311,7 +1311,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar localização, vascularização, estabilidade e risco de complicações. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar marcha e atividades de apoio autorizadas com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Confirmar consolidação e seguimento ortopédico pelo risco de osteonecrose; não liberar carga por melhora da dor isoladamente.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteger apoio e amplitude conforme orientação.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento e carga somente após reavaliação ortopédica somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de movimento e carga somente após reavaliação ortopédica com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1327,7 +1327,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar raio afetado, localização e estabilidade; distinguir quinto metatarso proximal. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar calçados habituais e caminhada com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Distinguir localização e padrão, incluindo base do quinto metatarso e lesões tarsometatarsais associadas; carga depende da estabilidade.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção do antepé e apoio permitido.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar mobilidade e marcha conforme consolidação e liberação somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de mobilidade e marcha conforme consolidação e liberação com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
@@ -1343,7 +1343,7 @@ conteudos.push(...[
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar dedo afetado, alinhamento, feridas e estabilidade. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão. Fonte para dedos menores; não extrapolar para hálux ou lesões abertas.",
       "Objetivos": "Recuperar calçado, caminhada e propulsão com segurança, respeitando estabilidade e objetivos individuais.",
-      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada.",
+      "Contraindicações": "Não mobilizar ou carregar segmento sem conhecer restrições. Dor desproporcional, alteração neurovascular, ferida ou deterioração exigem avaliação apropriada. Distinguir hálux de dedos menores e verificar alinhamento, lesão aberta e restrições de apoio.",
       "Fase aguda": "Conferir diagnóstico, tratamento conservador ou cirúrgico, órtese, restrições e autorização da equipe; considerar proteção e calçado conforme orientação.",
       "Fase subaguda": "Reavaliar sintomas, edema, função e restrições; selecionar movimento permitido e adaptação de marcha somente na amplitude e carga autorizadas.",
       "Reabilitação": "Progressão individualizada de movimento permitido e adaptação de marcha com medidas objetivas e revisão de restrições; não prescrever prazos universais.",
