@@ -43,3 +43,14 @@ describe("Biblioteca de testes especiais",()=>{
  for(const f of conteudos.filter(x=>x.categoria==="Testes especiais"))for(const k of ["Objetivo","Execução","Interpretação","Limitações","Contraindicações"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
  });
 });
+
+describe("Biblioteca de exercícios",()=>{
+ it("preenche todos os exercícios catalogados por região",()=>{
+ const esperados=Object.entries(inventario["Exercícios"]).flatMap(([r,ts])=>ts.map(t=>r+"|"+t)).sort();
+ const reais=conteudos.filter(x=>x.categoria==="Exercícios").map(x=>x.regiao+"|"+x.titulo).sort();
+ expect(esperados).toHaveLength(26);expect(reais).toEqual(esperados);
+ });
+ it("exige nove campos de cada exercício",()=>{
+ for(const f of conteudos.filter(x=>x.categoria==="Exercícios"))for(const k of ["Objetivo","Nível","Posição inicial","Execução","Séries","Repetições","Duração","Progressão","Precauções"])expect(f.campos[k]?.trim().length??0).toBeGreaterThan(0);
+ });
+});
