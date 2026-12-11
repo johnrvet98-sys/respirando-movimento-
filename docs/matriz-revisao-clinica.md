@@ -72,15 +72,15 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Tornozelo e pé | Tendinopatia dos fibulares | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Protocolos | Tornozelo e pé | Metatarsalgia | https://www.who.int/health-topics/rehabilitation | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Clavícula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/clavicle-fractures/basic-technique/postoperative-treatment | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Escápula | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Úmero proximal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Diáfise do úmero | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Úmero distal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Escápula | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/scapula/basic-technique/postoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Úmero proximal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-humerus/isolated-anatomical-neck-slight-displacement/nonoperative | Fonte por subtipo localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Diáfise do úmero | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/humeral-shaft/simple-fracture-oblique-30/nonoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Úmero distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-humerus/complete-articular-simple-articular-simple-metaphyseal/orif-plate-fixation | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Olécrano | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Cabeça do rádio | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Rádio distal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Escafoide | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Metacarpos | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Rádio distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-forearm/extraarticular-fracture-of-the-radius-with-dorsal-displacement-or-tilt/nonoperative-treatment-cast | Fonte por subtipo localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Escafoide | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/carpal-bones/scaphoid-tubercle/nonoperative-treatment | Fonte por subtipo localizada; revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Metacarpos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/metacarpals/further-reading/postoperative-treatment-phases | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Falanges da mão | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Vértebra cervical | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Vértebra torácica | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Conferir aplicabilidade | Pendente |
@@ -88,7 +88,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Acetábulo | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
 | Protocolos | Fraturas | Colo do fêmur | https://www.nice.org.uk/guidance/CG124/chapter/recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Fêmur distal | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
-| Protocolos | Fraturas | Platô tibial | https://www.aofoundation.org/our-services-and-resources/ao-surgery-reference | Geral: complementar | Pendente |
+| Protocolos | Fraturas | Platô tibial | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-tibia/medial-plateau-split-depression-fracture/orif-conventional-plating | Fonte por subtipo localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Tornozelo (maleolar) | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Calcâneo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Tálus | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
