@@ -1359,12 +1359,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Coluna",
     "titulo": "Lasègue",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/29253501/",
     "campos": {
       "Objetivo": "Investigar mecanossensibilidade neural lombossacra.",
       "Execução": "Em decúbito dorsal, elevar passivamente o membro com joelho estendido, registrando distribuição e comportamento dos sintomas.",
       "Interpretação": "Reprodução de sintomas habituais irradiados, diferenciando tensão muscular.",
-      "Limitações": "Restrição de quadril e encurtamento muscular podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Restrição de quadril e encurtamento muscular podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Evitar provocação em trauma ou suspeita de comprometimento neurológico grave."
     }
   },
@@ -1372,12 +1372,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Coluna",
     "titulo": "Slump",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/29253501/",
     "campos": {
       "Objetivo": "Examinar resposta a carga neurodinâmica.",
       "Execução": "Em posição sentada, combinar movimentos graduados de tronco, pescoço e membro inferior conforme técnica revisada, com diferenciação estrutural.",
       "Interpretação": "Registrar alteração dos sintomas habituais com mudança de posição.",
-      "Limitações": "Resposta sensorial também ocorre em pessoas assintomáticas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Resposta sensorial também ocorre em pessoas assintomáticas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Evitar tensão sustentada ou intensa em quadro altamente irritável."
     }
   },
@@ -1489,12 +1489,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Cotovelo",
     "titulo": "Cozen",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33814224/",
     "campos": {
       "Objetivo": "Investigar dor lateral relacionada aos extensores do punho.",
       "Execução": "Com antebraço estabilizado, solicitar extensão resistida do punho na posição padronizada.",
       "Interpretação": "Reprodução da dor lateral habitual.",
-      "Limitações": "Não diferencia todas as causas de dor lateral. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Não diferencia todas as causas de dor lateral. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Evitar resistência em lesão aguda ou restrição cirúrgica."
     }
   },
@@ -1502,12 +1502,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Cotovelo",
     "titulo": "Mill",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33814224/",
     "campos": {
       "Objetivo": "Investigar provocação de sintomas laterais por alongamento dos extensores.",
       "Execução": "Combinar pronação, flexão do punho e extensão do cotovelo de modo gradual.",
       "Interpretação": "Registrar dor lateral habitual.",
-      "Limitações": "Tensão neural e outras estruturas podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Tensão neural e outras estruturas podem interferir. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A revisão aborda testes de provocação lateral, mas a evidência específica desta manobra é limitada.",
       "Contraindicações": "Não forçar amplitude em trauma ou irritabilidade elevada."
     }
   },
@@ -1515,12 +1515,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Cotovelo",
     "titulo": "Maudsley",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33814224/",
     "campos": {
       "Objetivo": "Investigar dor lateral durante resistência à extensão do dedo médio.",
       "Execução": "Solicitar extensão resistida do dedo médio com antebraço apoiado.",
       "Interpretação": "Registrar localização da dor e resposta à resistência.",
-      "Limitações": "Não distingue de forma confiável epicondilalgia de outras condições. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Não distingue de forma confiável epicondilalgia de outras condições. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A revisão aborda testes de provocação lateral, mas a evidência específica desta manobra é limitada.",
       "Contraindicações": "Evitar carga em suspeita de lesão tendínea aguda."
     }
   },
@@ -1528,12 +1528,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Punho e mão",
     "titulo": "Phalen",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/37366626/",
     "campos": {
       "Objetivo": "Investigar sintomas compatíveis com compressão do mediano.",
       "Execução": "Manter flexão de punhos confortável por intervalo padronizado pelo profissional.",
       "Interpretação": "Registrar parestesias no território mediano e tempo de aparecimento.",
-      "Limitações": "Resultado negativo não exclui síndrome do túnel do carpo. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Resultado negativo não exclui síndrome do túnel do carpo. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Respeitar restrições do punho e interromper se sintomas intensos."
     }
   },
@@ -1541,12 +1541,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Punho e mão",
     "titulo": "Tinel",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/37366626/",
     "campos": {
       "Objetivo": "Investigar irritabilidade do nervo mediano no carpo.",
       "Execução": "Percutir suavemente sobre o trajeto do nervo no túnel do carpo.",
       "Interpretação": "Registrar parestesia irradiada no território correspondente.",
-      "Limitações": "Sensibilidade variável; dor local isolada é inespecífica. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Sensibilidade variável; dor local isolada é inespecífica. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Evitar percussão sobre ferida ou área operada sem liberação."
     }
   },
@@ -1554,12 +1554,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Punho e mão",
     "titulo": "Finkelstein",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6103758/",
     "campos": {
       "Objetivo": "Investigar dor no primeiro compartimento extensor.",
       "Execução": "Profissional mobiliza polegar e punho suavemente conforme técnica de Finkelstein, distinguindo-a da manobra de Eichhoff.",
       "Interpretação": "Registrar dor radial habitual.",
-      "Limitações": "Outras causas de dor radial podem reproduzir sintomas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Outras causas de dor radial podem reproduzir sintomas. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Distinguir a técnica de Finkelstein da variante de Eichhoff; o estudo comparativo em indivíduos assintomáticos não estabelece sensibilidade clínica.",
       "Contraindicações": "Evitar manobra forçada em suspeita de fratura."
     }
   },
@@ -1567,12 +1567,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Quadril",
     "titulo": "FADIR",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40692936/",
     "campos": {
       "Objetivo": "Investigar sintomas relacionados ao quadril em flexão e rotação.",
       "Execução": "Combinar flexão, adução e rotação interna passivas dentro da amplitude permitida.",
       "Interpretação": "Registrar reprodução de dor habitual e localização.",
-      "Limitações": "Não confirma impacto femoroacetabular ou lesão labral isoladamente. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Não confirma impacto femoroacetabular ou lesão labral isoladamente. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Respeitar precauções de artroplastia, trauma e restrições."
     }
   },
@@ -1580,12 +1580,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Quadril",
     "titulo": "FABER",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/40692936/",
     "campos": {
       "Objetivo": "Investigar dor e mobilidade do quadril em posição combinada.",
       "Execução": "Posicionar quadril em flexão, abdução e rotação externa com apoio e estabilização apropriados.",
       "Interpretação": "Registrar dor anterior ou posterior e assimetria de amplitude.",
-      "Limitações": "Diversas estruturas podem provocar dor. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Diversas estruturas podem provocar dor. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. A fonte avalia desempenho diagnóstico em populações específicas; não extrapolar resultados nem usar a manobra isoladamente.",
       "Contraindicações": "Evitar amplitude contraindicada após cirurgia."
     }
   },
