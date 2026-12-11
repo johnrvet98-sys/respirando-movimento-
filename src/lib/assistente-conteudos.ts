@@ -26,13 +26,13 @@ export const conteudos: ConteudoClinico[] = [
  "Contexto":"Triagem de dor lombar; não constitui lista universal de emergência.",
  "Fazer":"Investigar causas específicas quando sintomas são novos ou mudam.",
  "Evitar":"Classificar automaticamente a queixa como mecânica.",
- "Sinais de alerta":"Suspeita de síndrome da cauda equina, infecção, câncer ou fratura exige investigação.",
+ "Sinais de alerta":"Suspeita de síndrome da cauda equina, infecção, câncer ou fratura exige investigação. A ausência de um sinal isolado não exclui doença grave; documentar incerteza e destino.",
  "Encaminhamento":"Suspeita de emergência neurológica requer atendimento imediato."}},
  {categoria:"Conduta clínica",regiao:"Geral",titulo:"Reavaliação",referencia:tornozelo,campos:{
  "Objetivo da sessão":"Comparar medidas iniciais e atuais de função.",
  "Intervenções":"Repetir medidas pertinentes, registrar resposta e discutir metas.",
  "Dosagem":"Individualizar após avaliação; sem dose padrão.",
- "Precauções":"Investigar piora inesperada antes de progredir.",
+ "Precauções":"Investigar piora inesperada antes de progredir. Comparar medidas sob condições equivalentes e investigar deterioração antes de aumentar carga.",
  "Reavaliação":"Documentar limitações restantes e decisão profissional."}},
  {categoria:"Testes especiais",regiao:"Ombro",titulo:"Jobe",referencia:ombro,campos:{
  "Objetivo":"Investigar achados compatíveis com comprometimento do supraespinal.",
@@ -65,11 +65,11 @@ export const conteudos: ConteudoClinico[] = [
  "Orientações":"Anote atividades que ficaram difíceis, mudanças nos sintomas e dúvidas para a próxima consulta.",
  "Cuidados":"Siga as orientações individualizadas da equipe.",
  "Exercícios domiciliares":"Somente os selecionados pelo profissional responsável.",
- "Quando procurar ajuda":"Procure orientação se surgirem sintomas novos ou piora inesperada."}},
+ "Quando procurar ajuda":"Procure orientação se surgirem sintomas novos ou piora inesperada. Não espere registrar todos os sintomas para procurar atendimento em uma emergência."}},
  {categoria:"Decisão clínica",regiao:"Geral",titulo:"Raciocínio diferencial",referencia:ombro,campos:{
  "Hipóteses":"Registrar possibilidades compatíveis com história e exame.",
  "Dados de avaliação":"Combinar achados subjetivos e objetivos.",
- "Sinais de alerta":"Registrar investigação e necessidade de encaminhamento.",
+ "Sinais de alerta":"Registrar investigação e necessidade de encaminhamento. Registrar hipóteses alternativas e dados ainda não investigados; não concluir ausência de risco com exame incompleto.",
  "Alternativas":"Explicitar incerteza e diagnósticos diferenciais.",
  "Justificativa":"Documentar por que os achados sustentam ou enfraquecem cada hipótese; não produzir diagnóstico automático."}}
 ];
@@ -279,7 +279,7 @@ conteudos.push(...[
       "Orientações": "Reserve um momento para revisar o plano combinado com seu fisioterapeuta. Anote dúvidas e dificuldades.",
       "Cuidados": "Não altere a carga ou frequência por conta própria. Confirme as restrições individuais.",
       "Exercícios domiciliares": "Inserir somente os exercícios, parâmetros e precauções definidos no atendimento.",
-      "Quando procurar ajuda": "Entre em contato com a equipe se houver piora inesperada ou dificuldade para executar o plano; em emergência, procure atendimento imediato."
+      "Quando procurar ajuda": "Entre em contato com a equipe se houver piora inesperada ou dificuldade para executar o plano; em emergência, procure atendimento imediato. Interrompa o exercício se surgir fraqueza nova, desmaio ou falta de ar súbita e procure atendimento imediato."
     }
   },
   {
@@ -291,7 +291,7 @@ conteudos.push(...[
       "Orientações": "Leve exames pertinentes, lista de medicamentos e informações sobre tratamentos anteriores. Preparar perguntas e preferências para decisão compartilhada.",
       "Cuidados": "Informe cirurgias, restrições, alergias e mudanças recentes de saúde.",
       "Exercícios domiciliares": "Leve o plano anterior, se houver, para revisão.",
-      "Quando procurar ajuda": "Não aguarde a consulta marcada se houver uma emergência."
+      "Quando procurar ajuda": "Não aguarde a consulta marcada se houver uma emergência. Leve a lista de medicamentos e restrições, mas não espere a consulta em caso de emergência."
     }
   }
 ]);
@@ -602,7 +602,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Documentar história, função, objetivos e medidas iniciais.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
       "Dosagem": "Individualizar e documentar parâmetros.",
-      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento. Documentar consentimento, restrições, risco de queda e triagem antes de testes provocativos.",
       "Reavaliação": "Registrar resposta e próximos passos."
     }
   },
@@ -615,7 +615,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Registrar resposta anterior e revisar objetivos da sessão.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
       "Dosagem": "Individualizar e documentar parâmetros.",
-      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento. Confirmar alterações de medicação, cirurgia e restrições desde a sessão anterior.",
       "Reavaliação": "Registrar resposta e próximos passos."
     }
   },
@@ -628,7 +628,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Comparar metas, autonomia e necessidades de continuidade.",
       "Intervenções": "Selecionar e registrar intervenções pelo profissional.",
       "Dosagem": "Individualizar e documentar parâmetros.",
-      "Precauções": "Verificar restrições, alterações clínicas e consentimento.",
+      "Precauções": "Verificar restrições, alterações clínicas e consentimento. Registrar limitações restantes, orientações de retorno e necessidades de seguimento.",
       "Reavaliação": "Registrar resposta e próximos passos."
     }
   },
@@ -641,7 +641,7 @@ conteudos.push(...[
       "Contexto": "Registrar motivo, urgência avaliada pelo profissional e destino.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
       "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
-      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações. Definir urgência, serviço de destino e orientação de retorno; não adiar atendimento emergencial.",
       "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
     }
   },
@@ -654,7 +654,7 @@ conteudos.push(...[
       "Contexto": "Conferir instruções cirúrgicas e restrições de carga e movimento.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
       "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
-      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações. Dispneia súbita, dor torácica ou perda neurovascular nova exigem atendimento imediato.",
       "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
     }
   },
@@ -667,7 +667,7 @@ conteudos.push(...[
       "Contexto": "Comparar medidas e tarefas relevantes com avaliação inicial.",
       "Fazer": "Documentar achados, restrições e decisão profissional.",
       "Evitar": "Usar regras genéricas como substituição da avaliação individual.",
-      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações.",
+      "Sinais de alerta": "Investigar alterações inesperadas e possíveis complicações. Interromper teste se surgirem sintomas novos preocupantes; investigar antes de repetir.",
       "Encaminhamento": "Definir necessidade e urgência segundo avaliação clínica."
     }
   }
@@ -1966,7 +1966,7 @@ conteudos.push(...[
       "Contexto": "Distribuição dos sintomas, função e exame neurológico pertinente.",
       "Fazer": "Investigar sinais neurológicos, mudanças de sintomas e limitações; documentar tarefas toleradas.",
       "Evitar": "Repouso prolongado indiscriminado e atribuir causa anatômica sem evidência.",
-      "Sinais de alerta": "Alteração esfincteriana recente, anestesia em sela ou fraqueza progressiva. Lista não exaustiva.",
+      "Sinais de alerta": "Alteração esfincteriana recente, anestesia em sela ou fraqueza progressiva. Lista não exaustiva. Suspeita de cauda equina exige avaliação emergencial, não sessão de exercício.",
       "Encaminhamento": "Encaminhar imediatamente se suspeita de cauda equina; investigar outras causas específicas."
     }
   },
@@ -1979,7 +1979,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Recuperar marcha, transferências e participação.",
       "Intervenções": "Educação e atividade graduada selecionadas após avaliação; registrar resposta.",
       "Dosagem": "Tempo de atividade, amplitude e carga definidos individualmente. Sem dosagem automática.",
-      "Precauções": "Monitorar sintomas distais e mudanças neurológicas.",
+      "Precauções": "Monitorar sintomas distais e mudanças neurológicas. Interromper diante de déficit progressivo ou suspeita de cauda equina e encaminhar imediatamente.",
       "Reavaliação": "Repetir medidas de função e exame pertinente."
     }
   },
@@ -1992,7 +1992,7 @@ conteudos.push(...[
       "Contexto": "Mobilidade cervical, função do braço e sintomas neurológicos.",
       "Fazer": "Registrar história, trauma, exame neurológico e restrições.",
       "Evitar": "Manobras provocativas sem triagem ou forçar amplitude.",
-      "Sinais de alerta": "Déficit progressivo, alterações de marcha ou suspeita vascular. Lista não exaustiva.",
+      "Sinais de alerta": "Déficit progressivo, alterações de marcha ou suspeita vascular. Lista não exaustiva. Sintomas neurológicos súbitos ou suspeita vascular exigem atendimento emergencial.",
       "Encaminhamento": "Avaliação urgente quando houver suspeita de comprometimento grave."
     }
   },
@@ -2005,7 +2005,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Melhorar tolerância às atividades cervicais e do braço.",
       "Intervenções": "Movimento ativo e controle cervical/escapular individualizados após triagem.",
       "Dosagem": "Registrar amplitude, resistência e resposta. Sem dosagem automática.",
-      "Precauções": "Respeitar restrições e investigar sintomas neurológicos novos.",
+      "Precauções": "Respeitar restrições e investigar sintomas neurológicos novos. Não realizar manipulação em suspeita de instabilidade, mielopatia ou comprometimento vascular.",
       "Reavaliação": "Reavaliar função, amplitude e sintomas irradiados."
     }
   },
@@ -2018,7 +2018,7 @@ conteudos.push(...[
       "Contexto": "Dor com alcance, carga e limitação de movimento.",
       "Fazer": "Comparar amplitude ativa/passiva, força e demandas de trabalho.",
       "Evitar": "Interpretar teste provocativo isolado como diagnóstico.",
-      "Sinais de alerta": "Trauma com perda abrupta de função, deformidade ou suspeita de infecção. Lista não exaustiva.",
+      "Sinais de alerta": "Trauma com perda abrupta de função, deformidade ou suspeita de infecção. Lista não exaustiva. Não realizar manobras provocativas quando houver suspeita de fratura ou luxação.",
       "Encaminhamento": "Encaminhar conforme suspeita de lesão grave."
     }
   },
@@ -2031,7 +2031,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Recuperar alcance e capacidade de carga.",
       "Intervenções": "Selecionar exercícios de mobilidade e resistência conforme avaliação.",
       "Dosagem": "Registrar amplitude, resistência, repetições e tolerância. Sem dosagem automática.",
-      "Precauções": "Respeitar estabilidade e restrições após cirurgia.",
+      "Precauções": "Respeitar estabilidade e restrições após cirurgia. Conferir limites de amplitude e resistência após reparo tendíneo.",
       "Reavaliação": "Comparar alcance, função e força."
     }
   },
@@ -2044,7 +2044,7 @@ conteudos.push(...[
       "Contexto": "Dor relacionada a preensão ou movimento do punho; fonte específica para dor lateral.",
       "Fazer": "Investigar carga, força de preensão e sintomas neurais.",
       "Evitar": "Aplicar mesma conduta à dor medial sem diferencial.",
-      "Sinais de alerta": "Trauma, deformidade ou déficit neurológico progressivo. Lista não exaustiva.",
+      "Sinais de alerta": "Trauma, deformidade ou déficit neurológico progressivo. Lista não exaustiva. Avaliar circulação e sensibilidade após trauma antes de estresse articular.",
       "Encaminhamento": "Encaminhar se suspeita de lesão estrutural relevante."
     }
   },
@@ -2057,7 +2057,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Melhorar capacidade de preensão e tarefas manuais.",
       "Intervenções": "Selecionar carga dos músculos pertinentes conforme avaliação; revisar evidência específica para dor medial.",
       "Dosagem": "Registrar resistência e volume tolerado. Sem dosagem automática.",
-      "Precauções": "Evitar carga não autorizada em trauma ou reparo.",
+      "Precauções": "Evitar carga não autorizada em trauma ou reparo. Investigar sintomas neurais novos antes de progredir resistência.",
       "Reavaliação": "Comparar tarefas e força de preensão."
     }
   },
@@ -2070,7 +2070,7 @@ conteudos.push(...[
       "Contexto": "Sintomas sensitivos, motores e limitações manuais; referência específica para túnel do carpo.",
       "Fazer": "Mapear território sensitivo, força e demanda manual.",
       "Evitar": "Atribuir toda parestesia ao nervo mediano.",
-      "Sinais de alerta": "Fraqueza progressiva, alteração vascular ou trauma importante. Lista não exaustiva.",
+      "Sinais de alerta": "Fraqueza progressiva, alteração vascular ou trauma importante. Lista não exaustiva. Mão subitamente fria, pálida ou com perda motora exige avaliação imediata.",
       "Encaminhamento": "Solicitar avaliação apropriada quando houver deterioração."
     }
   },
@@ -2083,7 +2083,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Preservar função e autonomia manual.",
       "Intervenções": "Adaptar tarefas e selecionar movimento autorizado conforme diagnóstico e tratamento.",
       "Dosagem": "Registrar amplitude, carga e frequência individualizadas. Sem dosagem automática.",
-      "Precauções": "Reparos tendíneos e fraturas exigem restrições específicas.",
+      "Precauções": "Reparos tendíneos e fraturas exigem restrições específicas. Não retardar investigação de perda motora progressiva.",
       "Reavaliação": "Reavaliar sensibilidade, força e função."
     }
   },
@@ -2096,7 +2096,7 @@ conteudos.push(...[
       "Contexto": "Limitação de marcha e apoio; referência específica para osteoartrose.",
       "Fazer": "Avaliar capacidade de apoio, marcha e tarefas funcionais.",
       "Evitar": "Presumir osteoartrose em toda dor no quadril.",
-      "Sinais de alerta": "Incapacidade súbita de apoio após trauma ou quadro sistêmico. Lista não exaustiva.",
+      "Sinais de alerta": "Incapacidade súbita de apoio após trauma ou quadro sistêmico. Lista não exaustiva. Não testar marcha forçada quando houver suspeita de fratura.",
       "Encaminhamento": "Encaminhar se suspeita de fratura ou outra condição grave."
     }
   },
@@ -2109,7 +2109,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Melhorar transferências e locomoção.",
       "Intervenções": "Selecionar força, mobilidade e exercício funcional conforme causa e restrições.",
       "Dosagem": "Registrar assistência, carga e distância tolerada. Sem dosagem automática.",
-      "Precauções": "Considerar risco de queda e restrições de artroplastia.",
+      "Precauções": "Considerar risco de queda e restrições de artroplastia. Confirmar carga permitida e necessidade de dispositivo auxiliar.",
       "Reavaliação": "Comparar marcha, transferências e metas."
     }
   },
@@ -2122,7 +2122,7 @@ conteudos.push(...[
       "Contexto": "Dor e limitação do joelho; referência específica para osteoartrose.",
       "Fazer": "Registrar derrame, amplitude, força e capacidade de apoio.",
       "Evitar": "Forçar articulação bloqueada ou progredir carga sem avaliação.",
-      "Sinais de alerta": "Articulação quente com febre, trauma importante ou bloqueio verdadeiro. Lista não exaustiva.",
+      "Sinais de alerta": "Articulação quente com febre, trauma importante ou bloqueio verdadeiro. Lista não exaustiva. Suspeita de infecção articular requer avaliação urgente antes de intervenção.",
       "Encaminhamento": "Avaliar urgentemente suspeita de infecção ou lesão grave."
     }
   },
@@ -2135,7 +2135,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Melhorar marcha, transferências e escadas.",
       "Intervenções": "Selecionar exercícios de quadríceps, quadril e tarefas funcionais quando apropriados.",
       "Dosagem": "Registrar amplitude, resistência e assistência. Sem dosagem automática.",
-      "Precauções": "Respeitar lesões associadas e restrições cirúrgicas.",
+      "Precauções": "Respeitar lesões associadas e restrições cirúrgicas. Distinguir restrições após reparo meniscal ou ligamentar; não aplicar progressão universal.",
       "Reavaliação": "Comparar função, derrame e amplitude."
     }
   },
@@ -2148,7 +2148,7 @@ conteudos.push(...[
       "Contexto": "Limitação de marcha após lesão; referência específica para entorse lateral.",
       "Fazer": "Investigar necessidade de avaliação de fratura e documentar apoio e estabilidade.",
       "Evitar": "Presumir entorse simples ou forçar apoio não liberado.",
-      "Sinais de alerta": "Deformidade, alteração neurovascular ou suspeita de ruptura tendínea. Lista não exaustiva.",
+      "Sinais de alerta": "Deformidade, alteração neurovascular ou suspeita de ruptura tendínea. Lista não exaustiva. Não realizar testes de estresse diante de suspeita de fratura ou lesão instável.",
       "Encaminhamento": "Encaminhar conforme suspeita de fratura ou comprometimento grave."
     }
   },
@@ -2161,7 +2161,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Recuperar marcha e controle postural.",
       "Intervenções": "Mobilidade protegida, força e equilíbrio conforme avaliação e liberação.",
       "Dosagem": "Registrar carga, assistência e desafio postural. Sem dosagem automática.",
-      "Precauções": "Prevenir quedas e respeitar estabilidade.",
+      "Precauções": "Prevenir quedas e respeitar estabilidade. Não avançar treino instável antes de controlar risco de queda.",
       "Reavaliação": "Comparar marcha, equilíbrio e tolerância."
     }
   },
@@ -2174,7 +2174,7 @@ conteudos.push(...[
       "Contexto": "Fratura confirmada com tratamento ortopédico definido.",
       "Fazer": "Conferir estabilidade, órtese, restrições e autorização de carga.",
       "Evitar": "Usar prazo universal ou mobilizar segmento sem autorização.",
-      "Sinais de alerta": "Dor desproporcional, alteração neurovascular, ferida infectada ou deterioração. Lista não exaustiva.",
+      "Sinais de alerta": "Dor desproporcional, alteração neurovascular, ferida infectada ou deterioração. Lista não exaustiva. Suspeita de síndrome compartimental exige atendimento emergencial.",
       "Encaminhamento": "Avaliação imediata se suspeita de complicação grave."
     }
   },
@@ -2187,7 +2187,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Preservar função permitida e recuperar autonomia.",
       "Intervenções": "Treinar transferências, mobilidade e força autorizadas conforme localização.",
       "Dosagem": "Registrar carga permitida, assistência e limites de movimento. Sem dosagem automática.",
-      "Precauções": "Conferir instruções ortopédicas antes de cada progressão.",
+      "Precauções": "Conferir instruções ortopédicas antes de cada progressão. Não liberar carga com base apenas na redução da dor.",
       "Reavaliação": "Documentar função e novas liberações."
     }
   },
@@ -2200,7 +2200,7 @@ conteudos.push(...[
       "Contexto": "Planejamento baseado em demandas reais e avaliação individual. Consenso sobre esporte; critérios ocupacionais exigem avaliação própria.",
       "Fazer": "Identificar tarefas, riscos, capacidade e metas compartilhadas.",
       "Evitar": "Usar apenas tempo decorrido como critério de retorno.",
-      "Sinais de alerta": "Deterioração inesperada ou nova lesão durante progressão. Lista não exaustiva.",
+      "Sinais de alerta": "Deterioração inesperada ou nova lesão durante progressão. Lista não exaustiva. Reavaliar nova lesão ou perda de controle funcional antes de liberar atividade.",
       "Encaminhamento": "Reavaliar e encaminhar conforme necessidade."
     }
   },
@@ -2213,7 +2213,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Recuperar capacidade de executar demandas específicas.",
       "Intervenções": "Treinar tarefas graduadas e documentar desempenho e confiança.",
       "Dosagem": "Registrar carga, volume, pausas e exposição às demandas. Sem dosagem automática.",
-      "Precauções": "Respeitar restrições e critérios específicos da condição. Consenso esportivo não define aptidão ocupacional.",
+      "Precauções": "Respeitar restrições e critérios específicos da condição. Consenso esportivo não define aptidão ocupacional. Documentar demandas específicas e critérios funcionais; não declarar aptidão ocupacional automaticamente.",
       "Reavaliação": "Comparar desempenho com metas e decidir conjuntamente."
     }
   },
@@ -2226,7 +2226,7 @@ conteudos.push(...[
       "Contexto": "Dor persistente; distinguir dor primária e secundária.",
       "Fazer": "Investigar impacto funcional, sono, objetivos e contexto individual.",
       "Evitar": "Invalidar relato ou presumir dano estrutural como única causa.",
-      "Sinais de alerta": "Mudança abrupta de sintomas, sinais sistêmicos ou neurológicos novos. Lista não exaustiva.",
+      "Sinais de alerta": "Mudança abrupta de sintomas, sinais sistêmicos ou neurológicos novos. Lista não exaustiva. Não atribuir automaticamente sintomas novos ao quadro de dor persistente.",
       "Encaminhamento": "Encaminhar conforme avaliação e necessidade interdisciplinar."
     }
   },
@@ -2239,7 +2239,7 @@ conteudos.push(...[
       "Objetivo da sessão": "Melhorar participação e autonomia.",
       "Intervenções": "Educação, atividade escolhida em conjunto e acompanhamento conforme diagnóstico.",
       "Dosagem": "Registrar tolerância, frequência e metas de participação. Sem dosagem automática.",
-      "Precauções": "Adaptar plano à resposta e investigar piora nova.",
+      "Precauções": "Adaptar plano à resposta e investigar piora nova. Investigar mudanças importantes do quadro sem presumir que toda piora seja habitual.",
       "Reavaliação": "Reavaliar função e objetivos valorizados pelo paciente."
     }
   }
@@ -2256,7 +2256,7 @@ conteudos.push(...[
       "Orientações": "Mantenha as atividades que foram liberadas e organize pequenas pausas durante tarefas prolongadas. Converse com a equipe sobre atividades que deseja recuperar.",
       "Cuidados": "Evite permanecer em repouso por longos períodos sem indicação. Não force movimentos que não foram avaliados.",
       "Exercícios domiciliares": "Siga o plano individual de movimento e fortalecimento.",
-      "Quando procurar ajuda": "Procure urgência se surgir perda de controle da urina ou fezes, dormência na região genital ou fraqueza progressiva nas pernas."
+      "Quando procurar ajuda": "Procure urgência se surgir perda de controle da urina ou fezes, dormência na região genital ou fraqueza progressiva nas pernas. Dificuldade nova para urinar também merece atendimento imediato."
     }
   },
   {
@@ -2268,7 +2268,7 @@ conteudos.push(...[
       "Orientações": "Alterne posições durante o dia e ajuste tarefas que exigem muito tempo na mesma postura.",
       "Cuidados": "Evite manipular o pescoço por conta própria ou forçar movimentos dolorosos.",
       "Exercícios domiciliares": "Realize apenas os movimentos cervicais e escapulares orientados.",
-      "Quando procurar ajuda": "Procure avaliação urgente se houver fraqueza progressiva, dificuldade nova para andar ou sintomas neurológicos súbitos."
+      "Quando procurar ajuda": "Procure avaliação urgente se houver fraqueza progressiva, dificuldade nova para andar ou sintomas neurológicos súbitos. Alterações súbitas da fala, visão ou força exigem atendimento imediato."
     }
   },
   {
@@ -2280,7 +2280,7 @@ conteudos.push(...[
       "Orientações": "Observe onde os sintomas começam e até onde chegam. Registre alterações na força, sensibilidade e capacidade de caminhar.",
       "Cuidados": "Não tente alongar intensamente o nervo nem ignore sintomas novos.",
       "Exercícios domiciliares": "Execute somente as atividades liberadas pela equipe.",
-      "Quando procurar ajuda": "Alteração recente de urina ou fezes, dormência em sela ou fraqueza progressiva exige atendimento imediato."
+      "Quando procurar ajuda": "Alteração recente de urina ou fezes, dormência em sela ou fraqueza progressiva exige atendimento imediato. Não aguarde a próxima sessão se surgirem esses sinais."
     }
   },
   {
@@ -2292,7 +2292,7 @@ conteudos.push(...[
       "Orientações": "Organize objetos de uso frequente em altura confortável e ajuste o peso das tarefas de acordo com a orientação recebida.",
       "Cuidados": "Não force alcance ou resistência quando houver restrição médica.",
       "Exercícios domiciliares": "Pratique os exercícios de mobilidade e força indicados.",
-      "Quando procurar ajuda": "Procure avaliação se houver trauma com perda súbita de força, deformidade ou piora inesperada."
+      "Quando procurar ajuda": "Procure avaliação se houver trauma com perda súbita de força, deformidade ou piora inesperada. Após trauma, não tente recolocar articulação deformada por conta própria."
     }
   },
   {
@@ -2304,7 +2304,7 @@ conteudos.push(...[
       "Orientações": "Observe o que consegue fazer ao vestir-se, tomar banho ou alcançar objetos. Compartilhe essas dificuldades na consulta.",
       "Cuidados": "Evite tentar vencer a rigidez com força excessiva.",
       "Exercícios domiciliares": "Faça apenas os movimentos assistidos ou ativos selecionados pelo profissional.",
-      "Quando procurar ajuda": "Procure orientação se a dor aumentar de forma persistente ou surgir perda súbita de função."
+      "Quando procurar ajuda": "Procure orientação se a dor aumentar de forma persistente ou surgir perda súbita de função. Febre com articulação quente e muito dolorosa requer avaliação urgente."
     }
   },
   {
@@ -2316,7 +2316,7 @@ conteudos.push(...[
       "Orientações": "Identifique tarefas que exigem apertar, torcer ou carregar objetos e combine adaptações com o fisioterapeuta.",
       "Cuidados": "Evite aumentar repentinamente o esforço ou repetir tarefas que provocam piora persistente.",
       "Exercícios domiciliares": "Realize exercícios de força e mobilidade prescritos; a fonte trata principalmente de dor lateral.",
-      "Quando procurar ajuda": "Procure avaliação se houver trauma, deformidade, dormência ou fraqueza progressiva."
+      "Quando procurar ajuda": "Procure avaliação se houver trauma, deformidade, dormência ou fraqueza progressiva. Mão fria ou pálida após trauma exige atendimento imediato."
     }
   },
   {
@@ -2328,7 +2328,7 @@ conteudos.push(...[
       "Orientações": "Distribua tarefas manuais ao longo do dia e use adaptações recomendadas pela equipe.",
       "Cuidados": "Não retire órteses ou imobilizações sem autorização. Material educativo; seguir restrições individualizadas.",
       "Exercícios domiciliares": "Execute movimentos de mão e punho somente dentro dos limites definidos.",
-      "Quando procurar ajuda": "Procure avaliação se dedos ficarem frios, pálidos, muito inchados ou perderem sensibilidade de forma súbita."
+      "Quando procurar ajuda": "Procure avaliação se dedos ficarem frios, pálidos, muito inchados ou perderem sensibilidade de forma súbita. Não tente ajustar gesso ou órtese apertada por conta própria; procure atendimento urgente diante desses sinais."
     }
   },
   {
@@ -2340,7 +2340,7 @@ conteudos.push(...[
       "Orientações": "Anote quais dedos apresentam sintomas e em que horário ou tarefa eles surgem.",
       "Cuidados": "Não presuma que todo formigamento seja síndrome do túnel do carpo.",
       "Exercícios domiciliares": "Use apenas orientações e dispositivos indicados para seu caso.",
-      "Quando procurar ajuda": "Procure avaliação se notar perda progressiva de força, sensibilidade ou habilidade manual."
+      "Quando procurar ajuda": "Procure avaliação se notar perda progressiva de força, sensibilidade ou habilidade manual. Fraqueza súbita acompanhada de alteração da fala exige atendimento imediato."
     }
   },
   {
@@ -2352,7 +2352,7 @@ conteudos.push(...[
       "Orientações": "Escolha tarefas e percursos compatíveis com sua capacidade atual. Use apoio quando indicado.",
       "Cuidados": "Evite aumentar distância ou resistência de uma vez e respeite restrições após cirurgia.",
       "Exercícios domiciliares": "Realize os exercícios de mobilidade e força combinados.",
-      "Quando procurar ajuda": "Após uma queda, incapacidade de apoiar a perna ou dor intensa exige avaliação urgente."
+      "Quando procurar ajuda": "Após uma queda, incapacidade de apoiar a perna ou dor intensa exige avaliação urgente. Não force caminhada após queda com suspeita de fratura."
     }
   },
   {
@@ -2364,7 +2364,7 @@ conteudos.push(...[
       "Orientações": "Planeje caminhadas, escadas e tarefas conforme a tolerância e orientação profissional.",
       "Cuidados": "Não force um joelho bloqueado nem ultrapasse restrições de apoio.",
       "Exercícios domiciliares": "Faça os exercícios de quadril e joelho prescritos.",
-      "Quando procurar ajuda": "Procure urgência se o joelho estiver muito quente e inchado com febre, ou houver trauma grave."
+      "Quando procurar ajuda": "Procure urgência se o joelho estiver muito quente e inchado com febre, ou houver trauma grave. Não tente destravar o joelho à força."
     }
   },
   {
@@ -2376,7 +2376,7 @@ conteudos.push(...[
       "Orientações": "Tenha por escrito as orientações sobre apoio, curativo, uso de órtese e movimento. Leve-as a cada consulta.",
       "Cuidados": "Não altere limites de flexão ou apoio por conta própria.",
       "Exercícios domiciliares": "Siga exclusivamente o programa aprovado pela equipe cirúrgica e fisioterapêutica.",
-      "Quando procurar ajuda": "Falta de ar súbita, dor no peito, pé frio ou alteração importante de sensibilidade exige urgência; febre ou secreção na ferida requer avaliação."
+      "Quando procurar ajuda": "Falta de ar súbita, dor no peito, pé frio ou alteração importante de sensibilidade exige urgência; febre ou secreção na ferida requer avaliação. Inchaço novo e doloroso na panturrilha requer avaliação urgente."
     }
   },
   {
@@ -2388,7 +2388,7 @@ conteudos.push(...[
       "Orientações": "Use os recursos de proteção e apoio indicados. Observe a marcha e o inchaço durante as atividades autorizadas.",
       "Cuidados": "Não force apoio se ainda houver restrição ou suspeita de fratura.",
       "Exercícios domiciliares": "Realize os exercícios liberados de mobilidade, força e equilíbrio.",
-      "Quando procurar ajuda": "Procure avaliação se houver deformidade, incapacidade de apoio, piora importante ou alteração da circulação."
+      "Quando procurar ajuda": "Procure avaliação se houver deformidade, incapacidade de apoio, piora importante ou alteração da circulação. Pé subitamente frio ou pálido exige atendimento imediato."
     }
   },
   {
@@ -2400,7 +2400,7 @@ conteudos.push(...[
       "Orientações": "Observe a dor nos primeiros passos e durante o tempo em pé. Converse sobre ajustes de calçado e atividade.",
       "Cuidados": "Evite mudanças bruscas na quantidade de caminhada ou corrida.",
       "Exercícios domiciliares": "Siga os exercícios específicos de pé e tornozelo selecionados.",
-      "Quando procurar ajuda": "Procure avaliação se houver trauma, ferida, dor intensa nova ou perda de sensibilidade."
+      "Quando procurar ajuda": "Procure avaliação se houver trauma, ferida, dor intensa nova ou perda de sensibilidade. Se houver ferida e diabetes ou alteração de sensibilidade, procure avaliação sem atrasar."
     }
   },
   {
@@ -2412,7 +2412,7 @@ conteudos.push(...[
       "Orientações": "Registre a resposta do tendão às atividades diárias; o local da dor ajuda a equipe a selecionar o plano.",
       "Cuidados": "Não aumente corrida, saltos ou resistência sem progressão orientada.",
       "Exercícios domiciliares": "Faça apenas exercícios de carga tendínea definidos para sua condição.",
-      "Quando procurar ajuda": "Estalo súbito com perda de capacidade de impulsionar o pé exige avaliação rápida por suspeita de ruptura."
+      "Quando procurar ajuda": "Estalo súbito com perda de capacidade de impulsionar o pé exige avaliação rápida por suspeita de ruptura. Não teste repetidamente a força de impulso quando houver suspeita de ruptura."
     }
   },
   {
@@ -2424,7 +2424,7 @@ conteudos.push(...[
       "Orientações": "Conheça os limites de apoio, movimento e uso de imobilização indicados pela ortopedia. Organize a casa para facilitar deslocamentos.",
       "Cuidados": "Não teste a consolidação com carga, impacto ou retirada antecipada da imobilização.",
       "Exercícios domiciliares": "Movimente apenas os segmentos e amplitudes autorizados.",
-      "Quando procurar ajuda": "Dor desproporcional, dedos frios ou pálidos, perda de sensibilidade ou falta de ar súbita exige atendimento imediato."
+      "Quando procurar ajuda": "Dor desproporcional, dedos frios ou pálidos, perda de sensibilidade ou falta de ar súbita exige atendimento imediato. Não espere a próxima consulta se a dor intensa aumentar sob o gesso."
     }
   },
   {
@@ -2436,7 +2436,7 @@ conteudos.push(...[
       "Orientações": "Solicite ajuste da altura e treinamento prático com o profissional. Mantenha passagens livres e superfícies estáveis.",
       "Cuidados": "Não improvise a sequência de apoio em escadas ou altere a carga permitida.",
       "Exercícios domiciliares": "Pratique transferências e marcha com supervisão conforme necessidade.",
-      "Quando procurar ajuda": "Procure ajuda se houver quedas, insegurança persistente ou piora da dor durante o apoio."
+      "Quando procurar ajuda": "Procure ajuda se houver quedas, insegurança persistente ou piora da dor durante o apoio. Após queda com lesão ou incapacidade de apoiar, procure avaliação antes de retomar treino."
     }
   },
   {
@@ -2448,7 +2448,7 @@ conteudos.push(...[
       "Orientações": "Melhore iluminação, retire obstáculos dos caminhos e mantenha objetos de uso frequente ao alcance.",
       "Cuidados": "Evite tapetes soltos, subir em móveis ou caminhar sem o dispositivo recomendado.",
       "Exercícios domiciliares": "Pratique exercícios de equilíbrio somente com a segurança indicada.",
-      "Quando procurar ajuda": "Procure avaliação após queda com trauma, perda de consciência ou incapacidade de caminhar."
+      "Quando procurar ajuda": "Procure avaliação após queda com trauma, perda de consciência ou incapacidade de caminhar. Trauma de cabeça com perda de consciência exige atendimento urgente."
     }
   },
   {
@@ -2460,7 +2460,7 @@ conteudos.push(...[
       "Orientações": "Combine metas realistas para trabalho, lazer e esporte. Registre quais tarefas conseguiu retomar.",
       "Cuidados": "Não use apenas o tempo de recuperação para decidir o retorno.",
       "Exercícios domiciliares": "Siga a progressão de tarefas e resistência acordada.",
-      "Quando procurar ajuda": "Procure orientação se surgir nova lesão, perda de função ou piora persistente."
+      "Quando procurar ajuda": "Procure orientação se surgir nova lesão, perda de função ou piora persistente. Não continue a atividade se houver nova instabilidade ou perda súbita de função."
     }
   },
   {
@@ -2472,7 +2472,7 @@ conteudos.push(...[
       "Orientações": "Escolha um local seguro e um horário que facilite seguir seu plano. Marque as sessões realizadas e leve dúvidas à consulta.",
       "Cuidados": "Não compense exercícios esquecidos duplicando a dose sem orientação.",
       "Exercícios domiciliares": "Confira a lista individual de exercícios, frequência, duração e resistência.",
-      "Quando procurar ajuda": "Avise a equipe se não conseguir realizar o plano ou se surgirem sintomas inesperados."
+      "Quando procurar ajuda": "Avise a equipe se não conseguir realizar o plano ou se surgirem sintomas inesperados. Não duplique exercícios esquecidos; peça orientação para ajustar o plano."
     }
   },
   {
@@ -2484,7 +2484,7 @@ conteudos.push(...[
       "Orientações": "Revise as metas alcançadas e o plano de continuidade. Saiba como entrar em contato com a clínica se precisar de reavaliação.",
       "Cuidados": "Não interprete a alta como autorização automática para qualquer atividade de alto impacto.",
       "Exercícios domiciliares": "Mantenha somente o plano de continuidade acordado com o profissional.",
-      "Quando procurar ajuda": "Procure reavaliação se retornar uma limitação importante ou surgir novo sintoma."
+      "Quando procurar ajuda": "Procure reavaliação se retornar uma limitação importante ou surgir novo sintoma. Mantenha o contato da equipe e procure urgência diante de sintomas graves novos."
     }
   },
   {
@@ -2496,7 +2496,7 @@ conteudos.push(...[
       "Orientações": "Registre como a dor interfere no sono, nas atividades e no bem-estar. Combine metas que sejam importantes para você.",
       "Cuidados": "Não se obrigue a aumentar atividades rapidamente nem abandone tratamentos prescritos sem orientação.",
       "Exercícios domiciliares": "Escolha com a equipe atividades graduadas e compatíveis com sua condição.",
-      "Quando procurar ajuda": "Procure avaliação se houver mudança súbita do quadro ou sintomas novos preocupantes."
+      "Quando procurar ajuda": "Procure avaliação se houver mudança súbita do quadro ou sintomas novos preocupantes. Não atribua automaticamente sintomas novos à dor habitual."
     }
   }
 ]);
@@ -2511,7 +2511,7 @@ conteudos.push(...[
     "campos": {
       "Hipóteses": "Considerar causas específicas e complicações; não concluir diagnóstico pela triagem.",
       "Dados de avaliação": "Documentar história, exame pertinente, restrições e incertezas.",
-      "Sinais de alerta": "Registrar sinais presentes, ausentes na avaliação ou não investigados; suspeita de emergência exige atendimento imediato.",
+      "Sinais de alerta": "Registrar sinais presentes, ausentes na avaliação ou não investigados; suspeita de emergência exige atendimento imediato. Não classificar triagem inconclusiva como negativa; documentar destino e urgência.",
       "Alternativas": "Avaliação adicional, encaminhamento ou atendimento urgente conforme julgamento profissional.",
       "Justificativa": "Registrar motivo, destino, urgência e orientações comunicadas."
     }
@@ -2524,7 +2524,7 @@ conteudos.push(...[
     "campos": {
       "Hipóteses": "Escolher instrumento conforme função e objetivo do paciente.",
       "Dados de avaliação": "Registrar população, versão, método, medida inicial e condição de aplicação.",
-      "Sinais de alerta": "Não executar teste funcional quando houver contraindicação ou risco não controlado.",
+      "Sinais de alerta": "Não executar teste funcional quando houver contraindicação ou risco não controlado. Registrar motivo de teste interrompido ou não realizado, sem substituir por zero.",
       "Alternativas": "Medidas autorreferidas, amplitude, força, marcha ou tarefa funcional.",
       "Justificativa": "Comparar somente medidas equivalentes e contextualizar variação."
     }
@@ -2537,7 +2537,7 @@ conteudos.push(...[
     "campos": {
       "Hipóteses": "Reconsiderar hipótese diante de evolução atípica ou resposta insuficiente.",
       "Dados de avaliação": "Comparar achados atuais, anteriores, adesão e mudanças clínicas.",
-      "Sinais de alerta": "Investigar deterioração, sintomas novos e complicações.",
+      "Sinais de alerta": "Investigar deterioração, sintomas novos e complicações. Reconsiderar diagnóstico diante de evolução incompatível e registrar necessidade de investigação adicional.",
       "Alternativas": "Reavaliar, modificar plano ou encaminhar.",
       "Justificativa": "Documentar evidências favoráveis e contrárias e próximos passos."
     }
@@ -2550,7 +2550,7 @@ conteudos.push(...[
     "campos": {
       "Hipóteses": "Relacionar achados ao protocolo compatível com a condição e restrições.",
       "Dados de avaliação": "Conferir diagnóstico, subtipo, fase, tratamento e objetivos.",
-      "Sinais de alerta": "Não usar protocolo para substituir investigação de sinais de alerta.",
+      "Sinais de alerta": "Não usar protocolo para substituir investigação de sinais de alerta. Confirmar versão, indicação e restrições; aprovação da ficha não equivale a autorização para todo paciente.",
       "Alternativas": "Plano individual, avaliação adicional ou encaminhamento.",
       "Justificativa": "Registrar versão selecionada e justificativa das adaptações."
     }
@@ -2563,7 +2563,7 @@ conteudos.push(...[
     "campos": {
       "Hipóteses": "Avaliar se metas e critérios específicos foram atingidos.",
       "Dados de avaliação": "Comparar desempenho, medidas, autonomia e restrições atualizadas.",
-      "Sinais de alerta": "Não liberar carga ou esporte apenas pelo tempo decorrido.",
+      "Sinais de alerta": "Não liberar carga ou esporte apenas pelo tempo decorrido. Registrar critérios atingidos, não atingidos e restrições ainda vigentes.",
       "Alternativas": "Manter, progredir, reavaliar ou encaminhar conforme avaliação.",
       "Justificativa": "Registrar critérios objetivos, decisão e seguimento."
     }
@@ -2578,7 +2578,7 @@ conteudos.push(...[
       "Versão": "Versão autorizada de 10 itens",
       "Instruções": "Transcrever os dez valores de 0 a 5.",
       "Pontuação": "Soma 0–50; percentual = soma × 2.",
-      "Interpretação": "Maior pontuação representa maior limitação autorreferida; sem classificação automática.",
+      "Interpretação": "Maior pontuação representa maior limitação autorreferida; sem classificação automática. Não imputar respostas ausentes nesta implementação; conferir versão autorizada e contexto da mudança.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2592,7 +2592,7 @@ conteudos.push(...[
       "Versão": "Versão autorizada de 10 itens",
       "Instruções": "Transcrever dez respostas de 0 a 5; esta implementação exige todos os itens.",
       "Pontuação": "Soma 0–50; percentual = soma × 2.",
-      "Interpretação": "Maior percentual representa maior limitação; não comparar versões diferentes.",
+      "Interpretação": "Maior percentual representa maior limitação; não comparar versões diferentes. Não calcular percentual com itens faltantes nesta implementação; outras regras dependem da versão autorizada.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2606,7 +2606,7 @@ conteudos.push(...[
       "Versão": "Escala numérica 0–10",
       "Instruções": "Registrar intensidade e contexto da medida.",
       "Pontuação": "Inteiro de 0 a 10.",
-      "Interpretação": "Maior valor representa maior intensidade autorreferida. Interpretar mudança conforme população e contexto, sem limiar universal.",
+      "Interpretação": "Maior valor representa maior intensidade autorreferida. Interpretar mudança conforme população e contexto, sem limiar universal. Registrar contexto temporal e atividade; intensidade isolada não determina gravidade estrutural.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2620,7 +2620,7 @@ conteudos.push(...[
       "Versão": "Graduação manual 0–5",
       "Instruções": "Registrar músculo, lado, posição e método.",
       "Pontuação": "Graduação inteira de 0 a 5.",
-      "Interpretação": "Medida ordinal; não calcular médias como força física.",
+      "Interpretação": "Medida ordinal; não calcular médias como força física. Registrar dor, posição e resistência; não aplicar resistência contra restrições cirúrgicas.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2634,7 +2634,7 @@ conteudos.push(...[
       "Versão": "Goniometria",
       "Instruções": "Registrar articulação, lado, movimento, método e posição.",
       "Pontuação": "Valor em graus.",
-      "Interpretação": "Comparar movimento e método equivalentes.",
+      "Interpretação": "Comparar movimento e método equivalentes. Distinguir amplitude ativa de passiva e não forçar fim de amplitude contraindicado.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2648,7 +2648,7 @@ conteudos.push(...[
       "Versão": "Versão autorizada; três atividades",
       "Instruções": "Registrar três atividades escolhidas pelo paciente e respectivas notas de 0 a 10.",
       "Pontuação": "Média aritmética das três notas.",
-      "Interpretação": "Maior nota representa maior capacidade; repetir as mesmas atividades.",
+      "Interpretação": "Maior nota representa maior capacidade; repetir as mesmas atividades. Manter as mesmas atividades e versão na comparação; não substituir atividade sem documentar a alteração.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2662,7 +2662,7 @@ conteudos.push(...[
       "Versão": "Protocolo padronizado",
       "Instruções": "Registrar tempo obtido por profissional, condições e dispositivo.",
       "Pontuação": "Segundos.",
-      "Interpretação": "Comparar condições equivalentes; não classificar risco automaticamente.",
+      "Interpretação": "Comparar condições equivalentes; não classificar risco automaticamente. Garantir supervisão conforme risco de queda; registrar dispositivo, assistência e teste interrompido.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2676,7 +2676,7 @@ conteudos.push(...[
       "Versão": "Protocolo padronizado",
       "Instruções": "Registrar distância efetivamente cronometrada e tempo em segundos.",
       "Pontuação": "Velocidade = distância / tempo em m/s.",
-      "Interpretação": "Comparar mesmo protocolo, ritmo e assistência.",
+      "Interpretação": "Comparar mesmo protocolo, ritmo e assistência. Registrar percurso efetivamente cronometrado e assistência; interromper se houver risco não controlado.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2690,7 +2690,7 @@ conteudos.push(...[
       "Versão": "Protocolo padronizado",
       "Instruções": "Registrar distância percorrida em teste concluído e condições.",
       "Pontuação": "Metros.",
-      "Interpretação": "Comparar condições equivalentes; registrar interrupções separadamente.",
+      "Interpretação": "Comparar condições equivalentes; registrar interrupções separadamente. Conferir contraindicações e protocolo de segurança antes do teste; interromper diante de sintomas preocupantes e registrar motivo.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
@@ -2704,7 +2704,7 @@ conteudos.push(...[
       "Versão": "Protocolo padronizado",
       "Instruções": "Registrar tempo de execução completa, cadeira e assistência.",
       "Pontuação": "Segundos.",
-      "Interpretação": "Comparar condições equivalentes; não atribuir zero a teste não realizado.",
+      "Interpretação": "Comparar condições equivalentes; não atribuir zero a teste não realizado. Usar cadeira estável; registrar assistência e não insistir se houver risco de queda ou restrição de carga.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   }
