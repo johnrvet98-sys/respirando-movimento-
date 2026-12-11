@@ -286,9 +286,9 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Geral",
     "titulo": "Preparação para consulta",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nice.org.uk/guidance/ng197/chapter/Recommendations",
     "campos": {
-      "Orientações": "Leve exames pertinentes, lista de medicamentos e informações sobre tratamentos anteriores.",
+      "Orientações": "Leve exames pertinentes, lista de medicamentos e informações sobre tratamentos anteriores. Preparar perguntas e preferências para decisão compartilhada.",
       "Cuidados": "Informe cirurgias, restrições, alergias e mudanças recentes de saúde.",
       "Exercícios domiciliares": "Leve o plano anterior, se houver, para revisão.",
       "Quando procurar ajuda": "Não aguarde a consulta marcada se houver uma emergência."
@@ -366,9 +366,9 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Cóccix",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11836747/",
     "campos": {
-      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar diagnóstico diferencial, tolerância ao sentar e orientações médicas. A referência é ponto de partida para revisão, não validação de protocolo específico.",
+      "Patologia e indicação": "Roteiro editorial para reabilitação de fratura confirmada; documentar diagnóstico diferencial, tolerância ao sentar e orientações médicas. A referência é ponto de partida para revisão, não validação de protocolo específico. Revisão de coccigodinia, não protocolo específico de consolidação de fratura.",
       "Objetivos": "Preservar função permitida e recuperar transferências e tolerância às posições habituais.",
       "Contraindicações": "Não iniciar mobilização ou carga sem conhecer restrições aplicáveis. Suspeita de complicação neurovascular, infecção ou deterioração exige avaliação apropriada.",
       "Fase aguda": "Registrar tratamento ortopédico, restrições e necessidades de assistência; não presumir estabilidade.",
@@ -967,9 +967,9 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Tornozelo e pé",
     "titulo": "Metatarsalgia",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pubmed.ncbi.nlm.nih.gov/29362036/",
     "campos": {
-      "Patologia e indicação": "Dor no antepé; termo sindrômico que exige diferenciação de causas. Fonte geral a complementar.",
+      "Patologia e indicação": "Dor no antepé; termo sindrômico que exige diferenciação de causas. Fonte geral a complementar. A causa da dor anterior do pé deve orientar a escolha da intervenção.",
       "Objetivos": "Melhorar tolerância à marcha e distribuição de carga.",
       "Contraindicações": "Investigar fratura por estresse, lesões cutâneas, neuropatia e comprometimento vascular.",
       "Fase aguda": "Localizar dor, examinar calçado e demanda de apoio.",
@@ -1619,12 +1619,12 @@ conteudos.push(...[
     "categoria": "Testes especiais",
     "regiao": "Quadril",
     "titulo": "Trendelenburg",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7570029/",
     "campos": {
       "Objetivo": "Examinar controle pélvico em apoio unipodal.",
       "Execução": "Solicitar apoio em um membro com suporte disponível para segurança.",
       "Interpretação": "Registrar queda pélvica contralateral e compensação do tronco.",
-      "Limitações": "Dor, equilíbrio e fatores neurológicos interferem. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável.",
+      "Limitações": "Dor, equilíbrio e fatores neurológicos interferem. Interpretar em conjunto com história e exame; referência geral exige complementação específica quando aplicável. Estudo em população sem alterações intra-articulares; não quantifica força isoladamente.",
       "Contraindicações": "Não realizar sem suporte se houver risco de queda ou restrição de apoio."
     }
   },
@@ -1838,7 +1838,7 @@ conteudos.push(...[
     "categoria": "Exercícios",
     "regiao": "Cotovelo",
     "titulo": "Flexão e extensão",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand",
     "campos": {
       "Objetivo": "Mobilidade do cotovelo",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -1848,14 +1848,14 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar amplitude antes de introduzir resistência, quando liberado.",
-      "Precauções": "Respeitar restrições após luxação, fratura e reparo tendíneo. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar restrições após luxação, fratura e reparo tendíneo. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
     }
   },
   {
     "categoria": "Exercícios",
     "regiao": "Cotovelo",
     "titulo": "Pronação e supinação",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand",
     "campos": {
       "Objetivo": "Mobilidade rotacional do antebraço",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -1865,14 +1865,14 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Ampliar movimento e depois resistência conforme liberação.",
-      "Precauções": "Respeitar estabilidade radioulnar e restrições de fratura. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar estabilidade radioulnar e restrições de fratura. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
     }
   },
   {
     "categoria": "Exercícios",
     "regiao": "Punho e mão",
     "titulo": "Mobilidade de punho",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand",
     "campos": {
       "Objetivo": "Recuperar amplitude ativa do punho",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -1882,14 +1882,14 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar amplitude e capacidade funcional conforme reavaliação.",
-      "Precauções": "Não forçar articulação imobilizada ou recém-operada. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Não forçar articulação imobilizada ou recém-operada. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
     }
   },
   {
     "categoria": "Exercícios",
     "regiao": "Punho e mão",
     "titulo": "Deslizamento tendíneo",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.nth.nhs.uk/resources/hand-therapy-tendon-gliding-exercises/",
     "campos": {
       "Objetivo": "Mobilidade digital e excursão tendínea",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -1899,14 +1899,14 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Aumentar excursão apenas conforme integridade tendínea e liberação.",
-      "Precauções": "Reparo tendíneo exige protocolo específico; não usar sequência genérica. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Reparo tendíneo exige protocolo específico; não usar sequência genérica. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Material de terapia da mão; respeitar protocolo de reparo tendíneo quando aplicável."
     }
   },
   {
     "categoria": "Exercícios",
     "regiao": "Punho e mão",
     "titulo": "Preensão",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand",
     "campos": {
       "Objetivo": "Capacidade de preensão funcional",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -1916,7 +1916,7 @@ conteudos.push(...[
       "Repetições": "Definir pelo fisioterapeuta",
       "Duração": "Definir pelo fisioterapeuta",
       "Progressão": "Ajustar resistência, tipo de preensão e demanda funcional.",
-      "Precauções": "Respeitar restrição de carga, dor persistente e reparos tendíneos. A referência é contextual; técnica e indicação específicas exigem revisão profissional."
+      "Precauções": "Respeitar restrição de carga, dor persistente e reparos tendíneos. A referência é contextual; técnica e indicação específicas exigem revisão profissional. Fonte educativa de serviço de fisioterapia; não estabelece eficácia ou dose universal."
     }
   },
   {
@@ -2195,9 +2195,9 @@ conteudos.push(...[
     "categoria": "Guias rápidos",
     "regiao": "Geral",
     "titulo": "Retorno ao trabalho e esporte",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://bjsm.bmj.com/content/50/14/853",
     "campos": {
-      "Contexto": "Planejamento baseado em demandas reais e avaliação individual.",
+      "Contexto": "Planejamento baseado em demandas reais e avaliação individual. Consenso sobre esporte; critérios ocupacionais exigem avaliação própria.",
       "Fazer": "Identificar tarefas, riscos, capacidade e metas compartilhadas.",
       "Evitar": "Usar apenas tempo decorrido como critério de retorno.",
       "Sinais de alerta": "Deterioração inesperada ou nova lesão durante progressão. Lista não exaustiva.",
@@ -2208,12 +2208,12 @@ conteudos.push(...[
     "categoria": "Conduta clínica",
     "regiao": "Geral",
     "titulo": "Conduta — Retorno ao trabalho e esporte",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://bjsm.bmj.com/content/50/14/853",
     "campos": {
       "Objetivo da sessão": "Recuperar capacidade de executar demandas específicas.",
       "Intervenções": "Treinar tarefas graduadas e documentar desempenho e confiança.",
       "Dosagem": "Registrar carga, volume, pausas e exposição às demandas. Sem dosagem automática.",
-      "Precauções": "Respeitar restrições e critérios específicos da condição.",
+      "Precauções": "Respeitar restrições e critérios específicos da condição. Consenso esportivo não define aptidão ocupacional.",
       "Reavaliação": "Comparar desempenho com metas e decidir conjuntamente."
     }
   },
@@ -2323,10 +2323,10 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Punho e mão",
     "titulo": "Cuidados com punho e mão",
-    "referencia": "https://www.who.int/health-topics/rehabilitation",
+    "referencia": "https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand",
     "campos": {
       "Orientações": "Distribua tarefas manuais ao longo do dia e use adaptações recomendadas pela equipe.",
-      "Cuidados": "Não retire órteses ou imobilizações sem autorização.",
+      "Cuidados": "Não retire órteses ou imobilizações sem autorização. Material educativo; seguir restrições individualizadas.",
       "Exercícios domiciliares": "Execute movimentos de mão e punho somente dentro dos limites definidos.",
       "Quando procurar ajuda": "Procure avaliação se dedos ficarem frios, pálidos, muito inchados ou perderem sensibilidade de forma súbita."
     }
@@ -2600,13 +2600,13 @@ conteudos.push(...[
     "categoria": "Escalas clínicas",
     "regiao": "Geral",
     "titulo": "Escala numérica de dor",
-    "referencia": "https://www.sralab.org/rehabilitation-measures",
+    "referencia": "https://www.sralab.org/rehabilitation-measures/numeric-pain-rating-scale",
     "campos": {
       "Instrumento": "Escala numérica de dor",
       "Versão": "Escala numérica 0–10",
       "Instruções": "Registrar intensidade e contexto da medida.",
       "Pontuação": "Inteiro de 0 a 10.",
-      "Interpretação": "Maior valor representa maior intensidade autorreferida.",
+      "Interpretação": "Maior valor representa maior intensidade autorreferida. Interpretar mudança conforme população e contexto, sem limiar universal.",
       "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
     }
   },
