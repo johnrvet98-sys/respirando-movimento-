@@ -46,10 +46,14 @@ type Detalhe =
   | "maleolo"
   | "regiao-cervical"
   | "regiao-joelho";
-export type Quadro =
+export type QuadroIlustrado =
   | { legenda: string; apoio: Apoio; pose: Pose }
   | { legenda: string; detalhe: Detalhe; somenteRegiao?: true };
-type Demonstracao = readonly [Quadro, Quadro?];
+type QuadroFluxo = {
+  legenda: string;
+  etapas: readonly { titulo: string; descricao: string }[];
+};
+type Demonstracao = readonly [QuadroIlustrado, QuadroIlustrado?] | readonly [QuadroFluxo];
 
 const sentado: Pose = {
   cabeca: [124, 42],
@@ -523,11 +527,11 @@ const posicionamentosDeTeste: Readonly<Record<string, Demonstracao>> = {
   ],
 };
 
-function corpo(legenda: string, apoio: Apoio, pose: Pose): Quadro {
+function corpo(legenda: string, apoio: Apoio, pose: Pose): QuadroIlustrado {
   return { legenda, apoio, pose };
 }
 
-function detalhe(legenda: string, imagem: Detalhe): Quadro {
+function detalhe(legenda: string, imagem: Detalhe): QuadroIlustrado {
   return { legenda, detalhe: imagem };
 }
 
@@ -762,6 +766,22 @@ const peLivreNaMaca: Pose = {
 };
 
 const maisPosicionamentos: Readonly<Record<string, Demonstracao>> = {
+  "coluna:valsalva": [
+    {
+      legenda: "Registro do relato clínico · sem técnica de execução",
+      etapas: [
+        { titulo: "Esforço relatado", descricao: "Contexto do esforço descrito pelo paciente." },
+        {
+          titulo: "Sintomas relatados",
+          descricao: "O que aconteceu durante o esforço, se houve sintomas.",
+        },
+        {
+          titulo: "Avaliação profissional",
+          descricao: "Revisão do relato em conjunto com a história e o exame clínico.",
+        },
+      ],
+    },
+  ],
   "coluna:spurling": [
     {
       legenda: "Região cervical em posição neutra. Nenhuma manobra está representada.",

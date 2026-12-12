@@ -1,14 +1,14 @@
 import { useEffect, useRef } from "react";
-import { ImageIcon } from "lucide-react";
+import { ArrowRight, ImageIcon } from "lucide-react";
 import {
   localizarDemonstracaoClinica,
   type Braco,
   type Perna,
   type Ponto,
-  type Quadro,
+  type QuadroIlustrado,
 } from "@/lib/demonstracoes-clinicas";
 
-function desenhar(canvas: HTMLCanvasElement, quadro: Quadro) {
+function desenhar(canvas: HTMLCanvasElement, quadro: QuadroIlustrado) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const estilos = getComputedStyle(canvas);
@@ -430,7 +430,7 @@ function desenhar(canvas: HTMLCanvasElement, quadro: Quadro) {
   braco(ombroDoLado(frontal ? 10 : 0), pose.braco, false);
 }
 
-function QuadroDeDemonstracao({ quadro }: { quadro: Quadro }) {
+function QuadroDeDemonstracao({ quadro }: { quadro: QuadroIlustrado }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (ref.current) desenhar(ref.current, quadro);
@@ -474,15 +474,38 @@ export function DemonstracaoClinicaRascunho({
         <ImageIcon className="size-4 text-primary" aria-hidden="true" /> Demonstração em revisão
       </h3>
       <p className="text-xs text-muted-foreground">
-        Ilustração original do Respirando Movimento para revisão profissional.
-        {movimento
-          ? " Os quadros não definem amplitude, dosagem ou indicação."
-          : " A técnica de execução depende de avaliação profissional."}
+        {"etapas" in inicial
+          ? "Diagrama original do Respirando Movimento para revisão profissional."
+          : "Ilustração original do Respirando Movimento para revisão profissional."}
+        {movimento && " Os quadros não definem amplitude, dosagem ou indicação."}
+        {!movimento &&
+          !("etapas" in inicial) &&
+          " A técnica de execução depende de avaliação profissional."}
       </p>
-      <div className={movimento ? "grid gap-3 sm:grid-cols-2" : "max-w-md"}>
-        <QuadroDeDemonstracao quadro={inicial} />
-        {movimento && <QuadroDeDemonstracao quadro={movimento} />}
-      </div>
+      {"etapas" in inicial ? (
+        <figure className="space-y-3 rounded-lg border bg-card p-3">
+          <figcaption className="text-sm font-semibold">{inicial.legenda}</figcaption>
+          <ol aria-label="Fluxo do relato clínico" className="grid gap-3 sm:grid-cols-3">
+            {inicial.etapas.map(({ titulo, descricao }, indice) => (
+              <li key={titulo} className="relative rounded-lg bg-primary-soft/50 p-3">
+                <p className="text-sm font-semibold">{titulo}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{descricao}</p>
+                {indice < inicial.etapas.length - 1 && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="absolute -right-3.5 top-1/2 hidden size-4 -translate-y-1/2 text-primary sm:block"
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+        </figure>
+      ) : (
+        <div className={movimento ? "grid gap-3 sm:grid-cols-2" : "max-w-md"}>
+          <QuadroDeDemonstracao quadro={inicial} />
+          {movimento && <QuadroDeDemonstracao quadro={movimento} />}
+        </div>
+      )}
     </section>
   );
 }

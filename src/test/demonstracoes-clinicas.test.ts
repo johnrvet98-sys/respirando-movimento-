@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { render, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { DemonstracaoClinicaRascunho } from "@/components/DemonstracaoClinicaRascunho";
 import { conteudos } from "@/lib/assistente-conteudos";
 import { localizarDemonstracaoClinica } from "@/lib/demonstracoes-clinicas";
 
@@ -15,29 +18,54 @@ describe("Demonstrações da biblioteca editorial", () => {
     }
   });
 
-  it("distingue as 30 posições, as três regiões e a ficha sem representação", () => {
+  it("distingue as 30 fichas ilustradas, as três regiões e o fluxo de relato", () => {
     const testes = conteudos.filter(({ categoria }) => categoria === "Testes especiais");
     expect(testes).toHaveLength(34);
     const posicoes: string[] = [];
     const regioes: string[] = [];
-    const pendentes: string[] = [];
+    const fluxos: string[] = [];
 
     for (const { categoria, regiao, titulo } of testes) {
       const quadros = localizarDemonstracaoClinica(categoria, regiao, titulo);
-      if (!quadros) {
-        pendentes.push(titulo);
-        continue;
-      }
+      expect(quadros, titulo).toBeDefined();
+      if (!quadros) continue;
       expect(quadros).toHaveLength(1);
       const [quadro] = quadros;
       expect(quadro.legenda).toMatch(/\S/);
-      if ("somenteRegiao" in quadro && quadro.somenteRegiao) regioes.push(titulo);
+      if ("etapas" in quadro) fluxos.push(titulo);
+      else if ("somenteRegiao" in quadro && quadro.somenteRegiao) regioes.push(titulo);
       else posicoes.push(titulo);
     }
 
     expect(posicoes).toHaveLength(30);
     expect(regioes.sort()).toEqual(["Estresse em valgo", "Estresse em varo", "Spurling"]);
-    expect(pendentes).toEqual(["Valsalva"]);
+    expect(fluxos).toEqual(["Valsalva"]);
+  });
+
+  it("apresenta Valsalva como fluxo de relato, sem posição ou instrução de execução", () => {
+    const quadro = localizarDemonstracaoClinica("Testes especiais", "Coluna", "Valsalva")?.[0];
+    expect(quadro?.legenda).toMatch(/sem técnica de execução/);
+    expect(quadro).not.toHaveProperty("pose");
+    expect(quadro).not.toHaveProperty("detalhe");
+    expect(quadro && "etapas" in quadro && quadro.etapas.map(({ titulo }) => titulo)).toEqual([
+      "Esforço relatado",
+      "Sintomas relatados",
+      "Avaliação profissional",
+    ]);
+  });
+
+  it("renderiza o relato de Valsalva como uma sequência acessível", () => {
+    const { container, getByRole } = render(
+      createElement(DemonstracaoClinicaRascunho, {
+        categoria: "Testes especiais",
+        regiao: "Coluna",
+        titulo: "Valsalva",
+      }),
+    );
+    const fluxo = getByRole("list", { name: "Fluxo do relato clínico" });
+    expect(within(fluxo).getAllByRole("listitem")).toHaveLength(3);
+    expect(container).toHaveTextContent("Registro do relato clínico · sem técnica de execução");
+    expect(container.querySelector("canvas")).toBeNull();
   });
 
   it("distingue testes homônimos pela região e mantém outros módulos sem quadros", () => {

@@ -62,6 +62,12 @@ O catálogo e a matriz continuam com **190 fichas**, agora vinculadas a **88 URL
 
 A auditoria repetiu a consulta às 81 URLs do inventário anterior. Houve 53 respostas HTTP 200, 22 respostas HTTP 203 e seis respostas HTTP 403. As 22 respostas 203 encaminhavam para uma página intermediária no PubMed. As identidades bibliográficas desses 22 artigos foram conferidas por PMID no Europe PMC. O Crossref confirmou os títulos de cinco artigos com 403 no portal editorial. O acesso à biblioteca Frimley Health NHS segue pendente neste ambiente. Foram consultados os resumos ou seções relevantes das referências abaixo. [Europe PMC](https://europepmc.org/) · [Crossref](https://search.crossref.org/)
 
+### Pauta de revisão das 190 fichas
+
+A [pauta de leitura por ficha](pauta-revisao-clinica.csv) vincula cada entrada à fonte atual e à próxima conferência. Das 190 linhas, 42 apontam para uma seção ou um resumo consultado, 52 para resumos de artigos indexados, 78 para identificação na página da fonte, 13 para metadados Crossref após restrição de acesso e cinco para a biblioteca Frimley Health NHS, cujo conteúdo ainda precisa ser conferido. Esses números são por ficha, pois uma fonte pode aparecer várias vezes. A coluna **Abrir ficha no aplicativo** leva ao tópico exato depois que o profissional entra no sistema.
+
+O filtro de prioridade organiza a revisão editorial. Na etapa clínica, abra a ficha, confronte cada orientação com a fonte integral, registre a seção e a versão que sustentam o conteúdo, e salve o parecer e a identificação do revisor na biblioteca clínica. Todas as linhas da pauta permanecem pendentes.
+
 ### Correções nas fichas e limites de aplicação
 
 - **Quatro protocolos de fraturas.** O catálogo agora aponta para os índices AO de cada local anatômico. A página dos maléolos distingue padrões e relação sindesmótica, e as páginas de calcâneo, tálus e metatarsos remetem às respectivas classificações e opções de tratamento. Antes de aprovar cada ficha, selecione o subtipo, a técnica e a seção de cuidados, conferindo limites de mobilidade e carga com a equipe assistente. [Maléolos](https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/malleoli) · [Calcâneo](https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/calcaneous) · [Tálus](https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/talus) · [Metatarsos](https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/metatarsals)
