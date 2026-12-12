@@ -191,10 +191,27 @@ export type AssistenteBibliotecaRow = {
 };
 export type AssistenteRegistroRow = { id: string; paciente_id: string; categoria: string; titulo: string; dados: Json; created_by: string; created_at: string };
 
+type PortalExerciciosAcesso = {
+  plano_id: string; paciente_id: string; token_hash: string; liberado_por: string;
+  expira_em: string; revogado_em: string | null;
+};
+type PortalExerciciosRelato = {
+  plano_id: string; id: string; paciente_id: string; plano_titulo: string;
+  concluidos: string[]; total: number; dificuldade: string; created_at: string;
+};
+
 export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
     Tables: {
+      portal_exercicios_acessos: Table<PortalExerciciosAcesso, Ins<PortalExerciciosAcesso, Exclude<keyof PortalExerciciosAcesso, "revogado_em">>, [
+        ForeignKey<"portal_exercicios_acessos", "plano_id", "assistente_registros", true>,
+        ForeignKey<"portal_exercicios_acessos", "paciente_id", "pacientes">,
+      ]>;
+      portal_exercicios_relatos: Table<PortalExerciciosRelato, Ins<PortalExerciciosRelato, Exclude<keyof PortalExerciciosRelato, "created_at">>, [
+        ForeignKey<"portal_exercicios_relatos", "plano_id", "portal_exercicios_acessos">,
+        ForeignKey<"portal_exercicios_relatos", "paciente_id", "pacientes">,
+      ]>;
       assistente_biblioteca: Table<AssistenteBibliotecaRow, Ins<AssistenteBibliotecaRow, "categoria" | "regiao" | "titulo">, [
         ForeignKey<"assistente_biblioteca", "versao_anterior_id", "assistente_biblioteca">,
       ]>;
@@ -297,6 +314,13 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      portal_exercicios_registrar_relato: {
+        Args: {
+          _hash: string; _plano: string; _envio: string; _titulo: string;
+          _total: number; _concluidos: string[]; _dificuldade: string;
+        };
+        Returns: boolean;
+      };
       registrar_assinatura_paciente: {
         Args: {
           _tipo: AssinaturaPacienteRow["tipo"]; _registro_id: string; _paciente_id: string; _versao: string;

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Dumbbell, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { ControlePortalExercicios } from "@/components/PortalExerciciosClinica";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
 import { Card, Empty, Field, NativeSelect } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -331,6 +332,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
                   {anterior && <p className="text-muted-foreground">Versão baseada no registro de {fmtDateTime(anterior.registro.created_at)}.</p>}
                   <p className="whitespace-pre-wrap">{plano.texto}</p>
                   <Button type="button" variant="outline" disabled={busy} onClick={() => iniciarVersao(registro, plano)}>Criar nova versão</Button>
+                  {!!plano.itens?.length && <ControlePortalExercicios pacienteId={pacienteId} planoId={registro.id} />}
                   {paciente && <ExportarRegistro registro={registro} paciente={paciente} />}
                 </div>
               </details>
