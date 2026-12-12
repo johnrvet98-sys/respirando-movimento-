@@ -25,7 +25,10 @@ describe("Malha anatômica adaptada", () => {
       scale: vi.fn(), clearRect: limpar, beginPath: vi.fn(), ellipse: vi.fn(),
       fill: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(),
     };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(contexto as unknown as CanvasRenderingContext2D);
+    const obterContexto = (tipo: string) => tipo === "2d" ? contexto : null;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      obterContexto as typeof HTMLCanvasElement.prototype.getContext,
+    );
     render(createElement(PersonagemCorporal, {
       angulo: 0, zoom: 1, alvo: undefined, selecionados: [], desabilitado: false,
       onGirar: vi.fn(), onIndisponivel: indisponivel, onSelecionar: selecionar,
@@ -52,6 +55,28 @@ describe("Malha anatômica adaptada", () => {
       expect(figura.posicao(ponto)).toEqual(montarFigura(ponto).posicao(ponto));
       expect(figura.faces.every(({ vertices }) => vertices.every((vertice) => vertice.every(Number.isFinite)))).toBe(true);
     }
+  });
+
+  it("empacota os 32 marcadores e animações do modelo texturizado sem recursos externos", () => {
+    const arquivo = readFileSync(resolve("public/modelos/corpo-texturizado-v1.glb"));
+    expect(arquivo.toString("ascii", 0, 4)).toBe("glTF");
+    expect(arquivo.readUInt32LE(4)).toBe(2);
+    expect(arquivo.readUInt32LE(8)).toBe(arquivo.length);
+    const dados = JSON.parse(arquivo.toString("utf8", 20, 20 + arquivo.readUInt32LE(12))) as {
+      nodes: { name?: string }[];
+      animations: { name?: string }[];
+      images: { bufferView?: number; uri?: string }[];
+      buffers: { uri?: string }[];
+    };
+    expect(dados.animations.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(["repouso", ...pontosCorporais.map((_, i) => `regiao:${i}`)]),
+    );
+    expect(dados.nodes.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(pontosCorporais.map((_, i) => `ponto_${i}`)),
+    );
+    expect(dados.images.length).toBeGreaterThan(0);
+    expect(dados.images.every(({ bufferView, uri }) => bufferView !== undefined && !uri)).toBe(true);
+    expect(dados.buffers.every(({ uri }) => !uri)).toBe(true);
   });
 
   it("recusa detalhes com índices fora da malha", () => {
