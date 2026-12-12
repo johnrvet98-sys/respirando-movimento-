@@ -18,6 +18,7 @@ import { MapaCorporal } from "@/components/MapaCorporal";
 import { MedidasClinicas } from "@/components/MedidasClinicas";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
 import { RevisaoFichaClinica, VersionamentoFichaClinica } from "@/components/RevisaoFichaClinica";
+import { DemonstracaoClinicaRascunho } from "@/components/DemonstracaoClinicaRascunho";
 import { CamposClinicosFicha } from "@/components/CamposClinicosFicha";
 import { TestesEspeciaisPaciente } from "@/components/TestesEspeciaisPaciente";
 import type { PacienteRow } from "@/integrations/supabase/types";
@@ -199,6 +200,7 @@ export function BibliotecaClinica({
           {fichaAberta && (
             <>
               <CamposFicha conteudo={fichaAberta.campos} categoria={categoria} />
+              <DemonstracaoClinicaRascunho categoria={categoria} regiao={topico.regiao} titulo={topico.titulo} />
               <p className="break-words text-sm text-muted-foreground">Referência · {fichaAberta.referencia}</p>
             </>
           )}

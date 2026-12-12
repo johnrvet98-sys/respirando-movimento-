@@ -60,21 +60,22 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
   if ((m = /\bhoje\b/.exec(t))) return { data: hoje, trecho: m[0] };
   if ((m = /\b(essa|esta|nesta|nessa|da|na)? ?semana\b/.exec(t))) return { data: hoje, trecho: m[0], semana: true };
-  if ((m = /\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t))) {
+  if ((m = /\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t)) && m[1] && m[2]) {
     const ano = m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : hoje.slice(0, 4);
     let d = `${ano}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
     if (!m[3] && d < hoje) d = `${Number(ano) + 1}${d.slice(4)}`;
     return { data: d, trecho: m[0] };
   }
   const nomesMes = Object.keys(MESES).join("|");
-  if ((m = new RegExp(`\\b(?:dia )?(\\d{1,2}) de (${nomesMes})\\b`).exec(t))) {
+  if ((m = new RegExp(`\\b(?:dia )?(\\d{1,2}) de (${nomesMes})\\b`).exec(t)) && m[1] && m[2]) {
     const ano = hoje.slice(0, 4);
     let d = `${ano}-${String(MESES[m[2]]).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
     if (d < hoje) d = `${Number(ano) + 1}${d.slice(4)}`;
     return { data: d, trecho: m[0] };
   }
   if ((m = new RegExp(`\\b(?:na |no |nesta |nessa |essa |esta |proxima |proximo |toda |todas as |todo |todos os )?(${Object.keys(DIAS).join("|")})s?(?: ?feiras?)?\\b`).exec(t))) {
-    const alvo = DIAS[m[1]];
+    const alvo = DIAS[m[1] ?? ""];
+    if (alvo === undefined) return null;
     let n = (alvo - dow(hoje) + 7) % 7;
     if (/proxim/.test(m[0]) && n === 0) n = 7;
     return { data: somaDias(hoje, n), trecho: m[0] };
@@ -83,7 +84,8 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
     const dia = Number(m[1]);
     let d = `${hoje.slice(0, 8)}${String(dia).padStart(2, "0")}`;
     if (d < hoje) {
-      const [a, mes] = hoje.split("-").map(Number);
+      const a = Number(hoje.slice(0, 4));
+      const mes = Number(hoje.slice(5, 7));
       d = mes === 12 ? `${a + 1}-01-${String(dia).padStart(2, "0")}` : `${a}-${String(mes + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
     }
     return { data: d, trecho: m[0] };
@@ -104,7 +106,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
     const completo = m[0];
     const temMarcador = /:|h|hora|da (manha|tarde|noite)|^as |^a |e meia/.test(completo);
     if (!temMarcador) continue;
-    let h = num(m[1]);
+    let h = num(m[1] ?? "");
     if (h == null || h > 23) continue;
     const minTxt = m[2] ?? m[3] ?? m[4];
     const min = minTxt === "meia" ? 30 : minTxt ? Number(minTxt) : 0;
@@ -160,7 +162,7 @@ function numeroPalavra(s: string): number | null {
 function separarMensagem(original: string): { nome: string; texto: string } {
   const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:mand\w*|envi\w*|escrev\w*)\s+(?:uma\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
   const m = /^(?:para|pra|pro|ao|à|a)\s+(.+?)(?:\s*[:\-–]\s*|\s+(?:dizendo|falando|avisando|perguntando)(?:\s+que)?\s+)([\s\S]+)$/i.exec(semComando);
-  if (m) return { nome: m[1].trim(), texto: m[2].trim() };
+  if (m?.[1] && m[2]) return { nome: m[1].trim(), texto: m[2].trim() };
   return { nome: "", texto: "" };
 }
 
@@ -172,14 +174,14 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const hora = extrairHora(data ? t.replace(data.trecho, " ") : t);
   const servico = acharNaLista(t, ctx.servicos);
   const profTrecho = /\bcom (?:a |o |dra |dr |fisio )?([a-z ]+?)(?= dia | as | na | no | hoje| amanha| para |$)/.exec(t);
-  const profissional = profTrecho ? acharNaLista(profTrecho[1], ctx.profissionais) : null;
+  const profissional = profTrecho?.[1] ? acharNaLista(profTrecho[1], ctx.profissionais) : null;
   const telefone = /(\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4})/.exec(texto)?.[1] ?? null;
   const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? norm(servico) : "", profTrecho && profissional ? `com ${profTrecho[1]}`.trim() : ""];
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
   if (/\b(remarc\w*|reagend\w*|mud\w* (?:o |a )?horario|transfer\w*|passar)\b/.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
-    const [antes, depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
+    const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
     return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|transfer\w*|passar)\b/g, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
@@ -233,8 +235,9 @@ export const EXEMPLOS = [
 function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: string; ate: string } {
   const d = extrairData(t, hoje);
   if (/\bmes\b/.test(t)) {
-    const [a, m] = hoje.split("-").map(Number);
-    const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+    const ano = Number(hoje.slice(0, 4));
+    const mes = Number(hoje.slice(5, 7));
+    const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
     return { data: `${hoje.slice(0, 8)}01`, ate: `${hoje.slice(0, 8)}${String(ultimo).padStart(2, "0")}` };
   }
   if (d?.semana) return { data: hoje, ate: somaDias(hoje, 6) };
@@ -267,7 +270,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return {
       tipo: "pagamento",
       nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|pagou|reais|real|r)\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
-      valor: v ? Number(v[1].replace(",", ".")) : null,
+      valor: v?.[1] ? Number(v[1].replace(",", ".")) : null,
       forma,
     };
   }
@@ -285,7 +288,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b/.test(t)) return { tipo: "crm_atrasadas" };
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t)) {
-    const [antes, depois] = t.split(/\b(?:para|pra)\b/, 2);
+    const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);
     return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead)\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
   }
 
@@ -303,7 +306,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumid\w*|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
-    if (n) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
+    if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
     return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
   }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
@@ -325,7 +328,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // Próximo horário livre
   if (/\bproxim\w* (horario |vaga )?(livre|vaga|disponivel)\b|\bprimeira vaga\b/.test(t)) {
     const prof = /\b(?:do|da|de|com) ([a-z ]+)$/.exec(t);
-    return { tipo: "proximo_livre", profissional: prof ? acharNaLista(prof[1], ctx.profissionais) : acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+    return { tipo: "proximo_livre", profissional: prof?.[1] ? acharNaLista(prof[1], ctx.profissionais) : acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
   }
 
   // Agendamento fixo semanal
@@ -333,7 +336,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const base = entenderComando(original.replace(/\b(toda|todas|todo|todos)\b/gi, " ").replace(/\b(as|os)\b(?=\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo))/gi, " ").replace(/\bpor\s+\S+\s+(semanas|meses|m[eê]s)\b/gi, " ").replace(/\b(semanal|fixo|fixa)\b/gi, " "), hoje, ctx);
     const n = /\bpor (\w+) (semanas|meses|mes)\b/.exec(t);
     let semanas = 4;
-    if (n) semanas = (numeroPalavra(n[1]) ?? 4) * (/mes/.test(n[2]) ? 4 : 1);
+    if (n?.[1] && n[2]) semanas = (numeroPalavra(n[1]) ?? 4) * (/mes/.test(n[2]) ? 4 : 1);
     if (base.tipo === "agendar") return { ...base, tipo: "agendar_serie", semanas: Math.min(Math.max(semanas, 2), 26) };
   }
   return null;

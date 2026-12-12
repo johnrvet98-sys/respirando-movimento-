@@ -175,15 +175,23 @@ function RespiraBolha() {
     }
   }
 
+  function marcarAcao(iMsg: number, id: string, estado: "ok" | "cancelada" | "erro", info?: string) {
+    setMsgs((ms) => ms.map((m, i) => {
+      if (i !== iMsg || !m.acoes) return m;
+      const acoes = m.acoes.map((a) =>
+        a.id === id ? { ...a, estado, ...(info === undefined ? {} : { info }) } : a,
+      );
+      return { ...m, acoes };
+    }));
+  }
+
   async function confirmar(iMsg: number, acao: AcaoRespira) {
-    const marcar = (estado: "ok" | "cancelada" | "erro", info?: string) =>
-      setMsgs((ms) => ms.map((m, i) => (i === iMsg ? { ...m, acoes: m.acoes?.map((a) => (a.id === acao.id ? { ...a, estado, info } : a)) } : m)));
     try {
       const r = await executarAcaoRespira({ data: acao });
-      marcar("ok", r.mensagem);
+      marcarAcao(iMsg, acao.id, "ok", r.mensagem);
       void qc.invalidateQueries();
     } catch (e) {
-      marcar("erro", errMsg(e));
+      marcarAcao(iMsg, acao.id, "erro", errMsg(e));
     }
   }
 
@@ -325,7 +333,7 @@ function RespiraBolha() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => setMsgs((ms) => ms.map((x, j) => (j === i ? { ...x, acoes: x.acoes?.map((y) => (y.id === a.id ? { ...y, estado: "cancelada" } : y)) } : x)))}
+                              onClick={() => marcarAcao(i, a.id, "cancelada")}
                               className="rounded-md border px-3 py-1.5 text-xs"
                             >
                               Descartar

@@ -3,9 +3,21 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
-type Rel = { foreignKeyName: string; columns: string[]; isOneToOne: boolean; referencedRelation: string; referencedColumns: string[] };
+type ForeignKey<
+  TableName extends string,
+  Column extends string,
+  ReferencedTable extends string,
+  IsOneToOne extends boolean = false,
+  Name extends string = `${TableName}_${Column}_fkey`,
+> = {
+  foreignKeyName: Name;
+  columns: [Column];
+  isOneToOne: IsOneToOne;
+  referencedRelation: ReferencedTable;
+  referencedColumns: ["id"];
+};
 
-type Table<R, I, U = Partial<I>> = { Row: R; Insert: I; Update: U; Relationships: Rel[] };
+type Table<R, I, Relationships = [], U = Partial<I>> = { Row: R; Insert: I; Update: U; Relationships: Relationships };
 
 export type AgendamentoStatus = "solicitado" | "agendado" | "confirmado" | "compareceu" | "faltou" | "cancelado";
 export type AppRole = "admin" | "profissional" | "recepcao" | "contabilidade";
@@ -183,41 +195,105 @@ export type Database = {
   __InternalSupabase: { PostgrestVersion: "17.1" };
   public: {
     Tables: {
-      assistente_biblioteca: Table<AssistenteBibliotecaRow, Ins<AssistenteBibliotecaRow, "categoria" | "regiao" | "titulo">>;
-      assistente_registros: Table<AssistenteRegistroRow, Ins<AssistenteRegistroRow, "paciente_id" | "categoria" | "titulo" | "dados">>;
-      agendamentos: Table<AgendamentoRow, Ins<AgendamentoRow, "fim" | "inicio" | "paciente_id" | "profissional_id">>;
-      avaliacao_links: Table<AvaliacaoLinkRow, Ins<AvaliacaoLinkRow, "modelo_id">>;
+      assistente_biblioteca: Table<AssistenteBibliotecaRow, Ins<AssistenteBibliotecaRow, "categoria" | "regiao" | "titulo">, [
+        ForeignKey<"assistente_biblioteca", "versao_anterior_id", "assistente_biblioteca">,
+      ]>;
+      assistente_registros: Table<AssistenteRegistroRow, Ins<AssistenteRegistroRow, "paciente_id" | "categoria" | "titulo" | "dados">, [
+        ForeignKey<"assistente_registros", "paciente_id", "pacientes">,
+      ]>;
+      agendamentos: Table<AgendamentoRow, Ins<AgendamentoRow, "fim" | "inicio" | "paciente_id" | "profissional_id">, [
+        ForeignKey<"agendamentos", "paciente_id", "pacientes">,
+        ForeignKey<"agendamentos", "profissional_id", "profissionais">,
+        ForeignKey<"agendamentos", "servico_id", "servicos">,
+      ]>;
+      avaliacao_links: Table<AvaliacaoLinkRow, Ins<AvaliacaoLinkRow, "modelo_id">, [
+        ForeignKey<"avaliacao_links", "modelo_id", "avaliacao_modelos">,
+        ForeignKey<"avaliacao_links", "paciente_id", "pacientes">,
+        ForeignKey<"avaliacao_links", "avaliacao_id", "avaliacoes">,
+        ForeignKey<"avaliacao_links", "lead_id", "leads", false, "avaliacao_links_lead_fk">,
+      ]>;
       avaliacao_modelos: Table<AvaliacaoModeloRow, Ins<AvaliacaoModeloRow, "nome">>;
-      avaliacoes: Table<AvaliacaoRow, Ins<AvaliacaoRow, "modelo_nome" | "modelo_snapshot" | "paciente_id">>;
+      avaliacoes: Table<AvaliacaoRow, Ins<AvaliacaoRow, "modelo_nome" | "modelo_snapshot" | "paciente_id">, [
+        ForeignKey<"avaliacoes", "paciente_id", "pacientes">,
+        ForeignKey<"avaliacoes", "modelo_id", "avaliacao_modelos">,
+        ForeignKey<"avaliacoes", "profissional_id", "profissionais">,
+      ]>;
       clinic_settings: Table<ClinicSettingsRow, Partial<ClinicSettingsRow>>;
       crm_etapas: Table<CrmEtapaRow, Ins<CrmEtapaRow, "nome">>;
       crm_motivos_perda: Table<CrmMotivoPerdaRow, Ins<CrmMotivoPerdaRow, "nome">>;
       crm_contatos_ignorados: Table<CrmContatoIgnoradoRow, Ins<CrmContatoIgnoradoRow, "telefone_e164">>;
-      solicitacoes_acesso: Table<SolicitacaoAcessoRow, Ins<SolicitacaoAcessoRow, "user_id" | "nome">>;
+      solicitacoes_acesso: Table<SolicitacaoAcessoRow, Ins<SolicitacaoAcessoRow, "user_id" | "nome">, [
+        ForeignKey<"solicitacoes_acesso", "profissional_id", "profissionais">,
+      ]>;
       crm_mensagens_prontas: Table<CrmMensagemProntaRow, Ins<CrmMensagemProntaRow, "titulo" | "texto">>;
-      lead_atividades: Table<LeadAtividadeRow, Ins<LeadAtividadeRow, "descricao" | "lead_id" | "tipo">>;
-      leads: Table<LeadRow, Ins<LeadRow, "etapa_id" | "nome">>;
-      message_logs: Table<MessageLogRow, Ins<MessageLogRow, "status">>;
-      message_queue: Table<MessageQueueRow, Ins<MessageQueueRow, "idempotency_key" | "scheduled_for" | "tipo">>;
-      pacientes: Table<PacienteRow, Ins<PacienteRow, "nome">>;
+      lead_atividades: Table<LeadAtividadeRow, Ins<LeadAtividadeRow, "descricao" | "lead_id" | "tipo">, [
+        ForeignKey<"lead_atividades", "lead_id", "leads">,
+      ]>;
+      leads: Table<LeadRow, Ins<LeadRow, "etapa_id" | "nome">, [
+        ForeignKey<"leads", "etapa_id", "crm_etapas">,
+        ForeignKey<"leads", "paciente_id", "pacientes">,
+      ]>;
+      message_logs: Table<MessageLogRow, Ins<MessageLogRow, "status">, [
+        ForeignKey<"message_logs", "message_id", "message_queue">,
+      ]>;
+      message_queue: Table<MessageQueueRow, Ins<MessageQueueRow, "idempotency_key" | "scheduled_for" | "tipo">, [
+        ForeignKey<"message_queue", "agendamento_id", "agendamentos">,
+        ForeignKey<"message_queue", "paciente_id", "pacientes">,
+        ForeignKey<"message_queue", "lead_id", "leads">,
+      ]>;
+      pacientes: Table<PacienteRow, Ins<PacienteRow, "nome">, [
+        ForeignKey<"pacientes", "profissional_responsavel_id", "profissionais">,
+      ]>;
       profiles: Table<ProfileRow, Ins<ProfileRow, "id">>;
       profissionais: Table<ProfissionalRow, Ins<ProfissionalRow, "nome">>;
-      profissional_horarios: Table<ProfissionalHorarioRow, Ins<ProfissionalHorarioRow, "dia_semana" | "fim" | "inicio" | "profissional_id">>;
+      profissional_horarios: Table<ProfissionalHorarioRow, Ins<ProfissionalHorarioRow, "dia_semana" | "fim" | "inicio" | "profissional_id">, [
+        ForeignKey<"profissional_horarios", "profissional_id", "profissionais">,
+      ]>;
       servicos: Table<ServicoRow, Ins<ServicoRow, "nome">>;
       user_roles: Table<UserRoleRow, Ins<UserRoleRow, "role" | "user_id">>;
-      whatsapp_mensagens: Table<WhatsappMensagemRow, Ins<WhatsappMensagemRow, "direcao" | "telefone_e164">>;
-      prontuario_exame_fisico: Table<ExameFisicoRow, Ins<ExameFisicoRow, "paciente_id">>;
-      prontuario_diagnostico: Table<DiagnosticoRow, Ins<DiagnosticoRow, "paciente_id">>;
-      prontuario_plano: Table<PlanoRow, Ins<PlanoRow, "paciente_id">>;
-      evolucoes: Table<EvolucaoRow, Ins<EvolucaoRow, "paciente_id" | "conduta">>;
-      assinaturas_paciente: Table<AssinaturaPacienteRow, never, never>;
-      documentos: Table<DocumentoRow, Ins<DocumentoRow, "paciente_id" | "tipo" | "titulo">>;
-      paciente_arquivos: Table<PacienteArquivoRow, Ins<PacienteArquivoRow, "paciente_id" | "nome" | "path">>;
+      whatsapp_mensagens: Table<WhatsappMensagemRow, Ins<WhatsappMensagemRow, "direcao" | "telefone_e164">, [
+        ForeignKey<"whatsapp_mensagens", "lead_id", "leads">,
+        ForeignKey<"whatsapp_mensagens", "paciente_id", "pacientes">,
+      ]>;
+      prontuario_exame_fisico: Table<ExameFisicoRow, Ins<ExameFisicoRow, "paciente_id">, [
+        ForeignKey<"prontuario_exame_fisico", "paciente_id", "pacientes", true>,
+        ForeignKey<"prontuario_exame_fisico", "profissional_id", "profissionais">,
+      ]>;
+      prontuario_diagnostico: Table<DiagnosticoRow, Ins<DiagnosticoRow, "paciente_id">, [
+        ForeignKey<"prontuario_diagnostico", "paciente_id", "pacientes", true>,
+        ForeignKey<"prontuario_diagnostico", "profissional_id", "profissionais">,
+      ]>;
+      prontuario_plano: Table<PlanoRow, Ins<PlanoRow, "paciente_id">, [
+        ForeignKey<"prontuario_plano", "paciente_id", "pacientes", true>,
+        ForeignKey<"prontuario_plano", "profissional_id", "profissionais">,
+      ]>;
+      evolucoes: Table<EvolucaoRow, Ins<EvolucaoRow, "paciente_id" | "conduta">, [
+        ForeignKey<"evolucoes", "paciente_id", "pacientes">,
+        ForeignKey<"evolucoes", "profissional_id", "profissionais">,
+        ForeignKey<"evolucoes", "agendamento_id", "agendamentos">,
+      ]>;
+      assinaturas_paciente: Table<AssinaturaPacienteRow, never, [
+        ForeignKey<"assinaturas_paciente", "paciente_id", "pacientes">,
+      ], never>;
+      documentos: Table<DocumentoRow, Ins<DocumentoRow, "paciente_id" | "tipo" | "titulo">, [
+        ForeignKey<"documentos", "paciente_id", "pacientes">,
+        ForeignKey<"documentos", "profissional_id", "profissionais">,
+      ]>;
+      paciente_arquivos: Table<PacienteArquivoRow, Ins<PacienteArquivoRow, "paciente_id" | "nome" | "path">, [
+        ForeignKey<"paciente_arquivos", "paciente_id", "pacientes">,
+        ForeignKey<"paciente_arquivos", "evolucao_id", "evolucoes">,
+      ]>;
       prontuario_versoes: Table<ProntuarioVersaoRow, Ins<ProntuarioVersaoRow, "tabela" | "registro_id" | "acao" | "dados">>;
-      fin_recebimentos: Table<RecebimentoRow, Ins<RecebimentoRow, "valor" | "forma">>;
+      fin_recebimentos: Table<RecebimentoRow, Ins<RecebimentoRow, "valor" | "forma">, [
+        ForeignKey<"fin_recebimentos", "paciente_id", "pacientes">,
+        ForeignKey<"fin_recebimentos", "profissional_id", "profissionais">,
+        ForeignKey<"fin_recebimentos", "agendamento_id", "agendamentos">,
+      ]>;
       fin_despesas: Table<DespesaRow, Ins<DespesaRow, "descricao" | "valor" | "vencimento">>;
       app_secrets: Table<{ chave: string; valor: string; updated_at: string }, { chave: string; valor: string; updated_at?: string }>;
-      paciente_planos_pagamento: Table<PlanoPagamentoRow, Ins<PlanoPagamentoRow, "paciente_id" | "modalidade">>;
+      paciente_planos_pagamento: Table<PlanoPagamentoRow, Ins<PlanoPagamentoRow, "paciente_id" | "modalidade">, [
+        ForeignKey<"paciente_planos_pagamento", "paciente_id", "pacientes", true>,
+      ]>;
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -244,6 +320,10 @@ export type Database = {
       is_clinico: { Args: { _user_id: string }; Returns: boolean };
       registrar_whatsapp_recebido: {
         Args: { _corpo: string; _nome: string; _telefone_e164: string; _tipo: string; _wa_message_id: string };
+        Returns: Json;
+      };
+      registrar_whatsapp_enviado_celular: {
+        Args: { _corpo: string; _telefone_e164: string; _wa_message_id: string };
         Returns: Json;
       };
     };

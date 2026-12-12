@@ -2,7 +2,7 @@ import type { ReactNode, SelectHTMLAttributes } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string | undefined; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -19,7 +19,7 @@ export function Card({ className, children }: { className?: string; children: Re
   return <div className={cn("card-elegant p-5", className)}>{children}</div>;
 }
 
-export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string | undefined }) {
   return (
     <label className={cn("block space-y-1.5", className)}>
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -73,7 +73,7 @@ export function Pill({ className, children, title }: { className?: string; child
   return <span title={title} className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold", className)}>{children}</span>;
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string | undefined }) {
   return (
     <Card>
       <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-rm-gray">{label}</div>

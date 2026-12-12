@@ -89,7 +89,7 @@ function PacienteDetalhe() {
 
   return (
     <div>
-      <Link to="/pacientes" search={{ aba }} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+      <Link to="/pacientes" search={aba ? { aba } : {}} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
         <ArrowLeft className="h-4 w-4" /> Pacientes
       </Link>
 

@@ -1,19 +1,19 @@
 # Matriz individual de revisão científica
 
-Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e a referência atualmente associada. A classificação é triagem editorial de URL, não confirmação de pertinência, qualidade ou validade científica. Todas as fichas permanecem pendentes de revisão individual e aprovação profissional. 
+Inventário extraído do código em 11/12/2026 e atualizado na revisão bibliográfica de 12/12/2026. Cada linha identifica a ficha e a referência atualmente associada. A classificação é triagem editorial de URL, não confirmação de pertinência, qualidade ou validade científica. Todas as fichas permanecem pendentes de revisão individual e aprovação profissional.
 
 | Categoria | Região | Ficha | Fonte cadastrada | Triagem da fonte | Revisão clínica |
 |---|---|---|---|---|---|
 | Protocolos | Coluna | Lombalgia mecânica | https://www.nice.org.uk/guidance/ng59/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Entorse de tornozelo | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Geral | Triagem de sinais de alerta | https://www.nice.org.uk/guidance/ng59/chapter/Recommendations | Conferir aplicabilidade | Pendente |
-| Conduta clínica | Geral | Reavaliação | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
-| Testes especiais | Ombro | Jobe | https://pubmed.ncbi.nlm.nih.gov/32725446/ | Conferir aplicabilidade | Pendente |
-| Testes especiais | Ombro | Hawkins-Kennedy | https://pubmed.ncbi.nlm.nih.gov/32725446/ | Conferir aplicabilidade | Pendente |
+| Conduta clínica | Geral | Reavaliação | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations#rehabilitation-assessment | Referência temática sobre reavaliação após trauma, seção 1.2.12. Revisão integral pendente | Pendente |
+| Testes especiais | Ombro | Jobe | https://pmc.ncbi.nlm.nih.gov/articles/PMC5218987/ | Coorte ROW com pacientes avaliados para lesão do manguito rotador. Revisão integral pendente | Pendente |
+| Testes especiais | Ombro | Hawkins-Kennedy | https://pmc.ncbi.nlm.nih.gov/articles/PMC5218987/ | Coorte ROW com pacientes avaliados para lesão do manguito rotador. Revisão integral pendente | Pendente |
 | Exercícios | Tornozelo e pé | Equilíbrio unipodal | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
 | Exercícios | Tornozelo e pé | Mobilidade de tornozelo | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Geral | Registro de sintomas | https://www.nice.org.uk/guidance/ng59/chapter/Recommendations | Conferir aplicabilidade | Pendente |
-| Decisão clínica | Geral | Raciocínio diferencial | https://pubmed.ncbi.nlm.nih.gov/32725446/ | Conferir aplicabilidade | Pendente |
+| Decisão clínica | Geral | Raciocínio diferencial | https://www.nationalacademies.org/read/21794/chapter/4 | Relatório metodológico de 2015 sobre o processo diagnóstico. Revisão integral pendente | Pendente |
 | Protocolos | Quadril | Osteoartrose do quadril | https://www.nice.org.uk/guidance/ng226/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Joelho | Osteoartrose do joelho | https://www.nice.org.uk/guidance/ng226/chapter/Recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Joelho | Dor patelofemoral | https://bjsm.bmj.com/content/58/24/1486 | Conferir aplicabilidade | Pendente |
@@ -35,7 +35,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Cóccix | https://pmc.ncbi.nlm.nih.gov/articles/PMC11836747/ | Fonte consultada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Fêmur | https://www.nice.org.uk/guidance/cg124 | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Tíbia e fíbula | https://www.nice.org.uk/guidance/ng37 | Conferir aplicabilidade | Pendente |
-| Protocolos | Coluna | Hérnia discal lombar | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
+| Protocolos | Coluna | Hérnia discal lombar | https://www.nice.org.uk/guidance/ng59 | NICE NG59 abrange dor lombar e ciática em maiores de 16 anos; conferir classificação e conduta. Revisão integral pendente | Pendente |
 | Protocolos | Coluna | Estenose lombar | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Protocolos | Coluna | Espondilolistese | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Protocolos | Tornozelo e pé | Instabilidade crônica | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
@@ -57,7 +57,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Coluna | Radiculopatia cervical | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
 | Protocolos | Coluna | Síndrome facetária | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Protocolos | Ombro | Síndrome de dor subacromial | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
-| Protocolos | Ombro | Capsulite adesiva | https://doi.org/10.2519/jospt.2013.0302 | Conferir aplicabilidade | Pendente |
+| Protocolos | Ombro | Capsulite adesiva | https://doi.org/10.2519/jospt.2013.0302 | Crossref confirma diretriz de capsulite adesiva de 2013; verificar atualização. Revisão integral pendente | Pendente |
 | Protocolos | Cotovelo | Epicondilalgia medial | https://pmc.ncbi.nlm.nih.gov/articles/PMC8190485/ | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Cotovelo | Luxação de cotovelo | https://pubmed.ncbi.nlm.nih.gov/40314037/ | Conferir aplicabilidade | Pendente |
 | Protocolos | Punho e mão | Tenossinovite de De Quervain | https://doi.org/10.1001/jamanetworkopen.2023.37001 | Conferir aplicabilidade | Pendente |
@@ -89,31 +89,31 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Protocolos | Fraturas | Colo do fêmur | https://www.nice.org.uk/guidance/CG124/chapter/recommendations | Conferir aplicabilidade | Pendente |
 | Protocolos | Fraturas | Fêmur distal | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/distal-femur/extraarticular-fracture-multifragmentary/orif-bridge-plate | Fonte localizada; revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Platô tibial | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/proximal-tibia/medial-plateau-split-depression-fracture/orif-conventional-plating | Fonte por subtipo localizada; revisão integral pendente | Pendente |
-| Protocolos | Fraturas | Tornozelo (maleolar) | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Calcâneo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Tálus | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
-| Protocolos | Fraturas | Metatarsos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction | Conferir aplicabilidade | Pendente |
+| Protocolos | Fraturas | Tornozelo (maleolar) | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/malleoli | Índice AO por padrão maleolar e relação com a sindesmose. Revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Calcâneo | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/calcaneous | Índice AO por padrão de fratura do calcâneo. Revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Tálus | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/talus | Índice AO por padrão de fratura do tálus. Revisão integral pendente | Pendente |
+| Protocolos | Fraturas | Metatarsos | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/metatarsals | Índice AO de fraturas dos metatarsos por localização e subtipo. Revisão integral pendente | Pendente |
 | Protocolos | Fraturas | Falanges do pé | https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/foot-phalanges/lesser-toe-fractures | Fonte específica localizada; revisão integral pendente | Pendente |
-| Testes especiais | Coluna | Lasègue | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Coluna | Slump | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Coluna | Spurling | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
-| Testes especiais | Coluna | Distração cervical | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
-| Testes especiais | Coluna | Valsalva | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Conferir aplicabilidade | Pendente |
+| Testes especiais | Coluna | Lasègue | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Estudo inclui SLR em pessoas com sintomas radiculares; conferir técnica e população. Revisão integral pendente | Pendente |
+| Testes especiais | Coluna | Slump | https://pubmed.ncbi.nlm.nih.gov/29253501/ | Estudo inclui slump em pessoas com sintomas radiculares; conferir técnica e população. Revisão integral pendente | Pendente |
+| Testes especiais | Coluna | Spurling | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Revisão inclui a manobra na suspeita de radiculopatia cervical; conferir limites. Revisão integral pendente | Pendente |
+| Testes especiais | Coluna | Distração cervical | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Revisão inclui a manobra na suspeita de radiculopatia cervical; conferir limites. Revisão integral pendente | Pendente |
+| Testes especiais | Coluna | Valsalva | https://pubmed.ncbi.nlm.nih.gov/17013656/ | Revisão inclui a manobra e evidencia base limitada; conferir aplicabilidade e contraindicações. Revisão integral pendente | Pendente |
 | Testes especiais | Ombro | Neer | https://pubmed.ncbi.nlm.nih.gov/17720798/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Drop arm | https://www.aafp.org/afp/2000/0515/p3079 | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Lift-off | https://www.aafp.org/afp/2000/0515/p3079 | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Speed | https://pubmed.ncbi.nlm.nih.gov/17720798/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Ombro | Yergason | https://www.aafp.org/afp/2000/0515/p3079 | Conferir aplicabilidade | Pendente |
-| Testes especiais | Cotovelo | Cozen | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Cotovelo | Mill | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Cotovelo | Maudsley | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Punho e mão | Phalen | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Punho e mão | Tinel | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Fonte localizada; leitura integral pendente | Pendente |
+| Testes especiais | Cotovelo | Cozen | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Revisão de testes para tendinopatia lateral inclui dados específicos de Cozen. Revisão integral pendente | Pendente |
+| Testes especiais | Cotovelo | Mill | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Revisão da tendinopatia lateral consultada; complementar com evidência específica de Mill. Revisão integral pendente | Pendente |
+| Testes especiais | Cotovelo | Maudsley | https://pubmed.ncbi.nlm.nih.gov/33814224/ | Revisão da tendinopatia lateral consultada; complementar com evidência específica de Maudsley. Revisão integral pendente | Pendente |
+| Testes especiais | Punho e mão | Phalen | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Revisão de acurácia consultada; usar no contexto da suspeita de túnel do carpo. Revisão integral pendente | Pendente |
+| Testes especiais | Punho e mão | Tinel | https://pubmed.ncbi.nlm.nih.gov/37366626/ | Revisão de acurácia consultada; usar no contexto da suspeita de túnel do carpo. Revisão integral pendente | Pendente |
 | Testes especiais | Punho e mão | Finkelstein | https://pmc.ncbi.nlm.nih.gov/articles/PMC6103758/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Quadril | FADIR | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Quadril | FABER | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Fonte localizada; leitura integral pendente | Pendente |
-| Testes especiais | Quadril | Thomas | https://pubmed.ncbi.nlm.nih.gov/27602291/ | Fonte localizada; revisão integral pendente | Pendente |
-| Testes especiais | Quadril | Ober | https://pubmed.ncbi.nlm.nih.gov/26755689/ | Fonte localizada; revisão integral pendente | Pendente |
+| Testes especiais | Quadril | FADIR | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Revisão consultada identifica ampla variação de acurácia conforme população e condição-alvo. Revisão integral pendente | Pendente |
+| Testes especiais | Quadril | FABER | https://pubmed.ncbi.nlm.nih.gov/40692936/ | Revisão consultada identifica ampla variação de acurácia conforme população e condição-alvo. Revisão integral pendente | Pendente |
+| Testes especiais | Quadril | Thomas | https://pubmed.ncbi.nlm.nih.gov/27602291/ | Estudo do Thomas modificado exige controle da inclinação pélvica; conferir versão do teste. Revisão integral pendente | Pendente |
+| Testes especiais | Quadril | Ober | https://pubmed.ncbi.nlm.nih.gov/26755689/ | Estudo anatômico em cadáveres; revisar interpretação clínica e técnica antes de liberação. Revisão integral pendente | Pendente |
 | Testes especiais | Quadril | Trendelenburg | https://pmc.ncbi.nlm.nih.gov/articles/PMC7570029/ | Fonte consultada; revisão integral pendente | Pendente |
 | Testes especiais | Joelho | Gaveta anterior | https://pubmed.ncbi.nlm.nih.gov/35949377/ | Conferir aplicabilidade | Pendente |
 | Testes especiais | Joelho | Gaveta posterior | https://www.aafp.org/afp/2018/1101/p576 | Conferir aplicabilidade | Pendente |
@@ -135,7 +135,7 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Exercícios | Punho e mão | Deslizamento tendíneo | https://www.nth.nhs.uk/resources/hand-therapy-tendon-gliding-exercises/ | Fonte consultada; revisão integral pendente | Pendente |
 | Exercícios | Punho e mão | Preensão | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
 | Exercícios | Joelho | Elevação da perna estendida | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
-| Exercícios | Tornozelo e pé | Mobilidade dos dedos | https://pubmed.ncbi.nlm.nih.gov/33789434/ | Conferir aplicabilidade | Pendente |
+| Exercícios | Tornozelo e pé | Mobilidade dos dedos | https://www.orthoinfo.org/bodypart/foot-ankle/foot-and-ankle-conditioning-program/ | Programa de exercícios do pé e tornozelo da AAOS com tarefas dos dedos; conferir a técnica específica. Revisão integral pendente | Pendente |
 | Guias rápidos | Coluna | Dor lombar e sintomas irradiados | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Conduta clínica | Coluna | Conduta — Dor lombar e sintomas irradiados | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Coluna | Dor cervical e sintomas no braço | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
@@ -144,8 +144,8 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Conduta clínica | Ombro | Conduta — Dor e limitação do ombro | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Cotovelo | Dor lateral e medial do cotovelo | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
 | Conduta clínica | Cotovelo | Conduta — Dor lateral e medial do cotovelo | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
-| Guias rápidos | Punho e mão | Dor e parestesias da mão | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
-| Conduta clínica | Punho e mão | Conduta — Dor e parestesias da mão | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
+| Guias rápidos | Punho e mão | Dor e parestesias da mão | https://www.aafp.org/afp/2021/0301/p275 | Revisão clínica de nervos periféricos do membro superior; escopo parcial. Revisão integral pendente | Pendente |
+| Conduta clínica | Punho e mão | Conduta — Dor e parestesias da mão | https://www.aafp.org/afp/2021/0301/p275 | Revisão clínica de nervos periféricos do membro superior; escopo parcial. Revisão integral pendente | Pendente |
 | Guias rápidos | Quadril | Dor no quadril e marcha | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Conduta clínica | Quadril | Conduta — Dor no quadril e marcha | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Guias rápidos | Joelho | Dor, derrame e função do joelho | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
@@ -162,10 +162,10 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Materiais para pacientes | Coluna | Cuidados com dor cervical | https://doi.org/10.2519/jospt.2017.0302 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Coluna | Dor irradiada para a perna | https://www.nice.org.uk/guidance/ng59 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Ombro | Cuidados com o ombro doloroso | https://pubmed.ncbi.nlm.nih.gov/40165544/ | Conferir aplicabilidade | Pendente |
-| Materiais para pacientes | Ombro | Rigidez do ombro | https://doi.org/10.2519/jospt.2013.0302 | Conferir aplicabilidade | Pendente |
+| Materiais para pacientes | Ombro | Rigidez do ombro | https://doi.org/10.2519/jospt.2013.0302 | Crossref confirma diretriz de capsulite adesiva; outras causas de rigidez exigem fontes específicas. Revisão integral pendente | Pendente |
 | Materiais para pacientes | Cotovelo | Dor no cotovelo e tarefas repetitivas | https://pubmed.ncbi.nlm.nih.gov/36453071/ | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Punho e mão | Cuidados com punho e mão | https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/elbow-wrist-and-hand | Fonte consultada; revisão integral pendente | Pendente |
-| Materiais para pacientes | Punho e mão | Dormência e formigamento nas mãos | https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/ | Conferir aplicabilidade | Pendente |
+| Materiais para pacientes | Punho e mão | Dormência e formigamento nas mãos | https://www.aafp.org/afp/2021/0301/p275 | Revisão clínica de nervos periféricos do membro superior; escopo parcial. Revisão integral pendente | Pendente |
 | Materiais para pacientes | Quadril | Atividades diárias com dor no quadril | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Joelho | Cuidados com dor no joelho | https://www.nice.org.uk/guidance/ng226 | Conferir aplicabilidade | Pendente |
 | Materiais para pacientes | Joelho | Recuperação após cirurgia do joelho | https://www.nice.org.uk/guidance/ng211 | Conferir aplicabilidade | Pendente |
@@ -184,15 +184,15 @@ Inventário extraído do código em 11/12/2026. Cada linha identifica a ficha e 
 | Decisão clínica | Geral | Revisão de hipóteses clínicas | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte temática consultada; Escopo: decisão compartilhada, não valida critérios diagnósticos. Revisão integral pendente | Pendente |
 | Decisão clínica | Geral | Seleção de protocolo revisado | https://www.nice.org.uk/guidance/ng197/chapter/Recommendations | Fonte temática consultada; Escopo: decisão compartilhada, não valida critérios diagnósticos. Revisão integral pendente | Pendente |
 | Decisão clínica | Geral | Critérios de progressão e alta | https://www.nice.org.uk/guidance/ng211/chapter/Recommendations | Fonte temática consultada; Escopo: reabilitação após trauma; outras condições exigem diretrizes próprias. Revisão integral pendente | Pendente |
-| Escalas clínicas | Geral | NDI | https://www.sralab.org/rehabilitation-measures/neck-disability-index | Conferir aplicabilidade | Pendente |
-| Escalas clínicas | Geral | ODI | https://www.sralab.org/rehabilitation-measures/oswestry-disability-index | Conferir aplicabilidade | Pendente |
+| Escalas clínicas | Geral | NDI | https://www.sralab.org/rehabilitation-measures/neck-disability-index | Base de medidas consultada e adaptação de Cook et al. localizada; confirmar licença digital, versão e população. Revisão integral pendente | Pendente |
+| Escalas clínicas | Geral | ODI | https://www.sralab.org/rehabilitation-measures/oswestry-disability-index | Base de medidas consultada e adaptação de Vigatto et al. localizada; confirmar versão e licença digital. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Escala numérica de dor | https://www.sralab.org/rehabilitation-measures/numeric-pain-rating-scale | Fonte consultada; revisão integral pendente | Pendente |
-| Escalas clínicas | Geral | Força muscular 0–5 | https://www.ukri.org/councils/mrc/facilities-and-resources/find-an-mrc-facility-or-resource/mrc-muscle-scale/ | Fonte temática consultada; Conferir condições de uso e atribuição do MRC. Revisão integral pendente | Pendente |
+| Escalas clínicas | Geral | Força muscular 0–5 | https://www.ukri.org/councils/mrc/facilities-and-resources/find-an-mrc-facility-or-resource/mrc-muscle-scale/ | A UKRI informa licença aberta e requisitos de atribuição; conferir técnica antes da aplicação. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Amplitude de movimento (graus) | https://pubmed.ncbi.nlm.nih.gov/40325757/ | Fonte temática consultada; Confiabilidade em membros inferiores de jovens saudáveis; não generalizar. Revisão integral pendente | Pendente |
-| Escalas clínicas | Geral | PSFS | https://www.sralab.org/rehabilitation-measures/patient-specific-functional-scale | Conferir aplicabilidade | Pendente |
+| Escalas clínicas | Geral | PSFS | https://www.sralab.org/rehabilitation-measures/patient-specific-functional-scale | Base de medidas consultada e estudo PSFS-B localizado para lombalgia crônica inespecífica; confirmar versão e licença de distribuição. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Timed Up and Go (TUG) | https://www.sralab.org/rehabilitation-measures/timed-and-go | Conferir aplicabilidade | Pendente |
 | Escalas clínicas | Geral | Teste de caminhada de 10 metros | https://www.sralab.org/rehabilitation-measures/10-meter-walk-test | Conferir aplicabilidade | Pendente |
-| Escalas clínicas | Geral | Teste de caminhada de 6 minutos | https://www.sralab.org/rehabilitation-measures/6-minute-walk-test | Conferir aplicabilidade | Pendente |
+| Escalas clínicas | Geral | Teste de caminhada de 6 minutos | https://www.sralab.org/rehabilitation-measures/6-minute-walk-test | Base de medidas consultada; padrão ERS/ATS localizado para doença respiratória crônica. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Sentar e levantar 5 vezes | https://pmc.ncbi.nlm.nih.gov/articles/PMC6023606/ | Conferir aplicabilidade | Pendente |
 
 ## Critérios de fechamento por ficha

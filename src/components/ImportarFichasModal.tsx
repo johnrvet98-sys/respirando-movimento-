@@ -132,8 +132,11 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
         let pid: string;
         if (existente) {
           // Só completa o que estiver vazio: nunca sobrescreve o que a clínica já cadastrou.
-          const patch: Record<string, unknown> = {};
-          for (const [k, v] of Object.entries(dados)) if (v && !existente[k]) patch[k] = v;
+          const patch: Partial<typeof dados> = {};
+          for (const campo of Object.keys(dados) as (keyof typeof dados)[]) {
+            const valor = dados[campo];
+            if (valor && !existente[campo]) patch[campo] = valor;
+          }
           if (Object.keys(patch).length) {
             const { error } = await supabase.from("pacientes").update(patch).eq("id", existente.id);
             if (error) throw error;

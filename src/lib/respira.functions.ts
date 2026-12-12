@@ -109,7 +109,7 @@ export const conversarRespira = createServerFn({ method: "POST" })
     const reconhecido = entenderComando(ultima, dataLocal(new Date().toISOString()), { servicos: [], profissionais: [] }).tipo !== "ajuda";
     if (!chave || reconhecido) {
       const acoes: AcaoRespira[] = [];
-      const r = await srv.responderComando(ctx, ultima, acoes, { origem: data.origem });
+      const r = await srv.responderComando(ctx, ultima, acoes, data.origem === undefined ? {} : { origem: data.origem });
       return { texto: r.texto, acoes, sugestoes: r.sugestoes, links: r.links ?? [], modo: "comandos" as const };
     }
 
@@ -136,7 +136,7 @@ Regras:
 • Fora da agenda (dúvidas sobre o sistema, textos para pacientes), ajude brevemente. Não dê diagnósticos médicos.`;
 
     const msgs: { role: "user" | "assistant"; content: unknown }[] = data.mensagens.map((m) => ({ role: m.role, content: m.content }));
-    while (msgs.length && msgs[0].role !== "user") msgs.shift();
+    while (msgs[0] && msgs[0].role !== "user") msgs.shift();
     const acoes: AcaoRespira[] = [];
 
     for (let volta = 0; volta < 8; volta++) {

@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole, ProfissionalRow } from "@/integrations/supabase/types";
@@ -25,43 +34,118 @@ export type Me = {
 
 const Ctx = createContext<Me | null>(null);
 
-export function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [roles, setRoles] = useState<AppRole[]>([]);
-  const [nome, setNome] = useState("");
-  const [profissional, setProfissional] = useState<ProfissionalRow | null>(null);
+const perfilInicial = {
+  roles: [] as AppRole[],
+  nome: "",
+  profissional: null as ProfissionalRow | null,
+};
 
-  async function load(s: Session | null) {
-    setSession(s);
-    if (!s) {
-      setRoles([]);
-      setProfissional(null);
-      setNome("");
-      setLoading(false);
-      return;
-    }
-    const uid = s.user.id;
-    const [r, p, prof] = await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", uid),
-      supabase.from("profiles").select("nome").eq("id", uid).maybeSingle(),
-      supabase.from("profissionais").select("*").eq("user_id", uid).maybeSingle(),
-    ]);
-    setRoles((r.data ?? []).map((x) => x.role));
-    setNome(p.data?.nome || s.user.email || "");
-    setProfissional(prof.data ?? null);
-    setLoading(false);
-  }
+type EstadoSessao = typeof perfilInicial & { session: Session | null; loading: boolean };
+type ConsultaPerfil = { session: Session; numero: number };
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [estado, setEstado] = useState<EstadoSessao>({
+    ...perfilInicial,
+    session: null,
+    loading: true,
+  });
+  const usuarioAtual = useRef<string | null>(null);
+  const papeisAtuais = useRef<AppRole[]>([]);
+  const mudancasDeConta = useRef(0);
+  const ultimaConsulta = useRef(0);
+
+  const prepararSessao = useCallback(
+    (session: Session | null, atualizarPerfil: boolean): ConsultaPerfil | null => {
+      const uid = session?.user.id ?? null;
+      const mudouDeConta = usuarioAtual.current !== uid;
+      if (mudouDeConta) {
+        usuarioAtual.current = uid;
+        papeisAtuais.current = [];
+        mudancasDeConta.current++;
+        queryClient.clear();
+      }
+
+      setEstado((anterior) => {
+        if (!session || mudouDeConta) return { ...perfilInicial, session, loading: !!session };
+        return { ...anterior, session };
+      });
+
+      if (!session) {
+        ultimaConsulta.current++;
+        return null;
+      }
+      if (!mudouDeConta && !atualizarPerfil) return null;
+      return { session, numero: ++ultimaConsulta.current };
+    },
+    [queryClient],
+  );
+
+  const carregarPerfil = useCallback(
+    async ({ session, numero }: ConsultaPerfil) => {
+      if (numero !== ultimaConsulta.current) return;
+      const uid = session.user.id;
+      const perfil = await Promise.all([
+        supabase.from("user_roles").select("role").eq("user_id", uid),
+        supabase.from("profiles").select("nome").eq("id", uid).maybeSingle(),
+        supabase.from("profissionais").select("*").eq("user_id", uid).maybeSingle(),
+      ]).then(
+        ([papeis, pessoa, profissional]) => ({
+          roles: (papeis.data ?? []).map((x) => x.role),
+          nome: pessoa.data?.nome || session.user.email || "",
+          profissional: profissional.data ?? null,
+        }),
+        () => perfilInicial,
+      );
+
+      if (numero !== ultimaConsulta.current || usuarioAtual.current !== uid) return;
+      if (papeisAtuais.current.some((papel) => !perfil.roles.includes(papel))) queryClient.clear();
+      papeisAtuais.current = perfil.roles;
+      setEstado((atual) =>
+        atual.session?.user.id === uid ? { ...atual, ...perfil, loading: false } : atual,
+      );
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => void load(data.session));
-    const { data } = supabase.auth.onAuthStateChange((event, s) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") void load(s);
-      else setSession(s);
+    let ativo = true;
+    let recebeuEvento = false;
+    const consultas = ultimaConsulta;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!ativo) return;
+      recebeuEvento = true;
+      const consulta = prepararSessao(
+        session,
+        event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "USER_UPDATED",
+      );
+      // As consultas ao Supabase começam depois do retorno do callback de autenticação.
+      if (consulta)
+        setTimeout(() => {
+          if (ativo) void carregarPerfil(consulta);
+        }, 0);
     });
-    return () => data.subscription.unsubscribe();
-  }, []);
+    void supabase.auth.getSession().then(({ data: sessaoInicial }) => {
+      if (!ativo || recebeuEvento) return;
+      const consulta = prepararSessao(sessaoInicial.session, true);
+      if (consulta) void carregarPerfil(consulta);
+    });
+    return () => {
+      ativo = false;
+      consultas.current++;
+      data.subscription.unsubscribe();
+    };
+  }, [carregarPerfil, prepararSessao]);
 
+  const refresh = useCallback(async () => {
+    const identidade = mudancasDeConta.current;
+    const { data } = await supabase.auth.getSession();
+    if (identidade !== mudancasDeConta.current) return;
+    const consulta = prepararSessao(data.session, true);
+    if (consulta) await carregarPerfil(consulta);
+  }, [carregarPerfil, prepararSessao]);
+
+  const { session, loading, roles, nome, profissional } = estado;
   const value: Me = {
     loading,
     session,
@@ -76,10 +160,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     soContabil: roles.includes("contabilidade") && !roles.some((r) => r !== "contabilidade"),
     isClinico: roles.includes("admin") || roles.includes("profissional"),
     profissional,
-    refresh: async () => {
-      const { data } = await supabase.auth.getSession();
-      await load(data.session);
-    },
+    refresh,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

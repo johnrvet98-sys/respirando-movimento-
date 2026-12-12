@@ -2,7 +2,6 @@
 export type ConteudoClinico = { categoria:string; regiao:string; titulo:string; referencia:string; campos:Record<string,string> };
 const lombar="https://www.nice.org.uk/guidance/ng59/chapter/Recommendations";
 const tornozelo="https://pubmed.ncbi.nlm.nih.gov/33789434/";
-const ombro="https://pubmed.ncbi.nlm.nih.gov/32725446/";
 export const conteudos: ConteudoClinico[] = [
  {categoria:"Protocolos",regiao:"Coluna",titulo:"Lombalgia mecânica",referencia:lombar,campos:{
  "Patologia e indicação":"Adultos com dor lombar inespecífica, após avaliação diferencial.",
@@ -28,19 +27,19 @@ export const conteudos: ConteudoClinico[] = [
  "Evitar":"Classificar automaticamente a queixa como mecânica.",
  "Sinais de alerta":"Suspeita de síndrome da cauda equina, infecção, câncer ou fratura exige investigação. A ausência de um sinal isolado não exclui doença grave; documentar incerteza e destino.",
  "Encaminhamento":"Suspeita de emergência neurológica requer atendimento imediato."}},
- {categoria:"Conduta clínica",regiao:"Geral",titulo:"Reavaliação",referencia:tornozelo,campos:{
+ {categoria:"Conduta clínica",regiao:"Geral",titulo:"Reavaliação",referencia:"https://www.nice.org.uk/guidance/ng211/chapter/Recommendations#rehabilitation-assessment",campos:{
  "Objetivo da sessão":"Comparar medidas iniciais e atuais de função.",
  "Intervenções":"Repetir medidas pertinentes, registrar resposta e discutir metas.",
  "Dosagem":"Individualizar após avaliação; sem dose padrão.",
  "Precauções":"Investigar piora inesperada antes de progredir. Comparar medidas sob condições equivalentes e investigar deterioração antes de aumentar carga.",
  "Reavaliação":"Documentar limitações restantes e decisão profissional."}},
- {categoria:"Testes especiais",regiao:"Ombro",titulo:"Jobe",referencia:ombro,campos:{
+ {categoria:"Testes especiais",regiao:"Ombro",titulo:"Jobe",referencia:"https://pmc.ncbi.nlm.nih.gov/articles/PMC5218987/",campos:{
  "Objetivo":"Investigar achados compatíveis com comprometimento do supraespinal.",
  "Execução":"Avaliação resistida de elevação no plano escapular; técnica e posição devem ser confirmadas pelo revisor antes da publicação.",
  "Interpretação":"Registrar dor e fraqueza separadamente. O resultado isolado não estabelece diagnóstico.",
  "Limitações":"Dor, esforço e outras alterações do ombro podem afetar o resultado.",
  "Contraindicações":"Não provocar resistência em suspeita de lesão aguda grave ou restrição pós-operatória. Não insistir em resistência máxima diante de dor aguda ou fraqueza súbita."}},
- {categoria:"Testes especiais",regiao:"Ombro",titulo:"Hawkins-Kennedy",referencia:ombro,campos:{
+ {categoria:"Testes especiais",regiao:"Ombro",titulo:"Hawkins-Kennedy",referencia:"https://pmc.ncbi.nlm.nih.gov/articles/PMC5218987/",campos:{
  "Objetivo":"Investigar reprodução de sintomas relacionados à região subacromial.",
  "Execução":"Manobra passiva de rotação interna com ombro e cotovelo flexionados; confirmar técnica padronizada antes de publicar.",
  "Interpretação":"Reprodução de dor habitual é um achado provocativo, não confirmação isolada de uma patologia.",
@@ -66,7 +65,7 @@ export const conteudos: ConteudoClinico[] = [
  "Cuidados":"Siga as orientações individualizadas da equipe.",
  "Exercícios domiciliares":"Somente os selecionados pelo profissional responsável.",
  "Quando procurar ajuda":"Procure orientação se surgirem sintomas novos ou piora inesperada. Não espere registrar todos os sintomas para procurar atendimento em uma emergência."}},
- {categoria:"Decisão clínica",regiao:"Geral",titulo:"Raciocínio diferencial",referencia:ombro,campos:{
+ {categoria:"Decisão clínica",regiao:"Geral",titulo:"Raciocínio diferencial",referencia:"https://www.nationalacademies.org/read/21794/chapter/4",campos:{
  "Hipóteses":"Registrar possibilidades compatíveis com história e exame.",
  "Dados de avaliação":"Combinar achados subjetivos e objetivos.",
  "Sinais de alerta":"Registrar investigação e necessidade de encaminhamento. Registrar hipóteses alternativas e dados ainda não investigados; não concluir ausência de risco com exame incompleto.",
@@ -1275,7 +1274,7 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Tornozelo (maleolar)",
-    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/malleoli",
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar estabilidade da mortise, sindesmose e restrições de apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar equilíbrio e caminhada em terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
@@ -1291,7 +1290,7 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Calcâneo",
-    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/calcaneous",
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar envolvimento subtalar, condição de partes moles e apoio. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar tolerância a apoio prolongado e terreno irregular com segurança, respeitando estabilidade e objetivos individuais.",
@@ -1307,7 +1306,7 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Tálus",
-    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/talus",
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar localização, vascularização, estabilidade e risco de complicações. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar marcha e atividades de apoio autorizadas com segurança, respeitando estabilidade e objetivos individuais.",
@@ -1323,7 +1322,7 @@ conteudos.push(...[
     "categoria": "Protocolos",
     "regiao": "Fraturas",
     "titulo": "Metatarsos",
-    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/curriculum/foot-and-ankle-trauma-reconstruction",
+    "referencia": "https://surgeryreference.aofoundation.org/orthopedic-trauma/adult-trauma/metatarsals",
     "campos": {
       "Patologia e indicação": "Fratura confirmada em adulto; documentar raio afetado, localização e estabilidade; distinguir quinto metatarso proximal. Referência de apoio geral ou por região; selecionar o subtipo e tratamento antes da revisão.",
       "Objetivos": "Recuperar calçados habituais e caminhada com segurança, respeitando estabilidade e objetivos individuais.",
@@ -1940,7 +1939,7 @@ conteudos.push(...[
     "categoria": "Exercícios",
     "regiao": "Tornozelo e pé",
     "titulo": "Mobilidade dos dedos",
-    "referencia": "https://pubmed.ncbi.nlm.nih.gov/33789434/",
+    "referencia": "https://www.orthoinfo.org/bodypart/foot-ankle/foot-and-ankle-conditioning-program/",
     "campos": {
       "Objetivo": "Mobilidade digital e função do antepé",
       "Nível": "Individualizado conforme capacidade e avaliação",
@@ -2065,9 +2064,9 @@ conteudos.push(...[
     "categoria": "Guias rápidos",
     "regiao": "Punho e mão",
     "titulo": "Dor e parestesias da mão",
-    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "referencia": "https://www.aafp.org/afp/2021/0301/p275",
     "campos": {
-      "Contexto": "Sintomas sensitivos, motores e limitações manuais; referência específica para túnel do carpo.",
+      "Contexto": "Sintomas sensitivos, motores e limitações manuais. A fonte aborda neuropatias periféricas do membro superior; outras causas exigem avaliação e referências próprias.",
       "Fazer": "Mapear território sensitivo, força e demanda manual.",
       "Evitar": "Atribuir toda parestesia ao nervo mediano.",
       "Sinais de alerta": "Fraqueza progressiva, alteração vascular ou trauma importante. Lista não exaustiva. Mão subitamente fria, pálida ou com perda motora exige avaliação imediata.",
@@ -2078,7 +2077,7 @@ conteudos.push(...[
     "categoria": "Conduta clínica",
     "regiao": "Punho e mão",
     "titulo": "Conduta — Dor e parestesias da mão",
-    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "referencia": "https://www.aafp.org/afp/2021/0301/p275",
     "campos": {
       "Objetivo da sessão": "Preservar função e autonomia manual.",
       "Intervenções": "Adaptar tarefas e selecionar movimento autorizado conforme diagnóstico e tratamento.",
@@ -2335,7 +2334,7 @@ conteudos.push(...[
     "categoria": "Materiais para pacientes",
     "regiao": "Punho e mão",
     "titulo": "Dormência e formigamento nas mãos",
-    "referencia": "https://www.aaos.org/quality/quality-programs/carpal-tunnel-syndrome/",
+    "referencia": "https://www.aafp.org/afp/2021/0301/p275",
     "campos": {
       "Orientações": "Anote quais dedos apresentam sintomas e em que horário ou tarefa eles surgem.",
       "Cuidados": "Não presuma que todo formigamento seja síndrome do túnel do carpo.",
@@ -2621,7 +2620,7 @@ conteudos.push(...[
       "Instruções": "Registrar músculo, lado, posição e método.",
       "Pontuação": "Graduação inteira de 0 a 5.",
       "Interpretação": "Medida ordinal; não calcular médias como força física. Registrar dor, posição e resistência; não aplicar resistência contra restrições cirúrgicas.",
-      "Licença": "Consultar condições de uso e versão autorizada; não reproduzimos questionários protegidos."
+      "Licença": "A UKRI informa que a escala MRC é disponibilizada sob a Open Government Licence. Atribua ao Medical Research Council e identifique adaptações ao reproduzir a escala."
     }
   },
   {

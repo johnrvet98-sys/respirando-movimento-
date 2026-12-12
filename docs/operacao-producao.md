@@ -28,6 +28,12 @@ A reversão do Worker atua sobre a interface. Se o Worker voltar a uma versão a
 - Em um ambiente separado, restaure uma cópia autorizada e confira schema, migrações, políticas RLS, permissões e vínculos com arquivos. Use o mínimo de dados sensíveis necessário para o ensaio.
 - Registre o tempo de recuperação, o ponto recuperado, quem executou o teste e quais verificações passaram. Uma restauração em produção exige autorização específica e planejamento da perda de dados posteriores ao ponto de recuperação.
 
+### Ensaio com dados sintéticos
+
+Em 12 de dezembro de 2026, foram reaplicadas as 16 migrações em PostgreSQL local. O ensaio gerou um backup compactado de 5,5 MB e o restaurou em uma instância separada. A comparação confirmou os dados de nove tabelas, incluindo prontuário, histórico, assinaturas, biblioteca e metadados de arquivo. Um objeto sintético foi recuperado separadamente e conferido por SHA-256. No banco restaurado, as assinaturas continuaram visíveis ao perfil clínico e bloqueadas para recepção e acesso anônimo.
+
+O tempo local de 0,5 s mede apenas os dados sintéticos. A retenção, o ponto recuperável e o tempo de restauração do backup gerenciado do projeto exigem conferência no painel do Supabase e autorização para restaurar em um destino isolado.
+
 Consulte o procedimento aplicável ao plano e ao projeto no [manual de backups do Supabase](https://supabase.com/docs/guides/platform/backups).
 
 ## Homologação por perfil
@@ -41,6 +47,8 @@ Consulte o procedimento aplicável ao plano e ao projeto no [manual de backups d
 | Administrador | Administração e operação clínica conforme as permissões existentes. A aprovação editorial segue os mesmos requisitos de habilitação e parecer. |
 
 Em testes autenticados, confirme a persistência após recarregar, o histórico e a identificação do profissional. Exercite valores zero e limites nas medidas, rascunho e aprovação na biblioteca, PDF sem identificadores técnicos e WhatsApp com número de teste e consentimento. Faça a checagem em computador e celular. Registre versão, perfil e resultado de cada teste.
+
+O ensaio com as migrações verificou também o usuário autenticado sem papel e profissionais sem registro ou inativos. Recepção manteve acesso às fichas de avaliação e ficou sem acesso ao prontuário, às assinaturas e ao Assistente Clínico. Contabilidade consultou somente a projeção cadastral autorizada e os dados financeiros. A aprovação editorial exigiu papel clínico, profissional ativo e registro preenchido. Essa matriz foi executada com identidades fictícias.
 
 ### Assinatura manuscrita no atendimento
 

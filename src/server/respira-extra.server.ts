@@ -176,7 +176,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (!servico && x.servicos.length === 1) servico = x.servicos[0];
       if (!servico && x.servicos.length > 1) return { texto: `Qual procedimento para ${nomeExibido}?`, sugestoes: x.servicos.slice(0, 6).map((s) => comando({ nome: nomeExibido, servico: s.nome })) };
       const prof = x.profissionais.find((p) => p.nome === i.profissional) ?? x.meuProf ?? (x.profissionais.length === 1 ? x.profissionais[0] : undefined);
-      if (!prof) return { texto: "Com qual fisioterapeuta?", sugestoes: x.profissionais.slice(0, 6).map((p) => comando({ nome: nomeExibido, servico: servico?.nome, profissional: p.nome })) };
+      if (!prof) return { texto: "Com qual fisioterapeuta?", sugestoes: x.profissionais.slice(0, 6).map((p) => comando({ nome: nomeExibido, servico: servico?.nome ?? "", profissional: p.nome })) };
       const { data: s } = servico ? await db.from("servicos").select("duracao_min").eq("id", servico.id).maybeSingle() : { data: null };
       const dur = (s?.duracao_min ?? 50) * 60000;
       const horarios: { inicio: string; fim: string }[] = [];
@@ -190,11 +190,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         if (c?.length) conflitos.push(ddmm(dia));
         else horarios.push({ inicio, fim });
       }
-      if (!horarios.length) return { texto: `Todos esses horários já estão ocupados para ${primeiro(prof.nome)}. Tente outra hora.`, sugestoes: [] };
+      const primeiroHorario = horarios[0];
+      if (!primeiroHorario) return { texto: `Todos esses horários já estão ocupados para ${primeiro(prof.nome)}. Tente outra hora.`, sugestoes: [] };
       acoes.push({
         id: novoId(),
         tipo: "agendar_serie",
-        resumo: `${nomeExibido}${pac ? "" : " (paciente novo)"} · ${servico?.nome ?? "Atendimento"} com ${prof.nome} · toda ${diaSemana(horarios[0].inicio)} às ${i.hora} · ${horarios.length} sessões: ${horarios.map((h) => fmtDate(h.inicio).slice(0, 5)).join(", ")}`,
+        resumo: `${nomeExibido}${pac ? "" : " (paciente novo)"} · ${servico?.nome ?? "Atendimento"} com ${prof.nome} · toda ${diaSemana(primeiroHorario.inicio)} às ${i.hora} · ${horarios.length} sessões: ${horarios.map((h) => fmtDate(h.inicio).slice(0, 5)).join(", ")}`,
         paciente_id: pac?.id ?? null,
         paciente_novo: pac ? null : { nome: nomeExibido, telefone: null },
         profissional_id: prof.id,
@@ -370,10 +371,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (!alvoEt) return { texto: `Não achei a etapa “${i.etapa}”. Etapas: ${ets.map((e) => e.nome).join(", ")}.`, sugestoes: ets.filter((e) => e.tipo === "aberta").slice(0, 4).map((e) => `Mover ${nomeOriginal(texto, i.nome)} para ${e.nome}`) };
       if (alvoEt.tipo === "perdido") return { texto: "Para marcar como perdido é preciso escolher o motivo. Faça pelo CRM.", sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
       const ls = ((leads ?? []) as { id: string; nome: string; etapa_id: string }[]).filter((l) => i.nome.split(" ").every((w) => norm(l.nome).split(" ").some((n) => n.startsWith(w))));
-      if (!ls.length) return { texto: `Não achei lead com o nome “${nomeOriginal(texto, i.nome)}”.`, sugestoes: [] };
+      const lead = ls[0];
+      if (!lead) return { texto: `Não achei lead com o nome “${nomeOriginal(texto, i.nome)}”.`, sugestoes: [] };
       if (ls.length > 1) return { texto: "Encontrei mais de um. Qual deles?", sugestoes: ls.slice(0, 5).map((l) => `Mover ${l.nome} para ${alvoEt.nome}`) };
-      if (ls[0].etapa_id === alvoEt.id) return { texto: `${ls[0].nome} já está em “${alvoEt.nome}”.`, sugestoes: [] };
-      acoes.push({ id: novoId(), tipo: "mover_lead", resumo: `Mover ${ls[0].nome} para “${alvoEt.nome}”`, lead_id: ls[0].id, etapa_id: alvoEt.id });
+      if (lead.etapa_id === alvoEt.id) return { texto: `${lead.nome} já está em “${alvoEt.nome}”.`, sugestoes: [] };
+      acoes.push({ id: novoId(), tipo: "mover_lead", resumo: `Mover ${lead.nome} para “${alvoEt.nome}”`, lead_id: lead.id, etapa_id: alvoEt.id });
       return { texto: "Confira e confirme no cartão abaixo:", sugestoes: [] };
     }
 
