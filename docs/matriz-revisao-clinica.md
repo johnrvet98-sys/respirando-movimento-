@@ -195,6 +195,12 @@ Inventário extraído do código em 11/12/2026 e atualizado na revisão bibliogr
 | Escalas clínicas | Geral | Teste de caminhada de 6 minutos | https://www.sralab.org/rehabilitation-measures/6-minute-walk-test | Base de medidas consultada; padrão ERS/ATS localizado para doença respiratória crônica. Revisão integral pendente | Pendente |
 | Escalas clínicas | Geral | Sentar e levantar 5 vezes | https://pmc.ncbi.nlm.nih.gov/articles/PMC6023606/ | Conferir aplicabilidade | Pendente |
 
+## Pauta de leitura para o revisor
+
+A [pauta de revisão por ficha](pauta-revisao-clinica.csv) traz 190 linhas para filtrar por categoria, região e prioridade editorial. Cada linha registra o título da fonte, o idioma observado, o ano ou versão quando identificado, o recorte documental, a próxima conferência e um roteiro por categoria. As fontes brasileiras localizadas para NDI, ODI e PSFS aparecem como referência complementar. A coluna **Abrir ficha no aplicativo** leva ao tópico exato depois que o profissional entra no sistema.
+
+Comece pelas 131 fichas prioritárias, que incluem protocolos, testes, decisão clínica, instrumentos de medida e casos com fontes de acesso restrito ou cuidados de alto risco. As outras 59 fichas seguem na sequência de revisão. A ficha continua pendente enquanto o profissional confere a fonte integral, resolve as lacunas e registra o parecer na biblioteca clínica.
+
 ## Critérios de fechamento por ficha
 
 Registrar fonte primária, seção, população, intervenção/teste, limitações, contraindicações, versão/licença, parecer profissional e data. Não aprovar por mera presença de URL.
