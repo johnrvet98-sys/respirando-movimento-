@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { lerDetalhesAnatomicos, type DetalhesAnatomicos } from "@/lib/detalhes-anatomicos";
 import { desenharFigura, interpolarFigura, montarFigura, projetarPonto } from "@/lib/figura-corporal";
+import type { VisualizadorAnatomico } from "@/lib/visualizador-anatomico";
 import { pontosCorporais, pontosVisiveis, type PontoCorporal } from "@/lib/mapa-corporal";
 
 const largura = 360;
@@ -18,15 +19,45 @@ type Props = {
   onIndisponivel: () => void;
 };
 
+type ProjecaoMarcador = { x: number; y: number; profundidade: number };
+
+function posicionarMarcadores(
+  elementos: Map<string, HTMLButtonElement>,
+  angulo: number,
+  projetar: (ponto: PontoCorporal, indice: number) => ProjecaoMarcador | null,
+) {
+  const visiveis = new Set(pontosVisiveis(angulo).map(({ nome }) => nome));
+  for (const [indice, ponto] of pontosCorporais.entries()) {
+    const botao = elementos.get(ponto.nome);
+    if (!botao) continue;
+    const posicao = projetar(ponto, indice);
+    if (!posicao) {
+      botao.hidden = true;
+      continue;
+    }
+    const { x, y, profundidade } = posicao;
+    const naTela = x > 12 / largura && x < 1 - 12 / largura && y > 12 / altura && y < 1 - 12 / altura;
+    botao.hidden = !naTela || !visiveis.has(ponto.nome);
+    botao.style.left = `${100 * x}%`;
+    botao.style.top = `${100 * y}%`;
+    botao.style.zIndex = String(20 + Math.round(profundidade * 12));
+  }
+}
+
 type Quadro = { modelo: ReturnType<typeof montarFigura>; angulo: number; zoom: number; foco: number };
 
 export function PersonagemCorporal({
   angulo, zoom, alvo, selecionados, desabilitado, onSelecionar, onGirar, onIndisponivel,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const canvasTexturizado = useRef<HTMLCanvasElement>(null);
+  const visualizador = useRef<VisualizadorAnatomico | null>(null);
+  const [texturizado, setTexturizado] = useState(false);
   const marcadores = useRef(new Map<string, HTMLButtonElement>());
   const arrasto = useRef<{ x: number; angulo: number } | null>(null);
   const giro = radianos(angulo);
+  const indiceAlvo = alvo ? pontosCorporais.findIndex((ponto) => ponto.nome === alvo.nome) : -1;
+  const vistaAtual = useRef({ angulo: giro, zoom, alvo: indiceAlvo < 0 ? null : indiceAlvo });
   const [detalhes, setDetalhes] = useState<DetalhesAnatomicos | null>(null);
   const modelo = useMemo(() => montarFigura(alvo, detalhes), [alvo, detalhes]);
   const quadro = useRef<Quadro>({ modelo, angulo: giro, zoom, foco: 0 });
@@ -51,6 +82,46 @@ export function PersonagemCorporal({
   }, []);
 
   useEffect(() => {
+    const elemento = canvasTexturizado.current;
+    if (!elemento) return;
+    const controle = new AbortController();
+    void import("@/lib/visualizador-anatomico")
+      .then(({ carregarVisualizadorAnatomico }) => carregarVisualizadorAnatomico(elemento, {
+        signal: controle.signal,
+        aoDesenhar: () => {
+          const instancia = visualizador.current;
+          if (instancia) posicionarMarcadores(marcadores.current, vistaAtual.current.angulo,
+            (_, indice) => instancia.projetarPonto(indice));
+        },
+        aoPerderContexto: () => {
+          visualizador.current = null;
+          setTexturizado(false);
+        },
+      }))
+      .then((instancia) => {
+        if (controle.signal.aborted) {
+          instancia.descartar();
+          return;
+        }
+        visualizador.current = instancia;
+        instancia.desenhar(vistaAtual.current);
+        setTexturizado(true);
+      })
+      .catch(() => { /* O modelo alternativo permanece disponível. */ });
+    return () => {
+      controle.abort();
+      visualizador.current?.descartar();
+      visualizador.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    vistaAtual.current = { angulo: giro, zoom, alvo: indiceAlvo < 0 ? null : indiceAlvo };
+    visualizador.current?.desenhar(vistaAtual.current);
+  }, [giro, indiceAlvo, zoom]);
+
+  useEffect(() => {
+    if (texturizado) return;
     const elemento = canvas.current;
     const ctx = elemento?.getContext("2d");
     if (!elemento || !ctx) {
@@ -84,45 +155,48 @@ export function PersonagemCorporal({
       quadro.current = atual;
       desenharFigura(ctx, corpo, atual.angulo, atual.zoom, largura, altura, atual.foco, logo);
 
-      const visiveis = new Set(pontosVisiveis(atual.angulo).map(({ nome }) => nome));
-      for (const ponto of pontosCorporais) {
-        const botao = marcadores.current.get(ponto.nome);
-        if (!botao) continue;
-        const [x, y, z] = projetarPonto(corpo.posicao(ponto), atual.angulo, atual.zoom, largura, altura, atual.foco);
-        const naTela = x > 12 && x < largura - 12 && y > 12 && y < altura - 12;
-        botao.hidden = !naTela || !visiveis.has(ponto.nome);
-        botao.style.left = `${100 * x / largura}%`;
-        botao.style.top = `${100 * y / altura}%`;
-        botao.style.zIndex = String(20 + Math.round(z * 12));
-      }
+      posicionarMarcadores(marcadores.current, atual.angulo, (ponto) => {
+        const [x, y, profundidade] = projetarPonto(corpo.posicao(ponto), atual.angulo, atual.zoom, largura, altura, atual.foco);
+        return { x: x / largura, y: y / altura, profundidade };
+      });
       if (tempo < 1) frame = requestAnimationFrame(desenhar);
     };
 
     frame = requestAnimationFrame(desenhar);
     return () => cancelAnimationFrame(frame);
-  }, [alvo, giro, logo, modelo, onIndisponivel, zoom]);
+  }, [alvo, giro, logo, modelo, onIndisponivel, texturizado, zoom]);
 
-  function mover(event: PointerEvent<HTMLCanvasElement>) {
+  function mover(event: PointerEvent<HTMLDivElement>) {
     if (!arrasto.current) return;
     const proximo = arrasto.current.angulo + (event.clientX - arrasto.current.x) * 1.25;
     onGirar((Math.round(proximo) % 360 + 360) % 360);
   }
 
   return (
-    <div className="relative mx-auto aspect-[36/47] w-full max-w-xs overflow-hidden rounded-xl border bg-linear-to-b from-white to-rm-blue-soft/60">
+    <div
+      data-modelo={texturizado ? "texturizado" : "esquemático"}
+      className="relative mx-auto aspect-[36/47] w-full max-w-xs overflow-hidden rounded-xl border bg-linear-to-b from-white to-rm-blue-soft/60"
+      onPointerDown={(event) => {
+        if (desabilitado || event.button !== 0 || !(event.target instanceof HTMLCanvasElement)) return;
+        arrasto.current = { x: event.clientX, angulo };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={mover}
+      onLostPointerCapture={() => { arrasto.current = null; }}
+    >
       <canvas
         ref={canvas}
-        className="block size-full touch-pan-y cursor-grab active:cursor-grabbing"
+        className={`block size-full touch-pan-y cursor-grab active:cursor-grabbing ${texturizado ? "invisible" : ""}`}
         width={largura}
         height={altura}
         aria-hidden="true"
-        onPointerDown={(event) => {
-          if (desabilitado || event.button !== 0) return;
-          arrasto.current = { x: event.clientX, angulo };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={mover}
-        onLostPointerCapture={() => { arrasto.current = null; }}
+      />
+      <canvas
+        ref={canvasTexturizado}
+        className={`absolute inset-0 size-full touch-pan-y cursor-grab active:cursor-grabbing ${texturizado ? "" : "invisible"}`}
+        width={largura}
+        height={altura}
+        aria-hidden="true"
       />
       {pontosCorporais.map((ponto) => {
         const selecionado = selecionados.includes(ponto.nome);
