@@ -3,9 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
 
-const { rpc, buscar, perfil } = vi.hoisted(() => ({
+const { rpc, buscar, imprimir, perfil } = vi.hoisted(() => ({
   rpc: vi.fn(),
   buscar: vi.fn(),
+  imprimir: vi.fn(),
   perfil: { isClinico: true, userId: "profissional-de-teste" },
 }));
 
@@ -25,9 +26,14 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 vi.mock("@/lib/session", () => ({ useMe: () => perfil }));
 vi.mock("@/lib/queries", () => ({
-  useSettings: () => ({ data: undefined }),
+  useSettings: () => ({ data: { nome: "Clínica teste", subtitulo: null, endereco: null, telefone: null } }),
   unwrap: async (consulta: Promise<{ data: unknown }>) => (await consulta).data,
 }));
+vi.mock("@/lib/print", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/print")>(),
+  imprimir,
+}));
+
 vi.mock("@/components/prontuario/CapturaAssinaturaPaciente", () => ({
   CapturaAssinaturaPaciente: ({ onChange }: {
     onChange: (valor: { nome: string; papel: "paciente"; tracos: number[][] }) => void;
@@ -36,7 +42,7 @@ vi.mock("@/components/prontuario/CapturaAssinaturaPaciente", () => ({
       Confirmar assinatura de teste
     </button>
   ),
-  imagemAssinaturaPaciente: () => null,
+  imagemAssinaturaPaciente: () => "data:image/svg+xml,assinatura-teste",
 }));
 
 const versao = "2026-12-11T09:00:00.000Z";
@@ -96,6 +102,20 @@ describe("Assinaturas do prontuário", () => {
     expect(await screen.findByText("Versão atual")).toBeInTheDocument();
     expect(screen.getByText("Versão anterior")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Registrar assinatura desta versão" })).toBeNull();
+  });
+
+  it("imprime a versão exibida com a assinatura correspondente", async () => {
+    buscar.mockResolvedValue({ data: [
+      { id: "anterior", versao: "2026-12-11T08:00:00.000Z", nome: "Responsável teste", papel: "responsavel", tracos: [[3, 4, 5, 6]], created_at: versao },
+      { id: "atual", versao, nome: "Paciente teste", papel: "paciente", tracos: [[3, 4, 5, 6]], created_at: versao },
+    ] });
+    montar();
+    fireEvent.click(await screen.findByRole("button", { name: "Imprimir registro assinado" }));
+    expect(imprimir).toHaveBeenCalledWith(expect.objectContaining({
+      titulo: "Evolução",
+      corpoHtml: expect.stringContaining("Registro de teste"),
+      assinatura: expect.objectContaining({ nome: "Paciente teste" }),
+    }));
   });
 
   it("omite captura e consulta para perfis sem acesso clínico", () => {

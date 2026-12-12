@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { EvolucaoRow } from "@/integrations/supabase/types";
+import type { AgendamentoRow, EvolucaoRow, ServicoRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { errMsg, fmtDate, fmtTime, todayISO } from "@/lib/format";
@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
 import { GraficosEvolucao } from "@/components/prontuario/GraficosEvolucao";
+
+type AtendimentoEvolucao = Pick<AgendamentoRow, "id" | "inicio" | "status"> & { servicos: Pick<ServicoRow, "nome"> | null };
 
 type Form = { id?: string; data: string; profissional_id: string; agendamento_id: string; conduta: string; dor_eva: number | null; arquivos: File[] };
 
@@ -38,7 +40,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   const atendimentos = useQuery({
     queryKey: ["evolucao-atendimentos", pacienteId],
     queryFn: () =>
-      unwrap(supabase.from("agendamentos").select("id, inicio, status, servicos(nome)").eq("paciente_id", pacienteId).in("status", ["compareceu", "confirmado", "agendado"]).order("inicio", { ascending: false }).limit(40)),
+      unwrap(supabase.from("agendamentos").select("id, inicio, status, servicos(nome)").eq("paciente_id", pacienteId).in("status", ["compareceu", "confirmado", "agendado"]).order("inicio", { ascending: false }).limit(40).overrideTypes<AtendimentoEvolucao[], { merge: false }>()),
   });
 
   const profNome = (id: string | null) => profs.find((p) => p.id === id)?.nome ?? "—";

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Pencil, Printer, Signature } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { AvaliacaoRow, PacienteRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
 import { camposFaltando, parseEstrutura, type Respostas } from "@/lib/avaliacao";
 import { errMsg, fmtDate, idade } from "@/lib/format";
@@ -13,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
 import { useMe } from "@/lib/session";
+
+type AvaliacaoInterna = AvaliacaoRow & { pacientes: Pick<PacienteRow, "id" | "nome" | "data_nascimento"> | null };
 
 export const Route = createFileRoute("/_app/avaliacao/$id")({ component: AvaliacaoPage });
 
@@ -24,7 +27,7 @@ function AvaliacaoPage() {
   const { data: settings } = useSettings();
   const av = useQuery({
     queryKey: ["avaliacao", id],
-    queryFn: () => unwrap(supabase.from("avaliacoes").select("*, pacientes(id, nome, data_nascimento)").eq("id", id).single()),
+    queryFn: () => unwrap(supabase.from("avaliacoes").select("*, pacientes(id, nome, data_nascimento)").eq("id", id).single().overrideTypes<AvaliacaoInterna, { merge: false }>()),
   });
   const [respostas, setRespostas] = useState<Respostas>({});
   const [data, setData] = useState("");
