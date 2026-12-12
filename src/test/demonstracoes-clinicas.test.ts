@@ -9,7 +9,7 @@ describe("Demonstrações da biblioteca editorial", () => {
     for (const { categoria, regiao, titulo } of exercicios) {
       const quadros = localizarDemonstracaoClinica(categoria, regiao, titulo);
       expect(
-        quadros?.map(({ legenda }) => legenda),
+        quadros?.map((quadro) => quadro?.legenda),
         titulo,
       ).toEqual([expect.stringMatching(/\S/), expect.stringMatching(/\S/)]);
     }
