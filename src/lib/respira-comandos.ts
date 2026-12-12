@@ -1,6 +1,11 @@
 // Respira sem IA: entende comandos fixos em português (texto ou voz). Função pura, testada.
 
 export type Intencao =
+  | { tipo: "catalogo" }
+  | { tipo: "navegar"; pagina: PaginaRespira }
+  | { tipo: "buscar_biblioteca"; busca: string; modulo: string | null }
+  | { tipo: "abrir_aba_paciente"; aba: AbaPaciente; nome: string }
+  | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
   | { tipo: "agenda"; data: string; ate: string; profissional: string | null }
@@ -41,6 +46,77 @@ export const norm = (s: string) =>
     .replace(/[^a-z0-9:/ ]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+export const PAGINAS_RESPIRA = {
+  inicio: { rotulo: "Início", para: "/", clinico: false },
+  agenda: { rotulo: "Agenda", para: "/agenda", clinico: false },
+  pacientes: { rotulo: "Pacientes", para: "/pacientes", clinico: false },
+  crm: { rotulo: "CRM", para: "/crm", clinico: false },
+  whatsapp: { rotulo: "WhatsApp", para: "/whatsapp", clinico: false },
+  financeiro: { rotulo: "Financeiro", para: "/financeiro", clinico: false },
+  solicitacoes: { rotulo: "Aguardando aprovação", para: "/solicitacoes", clinico: false },
+  "assistente clinico": { rotulo: "Assistente clínico", para: "/assistente-clinico", clinico: true },
+  avaliacoes: { rotulo: "Fichas de avaliação", para: "/avaliacoes", clinico: true },
+} as const;
+
+type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
+type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes";
+
+const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp)(?:$| )/;
+const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp)(?:$|\s+)/iu;
+const NUMERO_DIGITADO = /^[+() .\d-]+$/;
+
+function comandoInterno(original: string, t: string): Intencao | null {
+  const pedido = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?/, "").replace(/ por favor$/, "");
+  if (/^(?:ajuda|comandos|quais (?:sao )?(?:os )?(?:seus )?comandos|(?:mostre|listar|liste) (?:os )?comandos|o que (?:voce )?(?:pode|consegue|sabe) fazer|como (?:voce )?(?:funciona|pode (?:me )?ajudar))$/.test(pedido)) {
+    return { tipo: "catalogo" };
+  }
+
+  if (ATUALIZAR_TELEFONE.test(pedido)) {
+    const complemento = original.trim().replace(/^(?:respira[, ]+)?(?:por favor[, ]+)?(?:(?:voc[eê] )?pode |quero )?/iu, "")
+      .replace(/[, ]+por favor[.!?]*$/iu, "").replace(ATUALIZAR_TELEFONE_ORIGINAL, "")
+      .replace(/^d[aoe]\s+/iu, "")
+      .replace(/^paciente\s+/iu, "");
+    const [nome = "", telefone] = complemento.split(/\s+(?:para|pra|pro)\b\s*/iu, 2);
+    return { tipo: "atualizar_telefone", nome: norm(nome), telefone: telefone?.trim().replace(/[!?]+$/, "") || null };
+  }
+
+  const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1];
+  if (destino) {
+    const aba = /^(?:historico de )?(evolucoes?|evolucao|documentos?|avaliacoes?|avaliacao) d[aoe] (?:paciente )?(.+)$/.exec(destino);
+    if (aba?.[1] && aba[2]) {
+      const nomeAba = aba[1].startsWith("evolu") ? "evolucoes" : aba[1].startsWith("doc") ? "documentos" : "avaliacoes";
+      return { tipo: "abrir_aba_paciente", aba: nomeAba, nome: aba[2] };
+    }
+    const pagina = Object.keys(PAGINAS_RESPIRA).find((item) => item === destino) as PaginaRespira | undefined;
+    if (pagina) return { tipo: "navegar", pagina };
+    if (/^(?:biblioteca|biblioteca clinica)$/.test(destino)) return { tipo: "navegar", pagina: "assistente clinico" };
+    if (destino === "fichas de avaliacao") return { tipo: "navegar", pagina: "avaliacoes" };
+  }
+
+  const busca = /^(?:procure|procurar|busque|buscar|pesquise|pesquisar|encontre|encontrar|liste|listar|mostre|mostrar|ver) (?:na biblioteca(?: clinica)? )?(?:os? |as? )?(protocolos?|testes?(?: especiais)?|exercicios?|escalas?(?: clinicas)?|guias?(?: rapidos)?)(?: (?:d[aoe]|sobre|para)\b)?(?: (.+))?$/.exec(pedido);
+  if (busca?.[1]) {
+    const [categoria] = busca[1].split(" ");
+    const modulo = categoria?.startsWith("protocolo") ? "Protocolos"
+      : categoria?.startsWith("teste") ? "Testes especiais"
+      : categoria?.startsWith("exercicio") ? "Exercícios"
+      : categoria?.startsWith("escala") ? "Escalas clínicas" : "Guias rápidos";
+    return { tipo: "buscar_biblioteca", modulo, busca: busca[2] ?? "" };
+  }
+
+  const assunto = /^(?:procure|procurar|busque|buscar|pesquise|pesquisar|encontre|encontrar) (?:na biblioteca(?: clinica)? (?:por )?(.+)|(.+) na biblioteca(?: clinica)?)$/.exec(pedido);
+  return assunto ? { tipo: "buscar_biblioteca", modulo: null, busca: assunto[1] || assunto[2] || "" } : null;
+}
+
+/** Completa a troca de telefone quando a equipe responde apenas com o número. */
+export function completarComandoRespira(ultima: string, anterior: string | undefined): string {
+  const resposta = ultima.trim();
+  if (!anterior || !NUMERO_DIGITADO.test(resposta)) return ultima;
+  const pedido = comandoInterno(anterior, norm(anterior));
+  return pedido?.tipo === "atualizar_telefone" && pedido.nome && !pedido.telefone
+    ? `Atualizar telefone de ${pedido.nome} para ${resposta}`
+    : ultima;
+}
 
 const DIAS: Record<string, number> = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
 const MESES: Record<string, number> = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
@@ -168,7 +244,7 @@ function separarMensagem(original: string): { nome: string; texto: string } {
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   const t = norm(texto);
-  const extra = entenderExtra(texto, t, hoje, ctx);
+  const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
   const hora = extrairHora(data ? t.replace(data.trecho, " ") : t);
@@ -213,6 +289,11 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
 }
 
 export const EXEMPLOS = [
+  "O que você consegue fazer?",
+  "Abra o Assistente Clínico",
+  "Procure testes de ombro",
+  "Abra as evoluções de Ana Silva",
+  "Atualizar telefone de Ana Silva",
   "Resumo do dia",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",

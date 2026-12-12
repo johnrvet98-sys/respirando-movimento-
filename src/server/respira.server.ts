@@ -14,6 +14,7 @@ export type AcaoRespira =
   | { id: string; tipo: "whatsapp"; resumo: string; telefone: string; texto: string; paciente_id: string | null; lead_id: string | null }
   | { id: string; tipo: "lembretes"; resumo: string; agendamento_ids: string[] }
   | { id: string; tipo: "mover_lead"; resumo: string; lead_id: string; etapa_id: string }
+  | { id: string; tipo: "atualizar_telefone"; resumo: string; paciente_id: string; telefone: string; versao: string }
   | { id: string; tipo: "pagamento"; resumo: string; paciente_id: string; valor: number; forma: string };
 
 export type Link = { rotulo: string; para?: string; url?: string };

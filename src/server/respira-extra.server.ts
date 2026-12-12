@@ -1,7 +1,8 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
-import type { Intencao } from "@/lib/respira-comandos";
-import { fmtDate, fmtMoney, fmtTime, formatPhone, localToISO } from "@/lib/format";
+import { PAGINAS_RESPIRA, type Intencao } from "@/lib/respira-comandos";
+import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
+import { fmtDate, fmtMoney, fmtTime, formatPhone, localToISO, normalizePhoneBR } from "@/lib/format";
 import {
   acharPaciente,
   comandoAgendar,
@@ -43,6 +44,14 @@ async function ehAdmin(ctx: Ctx) {
   const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
   return Boolean(data);
 }
+
+async function ehClinico(ctx: Ctx) {
+  const { data } = await ctx.supabase.rpc("is_clinico", { _user_id: ctx.userId });
+  return Boolean(data);
+}
+
+const ABAS_PACIENTE = { evolucoes: "Evoluções", documentos: "Documentos", avaliacoes: "Avaliações" } as const;
+const ACESSO_CLINICO = "Esse recurso está disponível para a equipe clínica.";
 
 /** Resolve o paciente ou devolve a resposta de "não encontrei / qual deles". */
 async function paciente(ctx: Ctx, nome: string, texto: string, refazer: (nomeCompleto: string) => string): Promise<PacienteAchado | Resposta> {
@@ -89,6 +98,74 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
   const agora = new Date().toISOString();
 
   switch (i.tipo) {
+    case "catalogo": {
+      const clinico = await ehClinico(ctx);
+      return {
+        texto: [
+          "Posso consultar a agenda, buscar horários e preparar agendamentos, remarcações e cancelamentos.",
+          "Também posso abrir áreas como CRM e Financeiro, consultar cadastros e atualizar o telefone de um paciente após confirmação.",
+          ...(clinico ? ["Posso pesquisar a biblioteca clínica e abrir as evoluções, os documentos e as avaliações de um paciente."] : []),
+          "Você pode me pedir por texto ou por voz.",
+        ].join("\n\n"),
+        sugestoes: [
+          "Agenda de hoje", "Abra o CRM", "Atualizar telefone de Ana Silva",
+          ...(clinico ? ["Procure protocolos de ombro", "Abra as evoluções de Ana Silva"] : []),
+        ],
+      };
+    }
+    case "navegar": {
+      const { rotulo, para, clinico } = PAGINAS_RESPIRA[i.pagina];
+      if (clinico && !(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
+      return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo}`, para }] };
+    }
+    case "buscar_biblioteca": {
+      if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
+      const biblioteca = i.modulo
+        ? `/assistente-clinico?${new URLSearchParams({ modulo: i.modulo })}`
+        : "/assistente-clinico";
+      if (!i.busca) return { texto: "Abra a seção ou diga a região ou o nome que quer buscar.", sugestoes: [], links: [{ rotulo: i.modulo ?? "Biblioteca clínica", url: biblioteca }] };
+      const resultados = buscarTopicosBiblioteca(i.busca, i.modulo);
+      if (!resultados.length) {
+        return { texto: "Não encontrei esse assunto no catálogo. Tente outra região ou nome.", sugestoes: [], links: [{ rotulo: "Abrir biblioteca", url: biblioteca }] };
+      }
+      return {
+        texto: `Encontrei ${resultados.length} ${resultados.length === 1 ? "ficha" : "fichas"} no catálogo${resultados.length > 5 ? " e separei as primeiras cinco" : ""}. Confira o status de revisão na ficha antes do uso clínico.`,
+        sugestoes: [],
+        links: resultados.slice(0, 5).map(({ modulo, regiao, topico }) => ({
+          rotulo: `${topico} · ${regiao} · ${modulo}`,
+          url: `/assistente-clinico?${new URLSearchParams({ modulo, regiao, topico })}`,
+        })),
+      };
+    }
+    case "abrir_aba_paciente": {
+      if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
+      const aba = ABAS_PACIENTE[i.aba];
+      const p = await paciente(ctx, i.nome, texto, (n) => `Abrir ${aba} de ${n}`);
+      if (ehResposta(p)) return p;
+      return { texto: `${aba} de ${p.nome}.`, sugestoes: [], links: [{ rotulo: `Abrir ${aba.toLowerCase()}`, url: `/pacientes/${p.id}?aba=${i.aba}` }] };
+    }
+    case "atualizar_telefone": {
+      if (!i.nome) return { texto: "Informe o nome do paciente. Por exemplo, “Atualizar telefone de Ana Silva”.", sugestoes: [] };
+      if (!i.telefone) return { texto: "Qual é o novo telefone? Responda com DDD e número.", sugestoes: [] };
+      const telefone = /^[+() .\d-]+$/.test(i.telefone) ? normalizePhoneBR(i.telefone) : null;
+      if (!telefone || !/^55[1-9]\d{9,10}$/.test(telefone)) {
+        return { texto: "Informe um telefone brasileiro com DDD no comando. Por exemplo, “Atualizar telefone de Ana Silva para (31) 99999-0000”.", sugestoes: [] };
+      }
+      const p = await paciente(ctx, i.nome, texto, (n) => `Atualizar telefone de ${n} para ${formatPhone(telefone)}`);
+      if (ehResposta(p)) return p;
+      const { data, error } = await db.from("pacientes").select("telefone, telefone_e164, updated_at").eq("id", p.id).maybeSingle();
+      if (error || !data) throw new Error("Não consegui consultar o cadastro. Tente novamente.");
+      const atual = data.telefone_e164 ?? data.telefone;
+      if (normalizePhoneBR(atual) === telefone) {
+        return { texto: `${p.nome} já tem esse telefone cadastrado.`, sugestoes: [], links: [fichaLink(p)] };
+      }
+      acoes.push({
+        id: novoId(), tipo: "atualizar_telefone", paciente_id: p.id, telefone, versao: data.updated_at,
+        resumo: `${p.nome} · ${atual ? formatPhone(atual) : "Sem telefone"} → ${formatPhone(telefone)}`,
+      });
+      return { texto: "Confira o paciente e o novo número no cartão e confirme para salvar.", sugestoes: [], links: [fichaLink(p)] };
+    }
+
     // ------------------------------------------------------------ presença
     case "status": {
       const p = await paciente(ctx, i.nome, texto, (n) => trocarNome(texto, i.nome, n));
@@ -471,6 +548,17 @@ export async function executarExtra(ctx: Ctx, a: AcaoRespira): Promise<string | 
   const db = ctx.supabase;
   const conflito = (m: string) => (/agendamentos_sem_conflito/.test(m) ? "Algum horário acabou de ser ocupado." : m);
   switch (a.tipo) {
+    case "atualizar_telefone": {
+      const { data, error } = await db.from("pacientes")
+        .update({ telefone: formatPhone(a.telefone), telefone_e164: a.telefone })
+        .eq("id", a.paciente_id)
+        .eq("updated_at", a.versao)
+        .select("id")
+        .maybeSingle();
+      if (error) throw new Error("Não consegui salvar o telefone no cadastro.");
+      if (!data) throw new Error("O cadastro mudou ou está indisponível. Peça a alteração novamente.");
+      return "Telefone atualizado no cadastro.";
+    }
     case "status": {
       const { error } = await db.from("agendamentos").update({ status: a.status }).eq("id", a.agendamento_id);
       if (error) throw new Error(error.message);

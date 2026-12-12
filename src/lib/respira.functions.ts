@@ -99,15 +99,16 @@ export const conversarRespira = createServerFn({ method: "POST" })
     const ctx = context as unknown as Ctx;
     const { data: staff } = await ctx.supabase.rpc("is_staff", { _user_id: ctx.userId });
     if (!staff) throw new Error("A Respira é para a equipe da clínica");
-    const chave = await chaveIA();
     const srv = await import("@/server/respira.server");
     const { executarFerramenta, diaSemana, dataLocal } = srv;
-    const { fmtDate, fmtTime } = await import("@/lib/format");
-    // Comandos conhecidos respondem na hora (grátis); a IA, se houver chave, cuida do resto.
-    const ultima = [...data.mensagens].reverse().find((m) => m.role === "user")?.content ?? "";
-    const { entenderComando } = await import("@/lib/respira-comandos");
-    const reconhecido = entenderComando(ultima, dataLocal(new Date().toISOString()), { servicos: [], profissionais: [] }).tipo !== "ajuda";
-    if (!chave || reconhecido) {
+    const { completarComandoRespira, entenderComando } = await import("@/lib/respira-comandos");
+    const [pedido, pedidoAnterior] = data.mensagens.filter((m) => m.role === "user").reverse();
+    const ultima = completarComandoRespira(pedido?.content ?? "", pedidoAnterior?.content);
+    const hoje = dataLocal(new Date().toISOString());
+    const interpretar = (texto: string) => entenderComando(texto, hoje, { servicos: [], profissionais: [] });
+    const reconhecido = interpretar(ultima).tipo !== "ajuda";
+    const chave = reconhecido ? null : await chaveIA();
+    if (!chave) {
       const acoes: AcaoRespira[] = [];
       const r = await srv.responderComando(ctx, ultima, acoes, data.origem === undefined ? {} : { origem: data.origem });
       return { texto: r.texto, acoes, sugestoes: r.sugestoes, links: r.links ?? [], modo: "comandos" as const };
@@ -118,6 +119,7 @@ export const conversarRespira = createServerFn({ method: "POST" })
       ctx.supabase.from("profissionais").select("id, nome").eq("user_id", ctx.userId).maybeSingle(),
       ctx.supabase.from("clinic_settings").select("nome").eq("id", 1).maybeSingle(),
     ]);
+    const { fmtDate, fmtTime } = await import("@/lib/format");
     const agora = new Date();
     const system = `Você é a Respira, assistente virtual da clínica ${clinica?.nome ?? "Respirando Movimento"} (Fisioterapia e Pilates). Fale em português do Brasil, de forma curta, simpática e direta (é lida no celular). Sem markdown: no máximo listas com "•".
 
@@ -133,9 +135,22 @@ Regras:
 • Serviço/procedimento: se não for dito e existir mais de um, pergunte qual (ex.: Pilates ou Fisioterapia).
 • Agendar, remarcar e cancelar: use as ferramentas propor_*. Elas NÃO gravam: aparece um cartão para o usuário tocar em "Confirmar". Depois de propor, diga em uma frase que é só confirmar no cartão.
 • Se houver conflito, ofereça 2 ou 3 horários livres próximos.
+• Para mostrar funções internas, indique o comando “O que você consegue fazer?”. Para pesquisas, indique “Procure protocolos de ombro” ou “Busque na biblioteca por lombalgia”. Para editar um telefone, indique “Atualizar telefone de [nome] para [DDD e número]”. Esses comandos rodam no aplicativo. Não diga que executou uma ação sem ferramenta.
 • Fora da agenda (dúvidas sobre o sistema, textos para pacientes), ajude brevemente. Não dê diagnósticos médicos.`;
 
-    const msgs: { role: "user" | "assistant"; content: unknown }[] = data.mensagens.map((m) => ({ role: m.role, content: m.content }));
+    const msgs: { role: "user" | "assistant"; content: unknown }[] = [];
+    let anterior: string | undefined;
+    let ocultarResposta = false;
+    for (const m of data.mensagens) {
+      if (m.role === "user") {
+        const comando = completarComandoRespira(m.content, anterior);
+        anterior = m.content;
+        // Dados de troca de telefone e atalhos do prontuário ficam no aplicativo.
+        const tipo = interpretar(comando).tipo;
+        ocultarResposta = tipo === "atualizar_telefone" || tipo === "abrir_aba_paciente";
+      }
+      if (!ocultarResposta) msgs.push({ role: m.role, content: m.content });
+    }
     while (msgs[0] && msgs[0].role !== "user") msgs.shift();
     const acoes: AcaoRespira[] = [];
 
@@ -202,6 +217,12 @@ const acaoZ = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("whatsapp"), telefone: z.string().min(8).max(30), texto: z.string().trim().min(1).max(4000), paciente_id: z.string().uuid().nullable(), lead_id: z.string().uuid().nullable() }),
   z.object({ tipo: z.literal("lembretes"), agendamento_ids: z.array(z.string().uuid()).min(1).max(200) }),
   z.object({ tipo: z.literal("mover_lead"), lead_id: z.string().uuid(), etapa_id: z.string().uuid() }),
+  z.object({
+    tipo: z.literal("atualizar_telefone"),
+    paciente_id: z.string().uuid(),
+    telefone: z.string().regex(/^55[1-9]\d{9,10}$/),
+    versao: z.string().datetime({ offset: true }),
+  }),
   z.object({ tipo: z.literal("pagamento"), paciente_id: z.string().uuid(), valor: z.number().positive().max(100000), forma: z.enum(["pix", "dinheiro", "credito", "debito", "transferencia", "boleto", "outro"]) }),
 ]);
 
@@ -212,6 +233,8 @@ export const executarAcaoRespira = createServerFn({ method: "POST" })
   .handler(async ({ data: a, context }) => {
     const ctx = context as unknown as Ctx;
     const db = ctx.supabase;
+    const { data: staff } = await db.rpc("is_staff", { _user_id: ctx.userId });
+    if (!staff) throw new Error("A Respira é para a equipe da clínica");
     const conflito = (m: string) => (/agendamentos_sem_conflito/.test(m) ? "Esse horário acabou de ser ocupado. Peça outro à Respira." : m);
     if (a.tipo !== "agendar" && a.tipo !== "remarcar" && a.tipo !== "cancelar") {
       const { executarExtra } = await import("@/server/respira-extra.server");

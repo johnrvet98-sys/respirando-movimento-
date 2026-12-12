@@ -20,6 +20,7 @@ const TITULO_CARTAO: Record<AcaoRespira["tipo"], string> = {
   lembretes: "Enviar lembretes",
   mover_lead: "Mover no CRM",
   pagamento: "Registrar pagamento",
+  atualizar_telefone: "Atualizar telefone",
 };
 
 const TAM = 58;
@@ -50,7 +51,7 @@ function posicaoDoCanto(c: Canto) {
   return { x: c.endsWith("l") ? MARGEM : w - TAM - MARGEM, y: c.startsWith("t") ? MARGEM + 64 : baixo };
 }
 
-const SUGESTOES = ["Resumo do dia", "Agenda de hoje", "Horários livres amanhã", "Em que horário está a Alice Silva?", "Agendar Joaquim Vilela quarta às 15h pilates", "Cancelar Joaquim Vilela amanhã"];
+const SUGESTOES = ["O que você consegue fazer?", "Resumo do dia", "Agenda de hoje", "Horários livres amanhã", "Abra o CRM"];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reconhecedor = any;
