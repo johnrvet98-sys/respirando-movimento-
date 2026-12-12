@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { RelatosPortalExercicios } from "@/components/PortalExerciciosClinica";
 import { Card, Empty, Field, NativeSelect } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -169,6 +170,8 @@ export function AcompanhamentoFuncional({ pacienteId }: { pacienteId: string }) 
           </fieldset>
         </form>
       </Card>
+
+      <RelatosPortalExercicios pacienteId={pacienteId} />
 
       <section aria-labelledby="historico-funcional" className="space-y-3">
         <h2 id="historico-funcional" className="font-semibold">Histórico de acompanhamento</h2>

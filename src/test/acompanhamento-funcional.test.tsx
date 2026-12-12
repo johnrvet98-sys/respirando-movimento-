@@ -11,6 +11,7 @@ const { insert, clinico, order, eq } = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => ({ select: () => ({ eq }), insert }) },
 }));
+vi.mock("@/lib/portal-exercicios.functions", () => ({ listarRelatosPortal: async () => [] }));
 vi.mock("@/lib/session", () => ({ useMe: () => ({ isClinico: clinico.ativo }) }));
 
 const hoje = "2026-12-12";
