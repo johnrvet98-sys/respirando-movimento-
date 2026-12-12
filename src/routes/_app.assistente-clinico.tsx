@@ -14,11 +14,16 @@ import { useMe } from "@/lib/session";
 type BuscaAssistente = { modulo?: CategoriaClinica; regiao?: string; topico?: string };
 
 export const Route = createFileRoute("/_app/assistente-clinico")({
-  validateSearch: (search: Record<string, unknown>): BuscaAssistente => ({
-    modulo: categorias.find((categoria) => categoria === search.modulo),
-    regiao: regioes.find((regiao) => regiao === search.regiao),
-    topico: typeof search.topico === "string" ? search.topico.slice(0, 150) : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): BuscaAssistente => {
+    const modulo = categorias.find((categoria) => categoria === search["modulo"]);
+    const regiao = regioes.find((regiao) => regiao === search["regiao"]);
+    const topico = search["topico"];
+    return {
+      ...(modulo ? { modulo } : {}),
+      ...(regiao ? { regiao } : {}),
+      ...(typeof topico === "string" ? { topico: topico.slice(0, 150) } : {}),
+    };
+  },
   component: Assistente,
 });
 
@@ -44,7 +49,7 @@ const topicos = categorias.flatMap((modulo) =>
   ),
 );
 
-const regioesProtocolos = regioes.filter((regiao) => inventario.Protocolos[regiao]?.length);
+const regioesProtocolos = regioes.filter((regiao) => inventario["Protocolos"]?.[regiao]?.length);
 
 function Assistente() {
   const me = useMe();
@@ -64,8 +69,8 @@ function Assistente() {
         <BibliotecaClinica
           key={JSON.stringify([modulo, regiao, topico])}
           categoria={modulo}
-          regiaoInicial={regiao}
-          topicoInicial={topico}
+          regiaoInicial={regiao ?? ""}
+          topicoInicial={topico ?? ""}
         />
       </>
     );

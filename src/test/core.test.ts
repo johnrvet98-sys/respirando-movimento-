@@ -151,9 +151,9 @@ describe("importação de fichas", () => {
     const r = montarAvaliacao(av, est);
     expect(r.respostas["c1"]).toBe(8);
     expect(r.snapshot).toHaveLength(2);
-    expect(r.snapshot[1].campos[0].rotulo).toBe("Dor — Usa palmilha?");
+    expect(r.snapshot[1]?.campos[0]?.rotulo).toBe("Dor — Usa palmilha?");
     const n = montarNovoModelo(av);
-    expect(n.estrutura[0].campos.map((c) => c.tipo)).toEqual(["texto", "sim_nao"]);
+    expect(n.estrutura[0]?.campos.map((c) => c.tipo)).toEqual(["texto", "sim_nao"]);
     expect(Object.values(n.respostas)).toEqual(["8", true]);
   });
 });

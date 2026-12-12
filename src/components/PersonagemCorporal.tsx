@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { lerDetalhesAnatomicos, type DetalhesAnatomicos } from "@/lib/detalhes-anatomicos";
 import { desenharFigura, interpolarFigura, montarFigura, projetarPonto } from "@/lib/figura-corporal";
 import { pontosCorporais, pontosVisiveis, type PontoCorporal } from "@/lib/mapa-corporal";
 
@@ -26,7 +27,8 @@ export function PersonagemCorporal({
   const marcadores = useRef(new Map<string, HTMLButtonElement>());
   const arrasto = useRef<{ x: number; angulo: number } | null>(null);
   const giro = radianos(angulo);
-  const modelo = useMemo(() => montarFigura(alvo), [alvo]);
+  const [detalhes, setDetalhes] = useState<DetalhesAnatomicos | null>(null);
+  const modelo = useMemo(() => montarFigura(alvo, detalhes), [alvo, detalhes]);
   const quadro = useRef<Quadro>({ modelo, angulo: giro, zoom, foco: 0 });
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
 
@@ -35,6 +37,17 @@ export function PersonagemCorporal({
     imagem.onload = () => setLogo(imagem);
     imagem.src = "/logo.png";
     return () => { imagem.onload = null; };
+  }, []);
+
+  useEffect(() => {
+    const controle = new AbortController();
+    void fetch("/modelos/corpo-anatomico-v1.json", { signal: controle.signal })
+      .then((resposta) => resposta.ok ? resposta.json() as Promise<unknown> : null)
+      .then((dados) => {
+        if (!controle.signal.aborted) setDetalhes(lerDetalhesAnatomicos(dados));
+      })
+      .catch(() => { /* A figura procedural permanece disponível. */ });
+    return () => controle.abort();
   }, []);
 
   useEffect(() => {

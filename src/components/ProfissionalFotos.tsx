@@ -36,9 +36,10 @@ export function FotoAssinatura({ prof, onChange }: { prof: ProfissionalRow; onCh
     if (!file.type.startsWith("image/")) return void toast.error("Envie uma imagem (PNG ou JPG)");
     try {
       const up = await enviarArquivo(`profissionais/${prof.id}`, file);
-      const { error } = await supabase.from("profissionais").update({ [campo]: up.path }).eq("id", prof.id);
+      const alteracao = campo === "foto_path" ? { foto_path: up.path } : { assinatura_path: up.path };
+      const { error } = await supabase.from("profissionais").update(alteracao).eq("id", prof.id);
       if (error) throw error;
-      onChange({ [campo]: up.path });
+      onChange(alteracao);
       void qc.invalidateQueries({ queryKey: ["profissionais"] });
       toast.success(campo === "foto_path" ? "Foto atualizada" : "Assinatura atualizada");
     } catch (e) {

@@ -35,7 +35,7 @@ function Pacientes() {
   const { data = [], isLoading } = usePacientesLista(busca);
   const { aba: destino } = Route.useSearch();
   const aba = me.isClinico ? destino : undefined;
-  const search = { aba };
+  const search = aba ? { aba } : {};
 
   return (
     <div>

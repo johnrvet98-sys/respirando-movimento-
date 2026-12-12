@@ -1,9 +1,10 @@
+import type { DetalhesAnatomicos } from "@/lib/detalhes-anatomicos";
 import type { PontoCorporal, Vetor3 } from "@/lib/mapa-corporal";
 
 type Cor = [number, number, number];
 type Anel = [number, number, number, number?];
 type Quadrilatero<T> = [T, T, T, T];
-type Face = { vertices: Quadrilatero<Vetor3>; cor: Cor };
+type Face = { vertices: Quadrilatero<Vetor3>; cor: Cor; normal?: Vetor3 };
 type Projecao = [number, number, number];
 
 const pele: Cor = [173, 121, 92];
@@ -16,6 +17,10 @@ const sapato: Cor = [64, 80, 92];
 const olho: Cor = [42, 35, 31];
 const labio: Cor = [143, 78, 65];
 const fundo: Cor = [234, 247, 250];
+const materiaisAnatomicos: Cor[] = [
+  pele, [188, 133, 104], [178, 117, 90], [153, 92, 76], [82, 57, 47],
+  [45, 32, 28], [55, 39, 32], [64, 46, 35], [213, 204, 192], [77, 56, 40], olho,
+];
 
 const ad = (a: Vetor3, b: Vetor3): Vetor3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a: Vetor3, b: Vetor3): Vetor3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -76,6 +81,24 @@ function rosto(faces: Face[]) {
   }
 }
 
+function anexarDetalhe(
+  faces: Face[],
+  triangulos: DetalhesAnatomicos["cabeca"],
+  transformar: (p: Vetor3) => Vetor3,
+) {
+  for (const { vertices: [a, b, c], material, normal } of triangulos) {
+    const origem = transformar(a);
+    // Amostra local para orientar a normal no referencial do membro articulado.
+    const orientacao = normalizar(sub(transformar(ad(a, escalar(normal, 0.002))), origem));
+    const fim = transformar(c);
+    faces.push({
+      vertices: [origem, transformar(b), fim, fim],
+      cor: materiaisAnatomicos[material] ?? pele,
+      normal: orientacao,
+    });
+  }
+}
+
 function baseCorpo(alvo?: PontoCorporal) {
   const giro = alvo && alvo.coordenada[1] < 0.2 ? Math.min(0.57, (0.2 - alvo.coordenada[1]) * 0.55) : 0;
   const cos = Math.cos(giro), sin = Math.sin(giro);
@@ -86,7 +109,7 @@ function baseCorpo(alvo?: PontoCorporal) {
   };
 }
 
-export function montarFigura(alvo?: PontoCorporal) {
+export function montarFigura(alvo?: PontoCorporal, detalhes?: DetalhesAnatomicos | null) {
   const tronco: Face[] = [];
   const faces: Face[] = [];
   const inclinar = baseCorpo(alvo);
@@ -122,11 +145,13 @@ export function montarFigura(alvo?: PontoCorporal) {
 
   superficie([0, 0.17, 0], [0, 1.13, 0], [
     [0, 0.269, 0.129], [0.13, 0.26, 0.137], [0.31, 0.247, 0.144],
-    [0.56, 0.28, 0.159], [0.75, 0.314, 0.175], [0.9, 0.328, 0.137], [1, 0.103, 0.079],
-  ], camiseta, tronco, 24);
+    [0.56, 0.28, 0.159], [0.75, 0.314, 0.175], [0.86, 0.326, 0.155],
+    [0.92, 0.314, 0.134], [0.96, 0.252, 0.113], [1, 0.103, 0.079],
+  ], camiseta, tronco, 36);
   superficie([0, 1.105, 0], [0, 1.16, 0], [[0, 0.11, 0.084], [1, 0.095, 0.081]], gola, tronco);
   superficie([0, 1.13, 0], [0, 1.334, 0], [[0, 0.088, 0.075], [0.5, 0.074, 0.078], [1, 0.094, 0.08]], pele, tronco);
-  rosto(tronco);
+  if (detalhes) anexarDetalhe(faces, detalhes.cabeca, inclinar);
+  else rosto(tronco);
 
   superficie([0, -0.14, 0], [0, 0.184, 0], [
     [0, 0.219, 0.103], [0.24, 0.276, 0.144], [0.68, 0.283, 0.151], [1, 0.253, 0.117],
@@ -145,9 +170,20 @@ export function montarFigura(alvo?: PontoCorporal) {
     bracos.set(sinal, braco);
     const { ombro, cotovelo, mao } = braco;
     superficie(ombro, cotovelo, [[0, 0.09, 0.081], [0.32, 0.081, 0.074], [1, 0.066, 0.058]], pele, faces);
-    superficie(ombro, cotovelo, [[0, 0.115, 0.105], [0.27, 0.115, 0.094], [0.52, 0.093, 0.087]], camiseta, faces);
-    superficie(cotovelo, mao, [[0, 0.067, 0.058], [0.28, 0.065, 0.055], [1, 0.044, 0.039]], pele, faces);
-    elipsoide(mao, [0.053, 0.081, 0.042], pele, faces);
+    superficie(ombro, cotovelo, [
+      [-0.18, 0.044, 0.052], [-0.13, 0.074, 0.089], [-0.04, 0.103, 0.104],
+      [0.12, 0.112, 0.103], [0.32, 0.104, 0.095], [0.52, 0.092, 0.088],
+    ], camiseta, faces, 24);
+    elipsoide(cotovelo, [0.061, 0.063, 0.058], pele, faces, 20);
+    superficie(cotovelo, mao, [[0, 0.064, 0.058], [0.25, 0.067, 0.056], [0.58, 0.055, 0.047], [1, 0.043, 0.038]], pele, faces, 20);
+    if (detalhes) {
+      const eixoY = normalizar(sub(mao, cotovelo));
+      const lateral: Vetor3 = [sinal, 0, 0];
+      const eixoX = normalizar(sub(lateral, escalar(eixoY, produto(lateral, eixoY))));
+      const eixoZ = escalar(cruzar(eixoX, eixoY), sinal);
+      anexarDetalhe(faces, detalhes.mao, ([x, y, z]) =>
+        ad(mao, ad(ad(escalar(eixoX, x), escalar(eixoY, y)), escalar(eixoZ, z))));
+    } else elipsoide(mao, [0.053, 0.081, 0.042], pele, faces);
   }
 
   for (const { vertices: [a, b, c, d], cor } of tronco) {
@@ -162,13 +198,19 @@ export function montarFigura(alvo?: PontoCorporal) {
 }
 
 export function interpolarFigura(de: ReturnType<typeof montarFigura>, para: ReturnType<typeof montarFigura>, passo: number): ReturnType<typeof montarFigura> {
+  if (de.faces.length !== para.faces.length) return para;
   return {
     faces: de.faces.map((face, i) => {
       const outro = para.faces[i];
       if (!outro) return face;
       const [a, b, c, d] = face.vertices;
       const [e, f, g, h] = outro.vertices;
-      return { cor: face.cor, vertices: [pontoMedio(a, e, passo), pontoMedio(b, f, passo), pontoMedio(c, g, passo), pontoMedio(d, h, passo)] };
+      const vertices: Quadrilatero<Vetor3> = [
+        pontoMedio(a, e, passo), pontoMedio(b, f, passo), pontoMedio(c, g, passo), pontoMedio(d, h, passo),
+      ];
+      return face.normal && outro.normal
+        ? { cor: face.cor, vertices, normal: normalizar(pontoMedio(face.normal, outro.normal, passo)) }
+        : { cor: face.cor, vertices };
     }),
     posicao: (ponto) => pontoMedio(de.posicao(ponto), para.posicao(ponto), passo),
     emblema: [
@@ -205,11 +247,12 @@ export function desenharFigura(
   ctx.fill();
   const luz = normalizar([-0.55, 0.8, 0.72]);
   const c = Math.cos(angulo), s = Math.sin(angulo);
-  const planos = figura.faces.flatMap(({ vertices, cor }) => {
-    const n = normalizar(cruzar(sub(vertices[1], vertices[0]), sub(vertices[2], vertices[0])));
+  const luzSuave = normalizar([0.72, 0.24, 0.42]);
+  const planos = figura.faces.flatMap(({ vertices, cor, normal: normalDetalhe }) => {
+    const n = normalDetalhe ?? normalizar(cruzar(sub(vertices[1], vertices[0]), sub(vertices[2], vertices[0])));
     const normal: Vetor3 = [n[0] * c + n[2] * s, n[1], n[2] * c - n[0] * s];
     if (normal[2] < -0.15) return [];
-    const intensidade = 0.66 + Math.max(0, produto(normal, luz)) * 0.46;
+    const intensidade = 0.63 + Math.max(0, produto(normal, luz)) * 0.47 + Math.max(0, produto(normal, luzSuave)) * 0.13;
     const projetar = (ponto: Vetor3) => projetarPonto(ponto, angulo, zoom, w, h, foco);
     const pontos: Quadrilatero<Projecao> = [projetar(vertices[0]), projetar(vertices[1]), projetar(vertices[2]), projetar(vertices[3])];
     const profundidade = pontos.reduce((total, ponto) => total + ponto[2], 0) / pontos.length;
@@ -234,7 +277,7 @@ export function desenharFigura(
     ctx.restore();
   }
 
-  ctx.lineWidth = 0.57;
+  ctx.lineWidth = 0.66;
   ctx.lineJoin = "round";
   for (const { pontos, profundidade, preenchimento } of planos) {
     if (!logoPintado && profundidade > profundidadeLogo) {

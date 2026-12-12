@@ -81,10 +81,11 @@ export function paraDataISO(v: string | null | undefined): string | null {
   let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(s);
-  if (m) {
-    const ano = m[3].length === 2 ? (Number(m[3]) > 30 ? `19${m[3]}` : `20${m[3]}`) : m[3];
-    const dia = Number(m[1]);
-    const mes = Number(m[2]);
+  if (m?.[1] && m[2] && m[3]) {
+    const [, diaTexto, mesTexto, anoTexto] = m;
+    const ano = anoTexto.length === 2 ? (Number(anoTexto) > 30 ? `19${anoTexto}` : `20${anoTexto}`) : anoTexto;
+    const dia = Number(diaTexto);
+    const mes = Number(mesTexto);
     if (mes >= 1 && mes <= 12 && dia >= 1 && dia <= 31) return `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
   }
   return null;
@@ -158,7 +159,8 @@ export function montarNovoModelo(av: AvaliacaoImportada): { estrutura: Secao[]; 
   const secoes = av.secoes.filter((s) => s.campos.length);
   secoes.forEach((s, i) =>
     s.campos.forEach((c, j) => {
-      const campo = estrutura[i].campos[j];
+      const campo = estrutura[i]?.campos[j];
+      if (!campo) return;
       const v = converterValor(campo.tipo, c.valor, campo.opcoes);
       if (v != null) {
         respostas[campo.id] = v;

@@ -156,7 +156,8 @@ async function planilhaOds(file: Blob): Promise<{ aba: string; linhas: string[][
 }
 
 function csv(texto: string): string[][] {
-  const sep = (texto.split("\n")[0].match(/;/g)?.length ?? 0) > (texto.split("\n")[0].match(/,/g)?.length ?? 0) ? ";" : texto.includes("\t") ? "\t" : ",";
+  const [cabecalho = ""] = texto.split("\n", 1);
+  const sep = (cabecalho.match(/;/g)?.length ?? 0) > (cabecalho.match(/,/g)?.length ?? 0) ? ";" : texto.includes("\t") ? "\t" : ",";
   const linhas: string[][] = [];
   let campo = "";
   let linha: string[] = [];

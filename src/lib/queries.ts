@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import type { PostgrestSingleResponse } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { ClinicSettingsRow } from "@/integrations/supabase/types";
 
-async function unwrap<T>(p: PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> {
+async function unwrap<T>(p: PromiseLike<PostgrestSingleResponse<T>>): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(error.message);
-  return data as T;
+  return data;
 }
 
 export { unwrap };
@@ -31,7 +31,7 @@ export function useServicos() {
 export function useSettings() {
   return useQuery({
     queryKey: ["settings"],
-    queryFn: () => unwrap(supabase.from("clinic_settings").select("*").eq("id", 1).single().overrideTypes<ClinicSettingsRow, { merge: false }>()),
+    queryFn: () => unwrap(supabase.from("clinic_settings").select("*").eq("id", 1).single()),
   });
 }
 

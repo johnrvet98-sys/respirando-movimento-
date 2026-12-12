@@ -195,8 +195,8 @@ export async function acharPaciente(ctx: Ctx, nome: string): Promise<{ um?: Paci
   const r = (await executarFerramenta(ctx, "buscar_pacientes", { busca: nome }, [])) as { encontrados: PacienteAchado[]; aviso?: string };
   const lista = r.encontrados ?? [];
   const exato = lista.filter((p) => norm(p.nome) === norm(nome));
-  if (exato.length === 1) return { um: exato[0] };
-  if (lista.length === 1 && !r.aviso) return { um: lista[0] };
+  if (exato[0] && exato.length === 1) return { um: exato[0] };
+  if (lista[0] && lista.length === 1 && !r.aviso) return { um: lista[0] };
   return { varios: lista };
 }
 
@@ -234,16 +234,10 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
   const i = entenderComando(texto, hoje, { servicos: servicos.map((s) => s.nome), profissionais: profissionais.map((p) => p.nome) });
   const profId = (nome: string | null) => profissionais.find((p) => p.nome === nome)?.id;
   const { responderExtra } = await import("@/server/respira-extra.server");
-  const extra = await responderExtra({ ctx, i, texto, acoes, hoje, servicos, profissionais, meuProf: meuProf as { id: string; nome: string } | null, origem: opts.origem });
+  const extra = await responderExtra({ ctx, i, texto, acoes, hoje, servicos, profissionais, meuProf: meuProf as { id: string; nome: string } | null, ...(opts.origem === undefined ? {} : { origem: opts.origem }) });
   if (extra) return extra;
 
   switch (i.tipo) {
-    case "ajuda":
-      return {
-        texto: "Ainda não entendi esse pedido. Eu entendo comandos como:\n" + EXEMPLOS.map((e) => `• ${e}`).join("\n"),
-        sugestoes: EXEMPLOS.slice(0, 4),
-      };
-
     case "agenda": {
       const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
       const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
@@ -299,8 +293,8 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       if (!servico && servicos.length === 1) servico = servicos[0];
       if (!servico && servicos.length > 1)
         return { texto: `Qual procedimento para ${nomeExibido}?`, sugestoes: servicos.slice(0, 6).map((s) => comandoAgendar(i, { nome: nomeExibido, servico: s.nome })) };
-      let prof = profissionais.find((p) => p.nome === i.profissional) ?? (meuProf as { id: string; nome: string } | null) ?? (profissionais.length === 1 ? profissionais[0] : undefined);
-      if (!prof) return { texto: "Com qual fisioterapeuta?", sugestoes: profissionais.slice(0, 6).map((p) => comandoAgendar(i, { nome: nomeExibido, servico: servico?.nome, profissional: p.nome })) };
+      const prof = profissionais.find((p) => p.nome === i.profissional) ?? (meuProf as { id: string; nome: string } | null) ?? (profissionais.length === 1 ? profissionais[0] : undefined);
+      if (!prof) return { texto: "Com qual fisioterapeuta?", sugestoes: profissionais.slice(0, 6).map((p) => comandoAgendar(i, { nome: nomeExibido, servico: servico?.nome ?? "", profissional: p.nome })) };
       const r = (await executarFerramenta(
         ctx,
         "propor_agendamento",
@@ -321,7 +315,7 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const perto = [...hs].sort((x, y) => Math.abs(Number(x.replace(":", "")) - Number(i.hora!.replace(":", ""))) - Math.abs(Number(y.replace(":", "")) - Number(i.hora!.replace(":", "")))).slice(0, 3);
       return {
         texto: `${(r.erro ?? "Não foi possível agendar.").replace(/ Sugira outro horário.*$/, "")}${perto.length ? "\nHorários livres próximos:" : ""}`,
-        sugestoes: perto.sort().map((h) => comandoAgendar(i, { nome: nomeExibido, hora: h, servico: servico?.nome, profissional: prof!.nome })),
+        sugestoes: perto.sort().map((h) => comandoAgendar(i, { nome: nomeExibido, hora: h, servico: servico?.nome ?? "", profissional: prof.nome })),
       };
     }
 
@@ -331,14 +325,14 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const a = await acharPaciente(ctx, i.nome);
       if (!a.um) {
         if (!a.varios?.length) return { texto: `Não encontrei “${nomeOriginal(texto, i.nome)}”.`, sugestoes: [] };
-        return { texto: "Encontrei mais de um. Qual deles?", sugestoes: a.varios.slice(0, 5).map((p) => texto.replace(new RegExp(i.nome.split(" ")[0], "i"), p.nome)) };
+        return { texto: "Encontrei mais de um. Qual deles?", sugestoes: a.varios.slice(0, 5).map((p) => texto.replace(new RegExp(i.nome.split(" ")[0] ?? i.nome, "i"), p.nome)) };
       }
       const ini = i.tipo === "cancelar" && i.data ? i.data : hoje;
       const fimP = i.tipo === "cancelar" && i.data ? i.data : somaDiasIso(hoje, 120);
       const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: ini, data_fim: fimP, paciente_id: a.um.id }, [])) as { atendimentos?: { agendamento_id: string; data: string; hora: string }[] };
       const lista = (r.atendimentos ?? []).filter((x) => x);
-      if (!lista.length) return { texto: `${a.um.nome} não tem atendimento marcado${i.tipo === "cancelar" && i.data ? ` em ${ddmm(i.data)}` : ""}.`, sugestoes: [] };
       const alvo = lista[0];
+      if (!alvo) return { texto: `${a.um.nome} não tem atendimento marcado${i.tipo === "cancelar" && i.data ? ` em ${ddmm(i.data)}` : ""}.`, sugestoes: [] };
       if (i.tipo === "cancelar") {
         if (lista.length > 1 && !i.data)
           return { texto: `${a.um.nome} tem ${lista.length} atendimentos marcados. Qual cancelar?`, sugestoes: lista.slice(0, 5).map((x) => `cancelar ${a.um!.nome} dia ${x.data.slice(0, 5)}`) };
@@ -351,6 +345,12 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         ? { texto: `Vou remarcar o próximo atendimento (${alvo.data.slice(0, 5)} ${alvo.hora.split("–")[0]}). Confira e confirme:`, sugestoes: [] }
         : { texto: rr.erro ?? "Não foi possível remarcar.", sugestoes: [`Horários livres dia ${ddmm(i.data)}`] };
     }
+
+    default:
+      return {
+        texto: "Ainda não entendi esse pedido. Eu entendo comandos como:\n" + EXEMPLOS.map((e) => `• ${e}`).join("\n"),
+        sugestoes: EXEMPLOS.slice(0, 4),
+      };
   }
 }
 

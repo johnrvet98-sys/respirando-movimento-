@@ -1,0 +1,61 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { createElement } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PersonagemCorporal } from "@/components/PersonagemCorporal";
+import { lerDetalhesAnatomicos } from "@/lib/detalhes-anatomicos";
+import { montarFigura, interpolarFigura } from "@/lib/figura-corporal";
+import { pontosCorporais } from "@/lib/mapa-corporal";
+
+describe("Malha anatômica adaptada", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("renderiza a figura procedural e mantém os pontos selecionáveis após falha de rede", async () => {
+    const requisitar = vi.fn().mockResolvedValue({ ok: false });
+    vi.stubGlobal("fetch", requisitar);
+    const limpar = vi.fn();
+    const indisponivel = vi.fn();
+    const selecionar = vi.fn();
+    const contexto = {
+      scale: vi.fn(), clearRect: limpar, beginPath: vi.fn(), ellipse: vi.fn(),
+      fill: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(contexto as unknown as CanvasRenderingContext2D);
+    render(createElement(PersonagemCorporal, {
+      angulo: 0, zoom: 1, alvo: undefined, selecionados: [], desabilitado: false,
+      onGirar: vi.fn(), onIndisponivel: indisponivel, onSelecionar: selecionar,
+    }));
+    const cabeca = await screen.findByRole("button", { name: "Anterior · Cabeça · Central" });
+    await waitFor(() => expect(limpar).toHaveBeenCalled());
+    expect(requisitar).toHaveBeenCalledWith("/modelos/corpo-anatomico-v1.json", expect.anything());
+    expect(indisponivel).not.toHaveBeenCalled();
+    fireEvent.click(cabeca);
+    expect(selecionar).toHaveBeenCalledWith("Anterior · Cabeça · Central");
+  });
+
+  it("lê os detalhes locais e preserva topologia e marcadores ao articular os 32 pontos", () => {
+    const dados: unknown = JSON.parse(readFileSync(resolve("public/modelos/corpo-anatomico-v1.json"), "utf8"));
+    const detalhes = lerDetalhesAnatomicos(dados);
+    expect(detalhes).not.toBeNull();
+    const repouso = montarFigura(undefined, detalhes);
+    const esquematica = montarFigura();
+    expect(repouso.faces.length).toBeGreaterThan(esquematica.faces.length);
+    expect(interpolarFigura(esquematica, repouso, 0.1)).toBe(repouso);
+    for (const ponto of pontosCorporais) {
+      const figura = montarFigura(ponto, detalhes);
+      expect(figura.faces).toHaveLength(repouso.faces.length);
+      expect(figura.posicao(ponto)).toEqual(montarFigura(ponto).posicao(ponto));
+      expect(figura.faces.every(({ vertices }) => vertices.every((vertice) => vertice.every(Number.isFinite)))).toBe(true);
+    }
+  });
+
+  it("recusa detalhes com índices fora da malha", () => {
+    const parte = [[0, 0, 0], [0, 0, 127], [0, 1, 0, 0]];
+    expect(lerDetalhesAnatomicos({ cabeca: [parte], mao: [parte] })).toBeNull();
+  });
+});
