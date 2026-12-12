@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Activity, ClipboardCheck, Dumbbell, FilePlus2, History, ListChecks, MapPin } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, ClipboardCheck, Dumbbell, FilePlus2, History, ListChecks, MapPin, Search } from "lucide-react";
 import { Card, Field, NativeSelect, Empty, Pill, Modal } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,7 @@ import { MapaCorporal } from "@/components/MapaCorporal";
 import { MedidasClinicas } from "@/components/MedidasClinicas";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
 import { RevisaoFichaClinica, VersionamentoFichaClinica } from "@/components/RevisaoFichaClinica";
+import { CamposClinicosFicha } from "@/components/CamposClinicosFicha";
 import { TestesEspeciaisPaciente } from "@/components/TestesEspeciaisPaciente";
 import type { PacienteRow } from "@/integrations/supabase/types";
 
@@ -30,8 +31,8 @@ const categoriasComDemonstracao: readonly CategoriaClinica[] = [
   "Testes especiais", "Exercícios", "Materiais para pacientes",
 ];
 
-function linkDaDemonstracao(endereco: string | undefined) {
-  if (!endereco?.trim()) return null;
+function linkDaDemonstracao(endereco: unknown) {
+  if (typeof endereco !== "string" || !endereco.trim()) return null;
   try {
     const url = new URL(endereco.trim());
     return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
@@ -54,6 +55,10 @@ const campos: Record<string,string[]> = {
 function Campos({ categoria, dados, setDados }: {categoria:string;dados:Record<string,string>;setDados:(d:Record<string,string>)=>void}) {
   return <div className="grid gap-3 sm:grid-cols-2">{(campos[categoria] ?? ["Observações"]).map(k=><Field key={k} label={k}><Textarea value={dados[k] ?? ""} onChange={e=>setDados({...dados,[k]:e.target.value})}/></Field>)}</div>;
 }
+const fasesDoProtocolo = ["Fase aguda", "Fase subaguda", "Reabilitação", "Retorno funcional"] as const;
+const resumoDoProtocolo = ["Objetivos", "Contraindicações", "Critérios de progressão e alta"] as const;
+type TopicoCatalogo = { regiao: string; titulo: string };
+
 export function BibliotecaClinica({
   categoria,
   regiaoInicial = "",
@@ -66,7 +71,14 @@ export function BibliotecaClinica({
   const me = useMe();
   const qc = useQueryClient();
   const [filtroRegiao, setFiltroRegiao] = useState(regiaoInicial);
-  const [busca, setBusca] = useState(topicoInicial);
+  const [busca, setBusca] = useState("");
+  const [topico, setTopico] = useState<TopicoCatalogo | null>(
+    topicoInicial && regiaoInicial && inventario[categoria]?.[regiaoInicial]?.includes(topicoInicial)
+      ? { titulo: topicoInicial, regiao: regiaoInicial }
+      : null,
+  );
+  const tituloDetalhe = useRef<HTMLHeadingElement>(null);
+  const tituloCatalogo = useRef<HTMLHeadingElement>(null);
   const [rascunho, setRascunho] = useState<EditorClinico | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -76,19 +88,48 @@ export function BibliotecaClinica({
     queryFn: () => unwrap(supabase.from("assistente_biblioteca").select("*").order("titulo")),
   });
   const termo = normalizarBusca(busca);
-  const correspondeAoFiltro = (regiao: string, titulo: string) =>
-    (!filtroRegiao || regiao === filtroRegiao) && normalizarBusca(titulo).includes(termo);
-  const catalogo = Object.entries(inventario[categoria] ?? {}).flatMap(([regiao, nomes]) =>
-    nomes.filter((nome) => correspondeAoFiltro(regiao, nome)).map((titulo) => ({
-      regiao,
-      titulo,
-      ficha: conteudos.find((ficha) =>
-        ficha.categoria === categoria && ficha.regiao === regiao && ficha.titulo === titulo),
-    })),
-  );
+  const correspondeAoFiltro = (regiao: string, titulo: string, conteudo: unknown) => {
+    if (filtroRegiao && regiao !== filtroRegiao) return false;
+    if (normalizarBusca(titulo).includes(termo)) return true;
+    if (categoria !== "Conduta clínica" || !conteudo || typeof conteudo !== "object") return false;
+    return Object.values(conteudo).some((valor) =>
+      typeof valor === "string" && normalizarBusca(valor).includes(termo),
+    );
+  };
   const lista = (q.data ?? []).filter(
-    (ficha) => ficha.categoria === categoria && correspondeAoFiltro(ficha.regiao, ficha.titulo),
+    (ficha) => ficha.categoria === categoria && correspondeAoFiltro(ficha.regiao, ficha.titulo, ficha.conteudo),
   );
+  const regioesDisponiveis = new Set([
+    ...Object.keys(inventario[categoria] ?? {}),
+    ...(q.data ?? []).filter((ficha) => ficha.categoria === categoria).map((ficha) => ficha.regiao),
+    ...(filtroRegiao ? [filtroRegiao] : []),
+  ]);
+  const catalogo = Object.entries(inventario[categoria] ?? {}).flatMap(([regiao, nomes]) =>
+    nomes.flatMap((titulo) => {
+      const ficha = conteudos.find((ficha) =>
+        ficha.categoria === categoria && ficha.regiao === regiao && ficha.titulo === titulo,
+      );
+      return correspondeAoFiltro(regiao, titulo, ficha?.campos) ? [{ regiao, titulo, ficha }] : [];
+    }),
+  );
+  const rotuloBusca = categoria === "Protocolos" ? "Pesquisar patologia"
+    : categoria === "Conduta clínica" ? "Pesquisar sintoma ou conduta" : "Pesquisar neste módulo";
+  const fichaAberta = topico && conteudos.find((ficha) =>
+    ficha.categoria === categoria && ficha.regiao === topico.regiao && ficha.titulo === topico.titulo,
+  );
+
+  useEffect(() => {
+    if (topico) tituloDetalhe.current?.focus();
+  }, [topico]);
+
+  function voltarAoCatalogo() {
+    setTopico(null);
+    requestAnimationFrame(() => tituloCatalogo.current?.focus());
+  }
+
+  function editarTopico({ regiao, titulo }: TopicoCatalogo, ficha?: (typeof conteudos)[number]) {
+    setRascunho({ regiao, titulo, referencia: ficha?.referencia ?? "", dados: { ...ficha?.campos } });
+  }
 
   async function salvar() {
     if (!rascunho || busy) return;
@@ -139,71 +180,115 @@ export function BibliotecaClinica({
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
-          <Field label="Região">
-            <NativeSelect value={filtroRegiao} onChange={(event) => setFiltroRegiao(event.target.value)}>
-              <option value="">Todas</option>
-              {regioes.map((regiao) => <option key={regiao}>{regiao}</option>)}
-            </NativeSelect>
-          </Field>
-          <Field label="Pesquisar neste módulo">
-            <Input type="search" value={busca} onChange={(event) => setBusca(event.target.value)} />
-          </Field>
-          <Button onClick={() => setRascunho({ regiao: filtroRegiao, titulo: "", referencia: "", dados: {} })}>
-            Novo rascunho
+      {topico ? (
+        <section aria-labelledby="titulo-topico-clinico" className="space-y-4">
+          <Button variant="ghost" size="sm" onClick={voltarAoCatalogo}>
+            <ArrowLeft aria-hidden="true" /> Voltar ao catálogo
           </Button>
-        </div>
-      </Card>
-
-      <Card>
-        <h2 className="font-semibold">Catálogo editorial</h2>
-        <p className="my-2 text-sm text-muted-foreground">
-          As fichas do catálogo são rascunhos para revisão profissional.
-        </p>
-        {catalogo.length === 0 ? (
-          <Empty>Nenhum tópico para estes filtros.</Empty>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {catalogo.map(({ regiao, titulo, ficha }) => (
-              <details
-                key={JSON.stringify([regiao, titulo])}
-                open={titulo === topicoInicial && regiao === regiaoInicial ? true : undefined}
-                className="rounded-lg border"
-              >
-                <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
-                  {titulo}
-                  <span className="ml-2 font-normal text-muted-foreground">· {regiao}</span>
-                </summary>
-                <div className="space-y-3 border-t p-4">
-                  {ficha && (
-                    <>
-                      <Pill className="bg-muted text-muted-foreground">Rascunho editorial</Pill>
-                      <CamposFicha conteudo={ficha.campos} />
-                      <p className="break-words text-xs text-muted-foreground">Referência · {ficha.referencia}</p>
-                    </>
-                  )}
-                  <Button
-                    variant="outline"
-                    onClick={() => setRascunho({
-                      regiao,
-                      titulo,
-                      referencia: ficha?.referencia ?? "",
-                      dados: { ...ficha?.campos },
-                    })}
-                  >
-                    Abrir no editor de rascunhos
-                  </Button>
-                </div>
-              </details>
-            ))}
+          <div className="rounded-xl border bg-primary-soft/30 p-4 sm:p-5">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Pill className="bg-primary-soft text-primary">{topico.regiao}</Pill>
+              <Pill className="bg-warning-soft text-warning">
+                {fichaAberta ? "Rascunho editorial" : "Tópico sem ficha"}
+              </Pill>
+            </div>
+            <h2 id="titulo-topico-clinico" ref={tituloDetalhe} tabIndex={-1} className="text-xl font-bold outline-none">
+              {topico.titulo}
+            </h2>
           </div>
-        )}
-      </Card>
+          {fichaAberta && (
+            <>
+              <CamposFicha conteudo={fichaAberta.campos} categoria={categoria} />
+              <p className="break-words text-sm text-muted-foreground">Referência · {fichaAberta.referencia}</p>
+            </>
+          )}
+          <Button variant="outline" disabled={busy} onClick={() => editarTopico(topico, fichaAberta || undefined)}>
+            Abrir no editor de rascunhos
+          </Button>
+        </section>
+      ) : (
+        <>
+          <Card className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <Field label={rotuloBusca} className="w-full sm:max-w-sm">
+                <div className="relative">
+                  <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input type="search" className="pl-9" value={busca} onChange={(event) => setBusca(event.target.value)} />
+                </div>
+              </Field>
+              <Button onClick={() => setRascunho({ regiao: filtroRegiao, titulo: "", referencia: "", dados: {} })}>
+                Novo rascunho
+              </Button>
+            </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por região">
+              {["", ...regioesDisponiveis].map((regiao) => (
+                <Button key={regiao} variant={filtroRegiao === regiao ? "default" : "outline"} size="sm"
+                  aria-pressed={filtroRegiao === regiao} onClick={() => setFiltroRegiao(regiao)}>
+                  {regiao || "Todas as regiões"}
+                </Button>
+              ))}
+            </div>
+          </Card>
+          <section aria-labelledby="catalogo-editorial" className="space-y-3">
+            <div>
+              <h2 id="catalogo-editorial" ref={tituloCatalogo} tabIndex={-1} className="font-semibold outline-none">Catálogo editorial</h2>
+              <p className="mt-1 text-sm text-muted-foreground">As fichas do catálogo estão em revisão profissional.</p>
+            </div>
+            {catalogo.length === 0 ? (
+              <Empty>Nenhum tópico para estes filtros.</Empty>
+            ) : categoria === "Guias rápidos" ? (
+              <div className="space-y-2">
+                {catalogo.map((item) => (
+                  <details key={JSON.stringify([item.regiao, item.titulo])} className="card-elegant">
+                    <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+                      {item.titulo} <span className="font-normal text-muted-foreground">· {item.regiao}</span>
+                    </summary>
+                    <div className="space-y-3 border-t p-4">
+                      {item.ficha && <CamposFicha conteudo={item.ficha.campos} categoria={categoria} />}
+                      {item.ficha && <p className="break-words text-xs text-muted-foreground">Referência · {item.ficha.referencia}</p>}
+                      <Button variant="outline" onClick={() => editarTopico(item, item.ficha)}>Abrir no editor de rascunhos</Button>
+                    </div>
+                  </details>
+                ))}
+              </div>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {catalogo.map(({ regiao, titulo, ficha }) => {
+                  const campos = ficha?.campos;
+                  const resumo = campos?.["Patologia e indicação"] || campos?.["Objetivo"] || campos?.["Objetivo da sessão"];
+                  return (
+                    <li key={JSON.stringify([regiao, titulo])}>
+                      <button type="button" onClick={() => setTopico({ titulo, regiao })}
+                        className="card-elegant flex h-full w-full flex-col items-start gap-2 p-4 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft/20 focus-visible:outline-2 focus-visible:outline-ring">
+                        <span className="font-semibold">{titulo}</span>
+                        <span className="flex flex-wrap gap-1">
+                          <Pill className="bg-primary-soft text-primary">{regiao}</Pill>
+                          {ficha && <Pill className="bg-muted text-muted-foreground">Rascunho</Pill>}
+                        </span>
+                        {resumo && <span className="line-clamp-2 text-sm text-muted-foreground">{resumo}</span>}
+                        {categoria === "Protocolos" && campos && (
+                          <span className="flex flex-wrap gap-1">
+                            {fasesDoProtocolo.filter((fase) => campos[fase]?.trim()).map((fase) =>
+                              <Pill key={fase} className="border text-muted-foreground">{fase}</Pill>,
+                            )}
+                          </span>
+                        )}
+                        <span className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-semibold text-primary">
+                          Ver detalhes <ArrowRight aria-hidden="true" className="size-4" />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
 
-      {categoria === "Escalas clínicas" && <CalculadoraNDI />}
+      {!topico && categoria === "Escalas clínicas" && <CalculadoraNDI />}
 
-      <section aria-labelledby="fichas-da-clinica" className="space-y-3">
+      {!topico && <section aria-labelledby="fichas-da-clinica" className="space-y-3">
         <h2 id="fichas-da-clinica" className="font-semibold">Fichas da clínica</h2>
         {q.isError ? <Empty>Não foi possível carregar as fichas. Confira a migração do banco.</Empty>
           : q.isLoading ? <p role="status">Carregando…</p>
@@ -215,7 +300,7 @@ export function BibliotecaClinica({
                 <Pill className="ml-2 bg-muted text-muted-foreground">{item.estado} · {item.regiao}</Pill>
               </summary>
               <div className="space-y-3 border-t p-4">
-                <CamposFicha conteudo={item.conteudo as Record<string, string>} />
+                <CamposFicha conteudo={item.conteudo as Record<string, string>} categoria={categoria} />
                 <p className="break-words text-xs text-muted-foreground">Referência · {item.referencia || "Não informada"}</p>
                 {item.estado === "rascunho" && (
                   <div className="flex flex-wrap gap-2">
@@ -241,7 +326,7 @@ export function BibliotecaClinica({
               </div>
             </details>
           ))}
-      </section>
+      </section>}
 
       <Modal open={!!rascunho} onClose={() => { if (!busy) setRascunho(null); }} title={rascunho?.id ? "Editar rascunho" : "Novo rascunho"} wide>
         {rascunho && (
@@ -298,23 +383,20 @@ type EditorClinico = {
   dados: Record<string, string>;
 };
 
-function CamposFicha({ conteudo }: { conteudo: Record<string, string> }) {
+function CamposFicha({ conteudo, categoria }: { conteudo: Record<string, string>; categoria?: string }) {
   const demonstracao = linkDaDemonstracao(conteudo?.[urlDaDemonstracao]);
   const credito = conteudo?.[creditoDaDemonstracao];
-  const camposVisiveis = Object.entries(conteudo ?? {}).filter(([campo]) =>
-    campo !== urlDaDemonstracao && campo !== creditoDaDemonstracao,
-  );
+  const camposVisiveis = Object.fromEntries(Object.entries(conteudo ?? {}).filter(([campo, valor]) =>
+    campo !== urlDaDemonstracao && campo !== creditoDaDemonstracao && typeof valor === "string",
+  ));
   return (
     <>
-      <dl className="grid gap-2 sm:grid-cols-2">
-        {camposVisiveis.map(([campo, valor]) => (
-          <div key={campo} className="rounded-lg bg-muted/60 p-3">
-            <dt className="mb-1 text-xs font-semibold">{campo}</dt>
-            <dd className="break-words whitespace-pre-wrap text-sm">{String(valor)}</dd>
-          </div>
-        ))}
-      </dl>
-      {demonstracao && credito && (
+      {categoria === "Protocolos" ? (
+        <ProtocoloPorFases conteudo={camposVisiveis} />
+      ) : (
+        <CamposClinicosFicha conteudo={camposVisiveis} {...(categoria ? { categoria } : {})} />
+      )}
+      {demonstracao && typeof credito === "string" && credito.trim() && (
         <div className="my-3 rounded-lg border p-3 text-sm">
           <a href={demonstracao} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
             Abrir demonstração
@@ -323,6 +405,42 @@ function CamposFicha({ conteudo }: { conteudo: Record<string, string> }) {
         </div>
       )}
     </>
+  );
+}
+
+function ProtocoloPorFases({ conteudo }: { conteudo: Record<string, string> }) {
+  const fases = fasesDoProtocolo.filter((fase) => conteudo[fase]?.trim());
+  const demais = Object.fromEntries(Object.entries(conteudo).filter(([campo]) =>
+    !resumoDoProtocolo.some((item) => item === campo)
+    && !fasesDoProtocolo.some((item) => item === campo),
+  ));
+  return (
+    <div className="space-y-4">
+      <dl className="grid gap-3 lg:grid-cols-3">
+        {resumoDoProtocolo.map((campo) => (
+          <div key={campo} className={`card-elegant border-t-2 p-4 ${campo === "Contraindicações" ? "border-t-warning/60" : "border-t-primary/40"}`}>
+            <dt className={`mb-2 text-sm font-semibold ${campo === "Contraindicações" ? "text-warning" : "text-primary"}`}>{campo}</dt>
+            <dd className="break-words whitespace-pre-wrap text-sm">{conteudo[campo] || "Sem registro"}</dd>
+          </div>
+        ))}
+      </dl>
+      {fases.length > 0 && (
+        <Tabs key={fases.join("|")} defaultValue={fases[0] ?? fasesDoProtocolo[0]}>
+          <TabsList aria-label="Fases do protocolo" className="gap-1">
+            {fases.map((fase) => <TabsTrigger key={fase} value={fase}>{fase}</TabsTrigger>)}
+          </TabsList>
+          {fases.map((fase) => (
+            <TabsContent key={fase} value={fase}>
+              <Card className="space-y-2">
+                <h3 className="font-semibold">{fase}</h3>
+                <p className="break-words whitespace-pre-wrap text-sm">{conteudo[fase]}</p>
+              </Card>
+            </TabsContent>
+          ))}
+        </Tabs>
+      )}
+      <CamposClinicosFicha conteudo={demais} />
+    </div>
   );
 }
 
@@ -409,9 +527,14 @@ function RegistroComplementar({ pacienteId }: { pacienteId: string }) {
   const [dados, setDados] = useState<Record<string, string>>({});
   const [fichaId, setFichaId] = useState("");
   const [busy, setBusy] = useState(false);
-  const usaFichaRevisada = categoria === "Materiais para pacientes" || categoria === "Protocolos";
+  const chavesRevisadas: Record<string, string> = {
+    "Materiais para pacientes": "materiais-validados",
+    Protocolos: "protocolos-validados",
+    "Conduta clínica": "condutas-validadas",
+  };
+  const usaFichaRevisada = !!chavesRevisadas[categoria];
   const fichas = useQuery({
-    queryKey: [categoria === "Protocolos" ? "protocolos-validados" : "materiais-validados"],
+    queryKey: [chavesRevisadas[categoria] ?? "fichas-revisadas-indisponiveis"],
     enabled: me.isClinico && usaFichaRevisada,
     queryFn: () => unwrap(supabase.from("assistente_biblioteca").select("*")
       .eq("categoria", categoria).eq("estado", "validado").order("titulo")),
@@ -470,7 +593,7 @@ function RegistroComplementar({ pacienteId }: { pacienteId: string }) {
         </Field>
         {usaFichaRevisada && (
           <>
-            <Field label={categoria === "Protocolos" ? "Protocolo revisado (opcional)" : "Material revisado (opcional)"}>
+            <Field label="Ficha revisada (opcional)">
               <NativeSelect
                 disabled={fichas.isError || fichas.isLoading}
                 value={fichaId}
@@ -499,6 +622,13 @@ function RegistroComplementar({ pacienteId }: { pacienteId: string }) {
         )}
         <Field label="Título"><Input value={titulo} onChange={(event) => setTitulo(event.target.value)} /></Field>
         <Campos categoria={categoria} dados={dados} setDados={setDados} />
+        {categoria === "Conduta clínica" && (
+          <Field label="Resposta observada do paciente">
+            <Textarea value={dados["Resposta do paciente"] ?? ""} onChange={(event) =>
+              setDados({ ...dados, "Resposta do paciente": event.target.value })
+            } />
+          </Field>
+        )}
         <Button onClick={() => void salvar()}>{busy ? "Registrando…" : "Registrar no paciente"}</Button>
       </fieldset>
     </Card>

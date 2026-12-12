@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Pencil, Printer } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Signature } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
 import { camposFaltando, parseEstrutura, type Respostas } from "@/lib/avaliacao";
@@ -11,12 +11,15 @@ import { Card, Field, NativeSelect, Pill } from "@/components/kit";
 import { AvaliacaoLeitura, FormRenderer } from "@/components/avaliacao/FormRenderer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
+import { useMe } from "@/lib/session";
 
 export const Route = createFileRoute("/_app/avaliacao/$id")({ component: AvaliacaoPage });
 
 function AvaliacaoPage() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
+  const me = useMe();
   const { data: profs = [] } = useProfissionais(false);
   const { data: settings } = useSettings();
   const av = useQuery({
@@ -28,6 +31,7 @@ function AvaliacaoPage() {
   const [profId, setProfId] = useState("");
   const [editando, setEditando] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [assinaturasAbertas, setAssinaturasAbertas] = useState(false);
 
   useEffect(() => {
     if (!av.data) return;
@@ -69,21 +73,41 @@ function AvaliacaoPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-3 flex items-center justify-between print:hidden">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:hidden">
         {pac && (
           <Link to="/pacientes/$id" params={{ id: pac.id }} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
             <ArrowLeft className="h-4 w-4" /> {pac.nome}
           </Link>
         )}
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!editando && (
             <>
               <Button size="sm" variant="outline" onClick={() => setEditando(true)}><Pencil /> Editar</Button>
+              {me.isClinico && pac && a.status === "finalizada" && (
+                <Button type="button" size="sm" variant="outline" onClick={() => setAssinaturasAbertas(true)}>
+                  <Signature aria-hidden="true" /> Assinaturas do paciente
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> Imprimir / PDF</Button>
             </>
           )}
         </div>
       </div>
+
+      {assinaturasAbertas && me.isClinico && pac && (
+        <AssinaturasDoRegistro
+          key={`${a.id}:${a.updated_at}`}
+          tipo="avaliacoes"
+          registroId={a.id}
+          pacienteId={pac.id}
+          pacienteNome={pac.nome}
+          versao={a.updated_at}
+          titulo={a.modelo_nome}
+          onClose={() => setAssinaturasAbertas(false)}
+        >
+          <AvaliacaoLeitura secoes={secoes} respostas={(a.respostas ?? {}) as Respostas} />
+        </AssinaturasDoRegistro>
+      )}
 
       <Card className="mb-4">
         <div className="hidden items-center gap-3 border-b pb-3 print:flex">

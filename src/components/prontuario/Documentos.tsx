@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { FileText, PenLine, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { DocumentoRow, PacienteRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
-import { errMsg, fmtDate, todayISO } from "@/lib/format";
-import { imprimir, localEData, paragrafos } from "@/lib/print";
+import { errMsg, fmtDate, fmtDateTime, todayISO } from "@/lib/format";
+import { esc, imprimir, localEData, paragrafos } from "@/lib/print";
 import { assinaturaDe } from "@/lib/profissional";
 import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
+import { imagemAssinaturaPaciente } from "@/components/prontuario/CapturaAssinaturaPaciente";
 
 export const TIPOS_DOCUMENTO = [
   "Atestado",
@@ -60,6 +62,7 @@ export function Documentos({ paciente }: { paciente: PacienteRow }) {
   const { data: profs = [] } = useProfissionais(false);
   const { data: settings } = useSettings();
   const [f, setF] = useState<Form | null>(null);
+  const [documentoParaAssinar, setDocumentoParaAssinar] = useState<DocumentoRow | null>(null);
 
   const docs = useQuery({
     queryKey: ["documentos", paciente.id],
@@ -83,10 +86,31 @@ export function Documentos({ paciente }: { paciente: PacienteRow }) {
 
   async function imprimirDoc(d: DocumentoRow) {
     if (!settings) return;
+    const assinatura = await supabase
+      .from("assinaturas_paciente")
+      .select("nome,papel,tracos,created_at")
+      .eq("tipo", "documentos")
+      .eq("paciente_id", paciente.id)
+      .eq("registro_id", d.id)
+      .eq("versao", d.updated_at)
+      .maybeSingle();
+    if (assinatura.error) {
+      toast.error("Não foi possível conferir a assinatura desta versão.");
+      return;
+    }
+    const registro = assinatura.data;
+    const imagem = imagemAssinaturaPaciente(registro?.tracos);
+    if (registro && !imagem) {
+      toast.error("Não foi possível exibir a assinatura desta versão.");
+      return;
+    }
+    const assinaturaHtml = registro && imagem
+      ? `<div class="assinatura"><img src="${esc(imagem)}" alt="Assinatura manuscrita no atendimento"><div class="linha"></div>${esc(registro.nome)}<br><small>${registro.papel === "responsavel" ? "Responsável legal" : "Paciente"} · ${esc(fmtDateTime(registro.created_at))}</small></div>`
+      : "";
     const prof = profs.find((p) => p.id === d.profissional_id);
     imprimir({
       titulo: d.titulo,
-      corpoHtml: paragrafos(d.conteudo),
+      corpoHtml: paragrafos(d.conteudo) + assinaturaHtml,
       timbre: { clinica: settings.nome, subtitulo: settings.subtitulo, endereco: settings.endereco, telefone: settings.telefone },
       assinatura: prof ? await assinaturaDe(prof) : null,
       local: localEData(settings.cidade, d.data),
@@ -122,14 +146,37 @@ export function Documentos({ paciente }: { paciente: PacienteRow }) {
                   <Pill className="mt-1 bg-primary-soft text-primary">{d.tipo}</Pill>
                 </div>
               </div>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" onClick={() => void imprimirDoc(d)}><Printer /> Imprimir / PDF</Button>
+                {me.isClinico && (
+                  <Button size="sm" variant="outline" onClick={() => setDocumentoParaAssinar(d)}>
+                    <PenLine /> Assinatura
+                  </Button>
+                )}
                 <Button size="sm" variant="ghost" onClick={() => setF({ id: d.id, tipo: d.tipo, titulo: d.titulo, data: d.data, profissional_id: d.profissional_id ?? "", conteudo: d.conteudo })}><Pencil /> Editar</Button>
                 {me.isAdmin && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => void excluir(d)}><Trash2 /></Button>}
               </div>
             </Card>
           ))}
         </div>
+      )}
+
+      {documentoParaAssinar && (
+        <AssinaturasDoRegistro
+          tipo="documentos"
+          pacienteId={paciente.id}
+          pacienteNome={paciente.nome}
+          registroId={documentoParaAssinar.id}
+          versao={documentoParaAssinar.updated_at}
+          titulo={documentoParaAssinar.titulo}
+          onClose={() => setDocumentoParaAssinar(null)}
+        >
+          <p className="mb-1 text-sm text-muted-foreground">
+            {documentoParaAssinar.tipo} · {fmtDate(documentoParaAssinar.data)}
+            {" · "}{profs.find((prof) => prof.id === documentoParaAssinar.profissional_id)?.nome ?? "Sem profissional indicado"}
+          </p>
+          <p className="whitespace-pre-wrap text-sm">{documentoParaAssinar.conteudo}</p>
+        </AssinaturasDoRegistro>
       )}
 
       <Modal open={f !== null} onClose={() => setF(null)} title={f?.id ? "Editar documento" : "Novo documento"} wide>

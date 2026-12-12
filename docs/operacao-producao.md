@@ -41,3 +41,11 @@ Consulte o procedimento aplicável ao plano e ao projeto no [manual de backups d
 | Administrador | Administração e operação clínica conforme as permissões existentes. A aprovação editorial segue os mesmos requisitos de habilitação e parecer. |
 
 Em testes autenticados, confirme a persistência após recarregar, o histórico e a identificação do profissional. Exercite valores zero e limites nas medidas, rascunho e aprovação na biblioteca, PDF sem identificadores técnicos e WhatsApp com número de teste e consentimento. Faça a checagem em computador e celular. Registre versão, perfil e resultado de cada teste.
+
+### Assinatura manuscrita no atendimento
+
+Em **Documentos** ou **Evoluções**, abra a assinatura do registro salvo. Em **Fichas**, finalize a avaliação antes de abrir as assinaturas. Confira com o paciente ou responsável a versão mostrada, escolha quem assina e solicite que a própria pessoa faça o traço e confirme o registro.
+
+A assinatura fica vinculada à versão conferida. Depois de uma edição, a assinatura anterior continua no histórico e a versão atual requer nova assinatura. A captura registra uma assinatura manuscrita no atendimento. Ela não emite certificado digital.
+
+Na homologação, registre um traço fictício em cada um dos três fluxos. Verifique que ele aparece somente na versão correspondente, que o registro anterior permanece após edição e que os perfis sem acesso clínico e a ficha pública não exibem a assinatura.
