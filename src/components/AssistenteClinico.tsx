@@ -12,6 +12,7 @@ import { useMe } from "@/lib/session";
 import { unwrap } from "@/lib/queries";
 import { inventario, normalizarBusca, pontuarNDI } from "@/lib/assistente-clinico";
 import { conteudos } from "@/lib/assistente-conteudos";
+import { AcompanhamentoFuncional } from "@/components/AcompanhamentoFuncional";
 import { PrescricaoExercicios } from "@/components/PrescricaoExercicios";
 import { DecisaoClinica } from "@/components/DecisaoClinica";
 import { MapaCorporal } from "@/components/MapaCorporal";
@@ -452,6 +453,7 @@ const paineisClinicos = [
   { id: "testes", titulo: "Testes especiais", descricao: "Registre testes e achados da avaliação.", Icon: ListChecks },
   { id: "decisao", titulo: "Decisão clínica", descricao: "Documente a avaliação e o plano de atendimento.", Icon: ClipboardCheck },
   { id: "exercicios", titulo: "Exercícios", descricao: "Monte um plano individual para o paciente.", Icon: Dumbbell },
+  { id: "acompanhamento", titulo: "Acompanhamento", descricao: "Acompanhe metas, reavaliações e exercícios entre sessões.", Icon: ClipboardCheck },
   { id: "registro", titulo: "Registro complementar", descricao: "Registre achados, condutas e orientações.", Icon: FilePlus2 },
   { id: "historico", titulo: "Histórico", descricao: "Consulte e exporte os registros do assistente.", Icon: History },
 ] as const;
@@ -510,6 +512,9 @@ export function RegistrosAssistente({ paciente }: { paciente: PacienteRow }) {
       </TabsContent>
       <TabsContent value="exercicios" forceMount className="data-[state=inactive]:hidden">
         {visitados.has("exercicios") && <PrescricaoExercicios pacienteId={pacienteId} paciente={paciente} />}
+      </TabsContent>
+      <TabsContent value="acompanhamento" forceMount className="data-[state=inactive]:hidden">
+        {visitados.has("acompanhamento") && <AcompanhamentoFuncional pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="registro" forceMount className="data-[state=inactive]:hidden">
         {visitados.has("registro") && <RegistroComplementar pacienteId={pacienteId} />}

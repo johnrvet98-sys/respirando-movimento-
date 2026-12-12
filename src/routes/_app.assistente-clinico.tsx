@@ -6,6 +6,7 @@ import {
 import { useState } from "react";
 import { BibliotecaClinica, categorias, regioes, type CategoriaClinica } from "@/components/AssistenteClinico";
 import { Card, Empty, Field, PageHeader } from "@/components/kit";
+import { ReferenciasClinicas } from "@/components/ReferenciasClinicas";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { inventario, normalizarBusca } from "@/lib/assistente-clinico";
@@ -171,6 +172,8 @@ function InicioAssistente() {
           ))}
         </ul>
       </Card>
+
+      <ReferenciasClinicas />
 
       <Card>
         <h2 className="flex items-center gap-2 font-semibold">
