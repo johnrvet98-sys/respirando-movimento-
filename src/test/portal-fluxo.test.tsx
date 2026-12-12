@@ -1,0 +1,133 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RelatosPortalExercicios } from "@/components/PortalExerciciosClinica";
+import { Route } from "@/routes/portal";
+
+const { abrir, enviar, listarRelatos } = vi.hoisted(() => ({
+  abrir: vi.fn(), enviar: vi.fn(), listarRelatos: vi.fn(),
+}));
+
+vi.mock("@/lib/portal-exercicios.functions", () => ({
+  abrirPortal: abrir, enviarRelatoPortal: enviar, listarRelatosPortal: listarRelatos,
+  gerenciarPortal: vi.fn(), listarAcessosPortal: vi.fn(),
+}));
+
+const Portal = Route.options.component!;
+const primeiro = "a".repeat(64);
+const segundo = "b".repeat(64);
+
+function abrirLink(token: string) {
+  window.history.replaceState(null, "", `/portal#${token}`);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+function plano(titulo: string, nome = "Elevação") {
+  return { titulo, itens: [{ id: "item-1", nome, orientacoes: "Orientação de teste", series: "2" }] };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("uso do portal pelo paciente", () => {
+  it("tenta abrir o mesmo link novamente após uma falha de conexão", async () => {
+    abrir.mockRejectedValueOnce(new Error("Conexão interrompida")).mockResolvedValueOnce(plano("Plano individual"));
+    abrirLink(primeiro);
+    render(<Portal />);
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("Plano individual")).toBeInTheDocument();
+    expect(abrir.mock.calls).toEqual([[{ data: { token: primeiro } }], [{ data: { token: primeiro } }]]);
+  });
+
+  it("limpa as marcações e o relato ao trocar de link no mesmo navegador", async () => {
+    abrir.mockResolvedValueOnce(plano("Primeiro plano")).mockResolvedValueOnce(plano("Segundo plano", "Equilíbrio"));
+    abrirLink(primeiro);
+    render(<Portal />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Concluí Elevação" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Relato do primeiro plano" } });
+    expect(screen.getByLabelText("Progresso nesta sessão")).toHaveValue(1);
+
+    act(() => abrirLink(segundo));
+
+    const caixa = await screen.findByRole("checkbox", { name: "Concluí Equilíbrio" });
+    expect(caixa).not.toBeChecked();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByLabelText("Progresso nesta sessão")).toHaveValue(0);
+    expect(screen.queryByText("Primeiro plano")).not.toBeInTheDocument();
+  });
+
+  it("ignora a resposta do link anterior se ele terminar depois da troca", async () => {
+    let responderPrimeiro!: (valor: ReturnType<typeof plano>) => void;
+    abrir.mockReturnValueOnce(new Promise((resolve) => { responderPrimeiro = resolve; }))
+      .mockResolvedValueOnce(plano("Segundo plano"));
+    abrirLink(primeiro);
+    render(<Portal />);
+
+    act(() => abrirLink(segundo));
+    expect(await screen.findByText("Segundo plano")).toBeInTheDocument();
+    await act(async () => responderPrimeiro(plano("Primeiro plano")));
+    expect(screen.queryByText("Primeiro plano")).not.toBeInTheDocument();
+  });
+
+  it("não confirma no novo plano um relato que ainda estava a caminho", async () => {
+    let confirmar!: () => void;
+    enviar.mockImplementationOnce(() => new Promise((resolve) => { confirmar = () => resolve({ ok: true }); }));
+    abrir.mockResolvedValueOnce(plano("Primeiro plano")).mockResolvedValueOnce(plano("Segundo plano", "Equilíbrio"));
+    abrirLink(primeiro);
+    render(<Portal />);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Concluí Elevação" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar relato à clínica" }));
+    expect(screen.getByText("Enviando seu relato…")).toBeInTheDocument();
+
+    act(() => abrirLink(segundo));
+    expect(await screen.findByText("Segundo plano")).toBeInTheDocument();
+    await act(async () => confirmar());
+
+    expect(screen.queryByText("Relato recebido pela clínica.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Enviar relato à clínica" })).toBeDisabled();
+  });
+
+  it("repete o mesmo relato após falha e inicia uma sessão limpa", async () => {
+    abrir.mockResolvedValueOnce(plano("Plano individual"));
+    enviar.mockRejectedValueOnce(new Error("Conexão interrompida")).mockResolvedValueOnce({ ok: true });
+    abrirLink(primeiro);
+    render(<Portal />);
+    const caixa = await screen.findByRole("checkbox", { name: "Concluí Elevação" });
+    fireEvent.click(caixa);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Relato de teste" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar relato à clínica" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Seus dados continuam preenchidos");
+    expect(caixa).toBeChecked();
+    expect(screen.getByRole("textbox")).toHaveValue("Relato de teste");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tentar enviar de novo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar outra sessão" }));
+    expect(enviar).toHaveBeenCalledTimes(2);
+    expect(enviar.mock.calls[0]).toEqual(enviar.mock.calls[1]);
+    expect(caixa).not.toBeChecked();
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+});
+
+it("filtra relatos do prontuário por versão mesmo com prescrições de mesmo título", async () => {
+  listarRelatos.mockResolvedValue([
+    { id: "relato", plano_id: "versao-antiga", plano_titulo: "Meu plano", concluidos: [], total: 2, dificuldade: "Primeiro relato", created_at: "2026-12-10T15:00:00Z" },
+    { id: "relato", plano_id: "versao-atual", plano_titulo: "Meu plano", concluidos: ["Elevação"], total: 2, dificuldade: "Segundo relato", created_at: "2026-12-12T15:00:00Z" },
+  ]);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RelatosPortalExercicios pacienteId="paciente" planos={[
+        { id: "versao-antiga", created_at: "2026-12-09T15:00:00Z" },
+        { id: "versao-atual", created_at: "2026-12-11T15:00:00Z" },
+      ]} />
+    </QueryClientProvider>,
+  );
+  const filtro = await screen.findByRole("combobox", { name: "Filtrar relatos por prescrição" });
+  expect(screen.getByRole("option", { name: /Meu plano · 11\/12/ })).toBeInTheDocument();
+  fireEvent.change(filtro, { target: { value: "versao-atual" } });
+  await waitFor(() => expect(screen.queryByText("Primeiro relato")).not.toBeInTheDocument());
+  expect(screen.getByText("Segundo relato")).toBeInTheDocument();
+});

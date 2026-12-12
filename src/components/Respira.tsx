@@ -276,7 +276,20 @@ function RespiraBolha() {
                     <div className="flex flex-wrap gap-1.5">
                       {m.links.map((l) =>
                         l.url ? (
-                          <a key={l.rotulo} href={l.url} target={l.url.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1 rounded-md bg-rm-blue px-3 py-1.5 text-xs font-semibold text-white">
+                          <a
+                            key={l.rotulo}
+                            href={l.url}
+                            target={l.url.startsWith("http") ? "_blank" : undefined}
+                            rel="noreferrer"
+                            onClick={(event) => {
+                              if (!l.url?.startsWith("/") || l.url.startsWith("//") || event.button !== 0 ||
+                                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                              event.preventDefault();
+                              void navigate({ href: l.url });
+                              if (window.innerWidth < 640) setAberto(false);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md bg-rm-blue px-3 py-1.5 text-xs font-semibold text-white"
+                          >
                             <ExternalLink className="h-3.5 w-3.5" /> {l.rotulo}
                           </a>
                         ) : (

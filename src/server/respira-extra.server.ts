@@ -1,5 +1,6 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
+import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
 import { PAGINAS_RESPIRA, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
 import { fmtDate, fmtMoney, fmtTime, formatPhone, localToISO, normalizePhoneBR } from "@/lib/format";
@@ -104,12 +105,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         texto: [
           "Posso consultar a agenda, buscar horários e preparar agendamentos, remarcações e cancelamentos.",
           "Também posso abrir áreas como CRM e Financeiro, consultar cadastros e atualizar o telefone de um paciente após confirmação.",
-          ...(clinico ? ["Posso pesquisar a biblioteca clínica e abrir as evoluções, os documentos e as avaliações de um paciente."] : []),
+          ...(clinico ? ["Posso pesquisar a biblioteca clínica e abrir o acompanhamento, a prescrição, as evoluções e os documentos de um paciente."] : []),
           "Você pode me pedir por texto ou por voz.",
         ].join("\n\n"),
         sugestoes: [
           "Agenda de hoje", "Abra o CRM", "Atualizar telefone de Ana Silva",
-          ...(clinico ? ["Procure protocolos de ombro", "Abra as evoluções de Ana Silva"] : []),
+          ...(clinico ? ["Procure protocolos de ombro", "Abra o acompanhamento de Ana Silva"] : []),
         ],
       };
     }
@@ -139,10 +140,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     }
     case "abrir_aba_paciente": {
       if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
-      const aba = ABAS_PACIENTE[i.aba];
-      const p = await paciente(ctx, i.nome, texto, (n) => `Abrir ${aba} de ${n}`);
+      const rotulo = i.aba === "assistente" ? rotulosPaineisClinicos[i.painel] : ABAS_PACIENTE[i.aba];
+      const p = await paciente(ctx, i.nome, texto, (n) => `Abrir ${rotulo} do paciente ${n}`);
       if (ehResposta(p)) return p;
-      return { texto: `${aba} de ${p.nome}.`, sugestoes: [], links: [{ rotulo: `Abrir ${aba.toLowerCase()}`, url: `/pacientes/${p.id}?aba=${i.aba}` }] };
+      const busca = new URLSearchParams({ aba: i.aba });
+      if (i.aba === "assistente") busca.set("painel", i.painel);
+      return { texto: `${rotulo} de ${p.nome}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo.toLowerCase()}`, url: `/pacientes/${p.id}?${busca}` }] };
     }
     case "atualizar_telefone": {
       if (!i.nome) return { texto: "Informe o nome do paciente. Por exemplo, “Atualizar telefone de Ana Silva”.", sugestoes: [] };
