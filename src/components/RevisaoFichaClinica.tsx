@@ -16,6 +16,7 @@ function atualizarBiblioteca(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ["exercicios-validados"] }),
     queryClient.invalidateQueries({ queryKey: ["protocolos-validados"] }),
     queryClient.invalidateQueries({ queryKey: ["materiais-validados"] }),
+    queryClient.invalidateQueries({ queryKey: ["condutas-validadas"] }),
     queryClient.invalidateQueries({ queryKey: ["testes-validados"] }),
   ]);
 }

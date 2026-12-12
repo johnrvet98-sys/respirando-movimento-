@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import type { EvolucaoRow } from "@/integrations/supabase/types";
+import type { AgendamentoRow, EvolucaoRow, ServicoRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { errMsg, fmtDate, fmtTime, todayISO } from "@/lib/format";
@@ -13,7 +13,10 @@ import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
 import { GraficosEvolucao } from "@/components/prontuario/GraficosEvolucao";
+
+type AtendimentoEvolucao = Pick<AgendamentoRow, "id" | "inicio" | "status"> & { servicos: Pick<ServicoRow, "nome"> | null };
 
 type Form = { id?: string; data: string; profissional_id: string; agendamento_id: string; conduta: string; dor_eva: number | null; arquivos: File[] };
 
@@ -24,6 +27,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   const { data: settings } = useSettings();
   const [f, setF] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
+  const [assinaturaId, setAssinaturaId] = useState<string | null>(null);
 
   const evolucoes = useQuery({
     queryKey: ["evolucoes", pacienteId],
@@ -36,7 +40,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   const atendimentos = useQuery({
     queryKey: ["evolucao-atendimentos", pacienteId],
     queryFn: () =>
-      unwrap(supabase.from("agendamentos").select("id, inicio, status, servicos(nome)").eq("paciente_id", pacienteId).in("status", ["compareceu", "confirmado", "agendado"]).order("inicio", { ascending: false }).limit(40)),
+      unwrap(supabase.from("agendamentos").select("id, inicio, status, servicos(nome)").eq("paciente_id", pacienteId).in("status", ["compareceu", "confirmado", "agendado"]).order("inicio", { ascending: false }).limit(40).overrideTypes<AtendimentoEvolucao[], { merge: false }>()),
   });
 
   const profNome = (id: string | null) => profs.find((p) => p.id === id)?.nome ?? "—";
@@ -113,6 +117,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   }
 
   const lista = evolucoes.data ?? [];
+  const evolucaoAssinada = lista.find((e) => e.id === assinaturaId);
 
   return (
     <div>
@@ -150,6 +155,11 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
                     </div>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap text-sm">{e.conduta}</p>
+                  {me.isClinico && (
+                    <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setAssinaturaId(e.id)}>
+                      <Signature aria-hidden="true" /> Assinaturas do paciente
+                    </Button>
+                  )}
                   {fotos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {fotos.map((a) => (
@@ -164,6 +174,24 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
             );
           })}
         </ol>
+      )}
+
+      {me.isClinico && evolucaoAssinada && (
+        <AssinaturasDoRegistro
+          key={`${evolucaoAssinada.id}:${evolucaoAssinada.updated_at}`}
+          tipo="evolucoes"
+          registroId={evolucaoAssinada.id}
+          pacienteId={pacienteId}
+          pacienteNome={pacienteNome}
+          versao={evolucaoAssinada.updated_at}
+          titulo={`Evolução de ${fmtDate(evolucaoAssinada.data)}`}
+          onClose={() => setAssinaturaId(null)}
+        >
+          <div className="space-y-2 text-sm">
+            <p>Profissional · {profNome(evolucaoAssinada.profissional_id)}{evolucaoAssinada.dor_eva != null && ` · EVA ${evolucaoAssinada.dor_eva}/10`}</p>
+            <p className="whitespace-pre-wrap">{evolucaoAssinada.conduta}</p>
+          </div>
+        </AssinaturasDoRegistro>
       )}
 
       <Modal open={f !== null} onClose={() => setF(null)} title={f?.id ? "Editar evolução" : "Nova evolução"} wide>

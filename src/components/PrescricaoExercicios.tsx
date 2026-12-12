@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Dumbbell, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
 import { Card, Empty, Field, NativeSelect } from "@/components/kit";
@@ -13,6 +14,7 @@ import { fmtDateTime } from "@/lib/format";
 import { dadosPrescricao, lerPrescricao, validarPlano, type ExercicioPrescrito } from "@/lib/prescricao-exercicios";
 import { useMe } from "@/lib/session";
 import { unwrap } from "@/lib/queries";
+import { cn } from "@/lib/utils";
 
 const parametros = [
   ["series", "Séries"],
@@ -48,7 +50,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
   const [escolha, setEscolha] = useState("");
   const [regiao, setRegiao] = useState("");
   const [nivel, setNivel] = useState("");
-  const [objetivo, setObjetivo] = useState("");
+  const [busca, setBusca] = useState("");
   const [busy, setBusy] = useState(false);
 
   const biblioteca = useQuery({
@@ -73,11 +75,12 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
   const fichas = biblioteca.data ?? [];
   const regioes = [...new Set(fichas.map((ficha) => ficha.regiao))].sort();
   const niveis = [...new Set(fichas.map((ficha) => campoFicha(ficha.conteudo, "Nível")).filter(Boolean))].sort();
-  const termo = normalizarBusca(objetivo);
+  const termo = normalizarBusca(busca.trim());
   const filtradas = fichas.filter((ficha) =>
     (!regiao || ficha.regiao === regiao) &&
     (!nivel || campoFicha(ficha.conteudo, "Nível") === nivel) &&
-    (!termo || normalizarBusca(campoFicha(ficha.conteudo, "Objetivo")).includes(termo)),
+    (!termo || normalizarBusca(ficha.titulo).includes(termo) ||
+      normalizarBusca(campoFicha(ficha.conteudo, "Objetivo")).includes(termo)),
   );
   const escolhida = filtradas.find((ficha) => ficha.id === escolha);
   const planoOriginal = origem ? lerPrescricao(origem.dados) : null;
@@ -189,40 +192,88 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
               <Input value={titulo} onChange={(event) => setTitulo(event.target.value)} />
             </Field>
 
-            <div className="space-y-3 rounded-xl border p-4">
-              <h3 className="text-sm font-semibold">Biblioteca de exercícios revisados</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Field label="Região">
-                  <NativeSelect value={regiao} onChange={(event) => { setRegiao(event.target.value); setEscolha(""); }}>
-                    <option value="">Todas</option>
-                    {regioes.map((opcao) => <option key={opcao}>{opcao}</option>)}
-                  </NativeSelect>
+            <section aria-label="Biblioteca de exercícios revisados" className="space-y-4 rounded-xl border p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold">Biblioteca de exercícios revisados</h3>
+                <Button type="button" size="sm" variant="outline" onClick={() => adicionar(true)}>
+                  <Plus aria-hidden="true" /> Exercício personalizado
+                </Button>
+              </div>
+
+              {regioes.length > 0 && (
+                <div role="group" aria-label="Filtrar por região" className="flex flex-wrap gap-2">
+                  {["", ...regioes].map((opcao) => (
+                    <Button
+                      key={opcao}
+                      type="button"
+                      size="sm"
+                      variant={regiao === opcao ? "secondary" : "outline"}
+                      className={cn("h-auto min-h-8 whitespace-normal", regiao === opcao && "border border-primary/30 bg-primary/10 text-primary")}
+                      aria-pressed={regiao === opcao}
+                      onClick={() => { setRegiao(opcao); setEscolha(""); }}
+                    >
+                      {opcao || "Todas as regiões"}
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Buscar por título ou objetivo">
+                  <Input type="search" value={busca} onChange={(event) => { setBusca(event.target.value); setEscolha(""); }} />
                 </Field>
                 <Field label="Nível">
                   <NativeSelect value={nivel} onChange={(event) => { setNivel(event.target.value); setEscolha(""); }}>
-                    <option value="">Todos</option>
+                    <option value="">Todos os níveis</option>
                     {niveis.map((opcao) => <option key={opcao}>{opcao}</option>)}
                   </NativeSelect>
                 </Field>
-                <Field label="Pesquisar por objetivo">
-                  <Input type="search" value={objetivo} onChange={(event) => { setObjetivo(event.target.value); setEscolha(""); }} />
-                </Field>
               </div>
-              <Field label="Exercício revisado">
-                <NativeSelect disabled={biblioteca.isError || biblioteca.isLoading} value={escolhida?.id ?? ""} onChange={(event) => setEscolha(event.target.value)}>
-                  <option value="">Selecione</option>
-                  {filtradas.map((ficha) => <option key={ficha.id} value={ficha.id}>{ficha.titulo}</option>)}
-                </NativeSelect>
-              </Field>
+
+              {biblioteca.isLoading && <p role="status" className="text-sm text-muted-foreground">Carregando exercícios…</p>}
               {biblioteca.isError && <p role="alert" className="text-sm text-muted-foreground">Biblioteca indisponível.</p>}
               {biblioteca.isSuccess && !filtradas.length && (
-                <p className="text-sm text-muted-foreground">{fichas.length ? "Nenhum exercício para estes filtros." : "Nenhum exercício revisado disponível."}</p>
+                <Empty>{fichas.length ? "Nenhum exercício para estes filtros." : "Nenhum exercício revisado disponível."}</Empty>
               )}
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" disabled={!escolhida || biblioteca.isError} onClick={() => adicionar(false)}>Adicionar da biblioteca</Button>
-                <Button type="button" variant="outline" onClick={() => adicionar(true)}>Exercício personalizado</Button>
-              </div>
-            </div>
+              {biblioteca.isSuccess && filtradas.length > 0 && (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {filtradas.map((ficha) => {
+                    const selecionada = ficha.id === escolhida?.id;
+                    const dificuldade = campoFicha(ficha.conteudo, "Nível");
+                    const objetivo = campoFicha(ficha.conteudo, "Objetivo");
+                    return (
+                      <li key={ficha.id} className="min-w-0">
+                        <button
+                          type="button"
+                          aria-pressed={selecionada}
+                          className={cn(
+                            "flex h-full w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors",
+                            "hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60",
+                            selecionada && "border-primary/50 bg-primary/10",
+                          )}
+                          onClick={() => setEscolha(selecionada ? "" : ficha.id)}
+                        >
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            {selecionada ? <Check className="size-4" aria-hidden="true" /> : <Dumbbell className="size-4" aria-hidden="true" />}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold break-words">{ficha.titulo}</span>
+                            <span className="block text-xs text-muted-foreground">{[ficha.regiao, dificuldade].filter(Boolean).join(" · ")}</span>
+                            {objetivo && <span className="mt-1 block text-sm break-words text-muted-foreground">{objetivo}</span>}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              {filtradas.length > 0 && biblioteca.isSuccess && (
+                <Button type="button" disabled={!escolhida} onClick={() => adicionar(false)}>
+                  <Plus aria-hidden="true" /> Adicionar ao plano
+                </Button>
+              )}
+            </section>
 
             {itens.map((item, indice) => (
               <div key={item.id} className="space-y-3 rounded-xl border p-4">

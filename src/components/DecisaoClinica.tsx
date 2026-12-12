@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Card, Field, NativeSelect } from "@/components/kit";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/session";
@@ -13,6 +12,7 @@ import { novaDecisao, regioesDecisao, rotulosTriagem, rotulosDestino, permitePro
 const etapas=["Sintomas","Triagem","Avaliação","Decisão"];
 export function DecisaoClinica({pacienteId}:{pacienteId:string}){
  const me=useMe();const qc=useQueryClient();
+ const idDor=useId();
  const [d,setD]=useState(novaDecisao);const [etapa,setEtapa]=useState(0);const [busy,setBusy]=useState(false);
  const q=useQuery({queryKey:["protocolos-validados"],enabled:me.isClinico,queryFn:()=>unwrap(supabase.from("assistente_biblioteca").select("*").eq("categoria","Protocolos").eq("estado","validado").order("titulo"))});
  const lista=(q.data??[]).filter(x=>x.regiao===d.regiao||x.regiao==="Geral");
@@ -40,7 +40,32 @@ export function DecisaoClinica({pacienteId}:{pacienteId:string}){
  <Field label="Sintomas e queixa"><Textarea value={d.sintomas} onChange={e=>alterar({sintomas:e.target.value})}/></Field>
  <Field label="Início e evolução"><Textarea value={d.inicio} onChange={e=>alterar({inicio:e.target.value})}/></Field>
  <Field label="Fatores associados, agravantes e atenuantes"><Textarea value={d.fatores} onChange={e=>alterar({fatores:e.target.value})}/></Field>
- <Field label="Intensidade numérica da dor (opcional)"><NativeSelect value={d.dor} onChange={e=>alterar({dor:e.target.value})}><option value="">Não registrada</option>{Array.from({length:11},(_,i)=><option key={i} value={i}>{i}</option>)}</NativeSelect></Field>
+ <div className="space-y-2 rounded-lg border p-3">
+   <div className="flex flex-wrap items-center justify-between gap-2">
+     <label htmlFor={idDor} className="text-sm font-medium">Intensidade numérica da dor (opcional)</label>
+     <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
+       {d.dor === "" ? "Não registrada" : d.dor + "/10"}
+     </span>
+   </div>
+   <input
+     id={idDor}
+     type="range"
+     min={0}
+     max={10}
+     step={1}
+     value={d.dor || "0"}
+     aria-valuetext={d.dor === "" ? "Não registrada" : d.dor + " de 10"}
+     onChange={(event) => alterar({ dor: event.target.value })}
+     className="h-8 w-full cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+   />
+   <div className="flex justify-between text-xs text-muted-foreground">
+     <span>0 · Sem dor</span>
+     <span>10 · Dor máxima</span>
+   </div>
+   {d.dor === ""
+     ? <Button type="button" variant="outline" size="sm" onClick={() => alterar({ dor: "0" })}>Registrar 0/10</Button>
+     : <Button type="button" variant="ghost" size="sm" onClick={() => alterar({ dor: "" })}>Limpar intensidade</Button>}
+ </div>
  </>}
  {etapa===1&&<>
  <Field label="Resultado da triagem profissional"><NativeSelect value={d.triagem} onChange={e=>alterar({triagem:e.target.value as Triagem})}>{Object.entries(rotulosTriagem).map(([k,v])=><option key={k} value={k}>{v}</option>)}</NativeSelect></Field>

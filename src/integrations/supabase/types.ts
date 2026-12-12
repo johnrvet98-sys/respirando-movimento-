@@ -121,6 +121,11 @@ export type EvolucaoRow = Auditoria & {
   id: string; paciente_id: string; profissional_id: string | null; agendamento_id: string | null; data: string;
   conduta: string; dor_eva: number | null; deleted_at: string | null; deleted_by: string | null; created_by: string | null;
 };
+export type AssinaturaPacienteRow = {
+  id: string; paciente_id: string; registro_id: string; tipo: "documentos" | "evolucoes" | "avaliacoes";
+  versao: string; nome: string; papel: "paciente" | "responsavel"; tracos: Json; retrato: Json;
+  registrado_por: string; created_at: string;
+};
 export type DocumentoRow = Auditoria & {
   id: string; paciente_id: string; profissional_id: string | null; tipo: string; titulo: string; conteudo: string;
   data: string; deleted_at: string | null; deleted_by: string | null; created_by: string | null;
@@ -205,6 +210,7 @@ export type Database = {
       prontuario_diagnostico: Table<DiagnosticoRow, Ins<DiagnosticoRow, "paciente_id">>;
       prontuario_plano: Table<PlanoRow, Ins<PlanoRow, "paciente_id">>;
       evolucoes: Table<EvolucaoRow, Ins<EvolucaoRow, "paciente_id" | "conduta">>;
+      assinaturas_paciente: Table<AssinaturaPacienteRow, never, never>;
       documentos: Table<DocumentoRow, Ins<DocumentoRow, "paciente_id" | "tipo" | "titulo">>;
       paciente_arquivos: Table<PacienteArquivoRow, Ins<PacienteArquivoRow, "paciente_id" | "nome" | "path">>;
       prontuario_versoes: Table<ProntuarioVersaoRow, Ins<ProntuarioVersaoRow, "tabela" | "registro_id" | "acao" | "dados">>;
@@ -215,6 +221,13 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      registrar_assinatura_paciente: {
+        Args: {
+          _tipo: AssinaturaPacienteRow["tipo"]; _registro_id: string; _paciente_id: string; _versao: string;
+          _nome: string; _papel: AssinaturaPacienteRow["papel"]; _tracos: Json; _confirmado: boolean;
+        };
+        Returns: string;
+      };
       aprovar_ficha_clinica: { Args: { _id: string; _parecer: string; _versao: number }; Returns: string };
       revogar_ficha_clinica: { Args: { _id: string; _motivo: string; _versao: number }; Returns: string };
       criar_versao_ficha_clinica: { Args: { _id: string }; Returns: string };
