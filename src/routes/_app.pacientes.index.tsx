@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowLeft, FileUp, Plus, Search } from "lucide-react";
-import { usePacientesLista } from "@/lib/queries";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, FileUp, Plus, Search, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { prepararBuscaPacientes } from "@/lib/busca-pacientes";
 import { fmtDate, formatPhone, idade } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/kit";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
@@ -17,6 +19,36 @@ const destinosClinicos = {
 };
 
 type AbaClinica = keyof typeof destinosClinicos;
+const porPagina = 25;
+
+function usePaginaPacientes(termo: string, pagina: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["pacientes", "pagina", termo, pagina],
+    enabled,
+    queryFn: async ({ signal }) => {
+      const busca = prepararBuscaPacientes(termo);
+      if (busca.tipo === "invalida") return { pacientes: [], total: 0 };
+
+      const inicio = pagina * porPagina;
+      let consulta = supabase.from("pacientes")
+        .select("id,nome,telefone,telefone_e164,data_nascimento,created_at", { count: "exact" })
+        .eq("ativo", true)
+        .order("nome")
+        .order("id")
+        .range(inicio, inicio + porPagina - 1)
+        .abortSignal(signal);
+      if (busca.tipo === "documento") consulta = consulta.or(busca.filtro);
+      if (busca.tipo === "nome") {
+        for (const padrao of busca.padroes) consulta = consulta.regexIMatch("nome", padrao);
+      }
+
+      const { data, error, count } = await consulta;
+      if (error?.code === "PGRST103" && pagina > 0) return { pacientes: [], total: 0 };
+      if (error) throw new Error(error.message);
+      return { pacientes: data, total: count ?? data.length };
+    },
+  });
+}
 
 export const Route = createFileRoute("/_app/pacientes/")({
   validateSearch: (search): { aba?: AbaClinica } => {
@@ -28,11 +60,24 @@ export const Route = createFileRoute("/_app/pacientes/")({
 
 function Pacientes() {
   const [busca, setBusca] = useState("");
+  const [{ termo, pagina }, setPagina] = useState({ termo: "", pagina: 0 });
   const [novo, setNovo] = useState(false);
   const [importar, setImportar] = useState(false);
   const me = useMe();
   const navigate = useNavigate();
-  const { data = [], isLoading } = usePacientesLista(busca);
+  const aguardandoBusca = busca.trim() !== termo;
+  const consulta = usePaginaPacientes(termo, pagina, !aguardandoBusca && me.isStaff);
+  const data = consulta.data?.pacientes ?? [];
+  const total = consulta.data?.total ?? 0;
+  const carregando = aguardandoBusca || consulta.isPending;
+  const primeiraPosicao = pagina * porPagina + 1;
+  const ultimaPosicao = primeiraPosicao + data.length - 1;
+
+  useEffect(() => {
+    if (!aguardandoBusca) return;
+    const timer = window.setTimeout(() => setPagina({ termo: busca.trim(), pagina: 0 }), 250);
+    return () => window.clearTimeout(timer);
+  }, [aguardandoBusca, busca]);
   const { aba: destino } = Route.useSearch();
   const aba = me.isClinico ? destino : undefined;
   const search = aba ? { aba } : {};
@@ -46,7 +91,9 @@ function Pacientes() {
       )}
       <PageHeader
         title="Pacientes"
-        subtitle={`${data.length} ${data.length === 1 ? "paciente" : "pacientes"}`}
+        subtitle={carregando || consulta.isError
+          ? "Consulte os pacientes da clínica."
+          : `${total} ${total === 1 ? "paciente" : "pacientes"}${termo ? " na busca" : ""}`}
         actions={
           <>
             {me.isClinico && <Button variant="outline" onClick={() => setImportar(true)}><FileUp /> Fazer upload de dados do paciente</Button>}
@@ -56,21 +103,46 @@ function Pacientes() {
       />
       {aba && <p className="mb-3 text-sm text-muted-foreground">Selecione um paciente para {destinosClinicos[aba]}.</p>}
       <div className="relative mb-4 max-w-md">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input aria-label="Buscar pacientes" className="pl-9" placeholder="Buscar por nome, telefone ou CPF" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          aria-label="Buscar pacientes"
+          autoComplete="off"
+          className="px-9"
+          placeholder="Buscar por nome, telefone ou CPF"
+          value={busca}
+          maxLength={100}
+          onChange={(event) => setBusca(event.target.value)}
+        />
+        {busca && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Limpar busca"
+            className="absolute inset-y-0 right-0 size-9 text-muted-foreground"
+            onClick={() => setBusca("")}
+          ><X aria-hidden="true" /></Button>
+        )}
       </div>
 
-      {isLoading ? null : data.length === 0 ? (
-        <Empty>Nenhum paciente encontrado.</Empty>
+      {carregando ? (
+        <p role="status" className="py-6 text-sm text-muted-foreground">Carregando pacientes…</p>
+      ) : consulta.isError ? (
+        <div className="card-elegant flex flex-wrap items-center gap-3 p-4">
+          <p role="alert" className="text-sm">Não foi possível carregar os pacientes.</p>
+          <Button type="button" variant="outline" size="sm" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</Button>
+        </div>
+      ) : data.length === 0 ? (
+        <Empty>{pagina > 0 ? "Nenhum paciente nesta página." : termo ? "Nenhum paciente corresponde à busca." : "Nenhum paciente ativo cadastrado."}</Empty>
       ) : (
         <div className="overflow-hidden card-elegant">
           <table className="w-full text-sm">
             <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] tracking-wide text-muted-foreground">
               <tr>
-                <th className="px-4 py-3">Nome</th>
-                <th className="hidden px-4 py-3 sm:table-cell">Telefone</th>
-                <th className="hidden px-4 py-3 md:table-cell">Idade</th>
-                <th className="hidden px-4 py-3 md:table-cell">Cadastro</th>
+                <th scope="col" className="px-4 py-3">Nome</th>
+                <th scope="col" className="hidden px-4 py-3 sm:table-cell">Telefone</th>
+                <th scope="col" className="hidden px-4 py-3 md:table-cell">Idade</th>
+                <th scope="col" className="hidden px-4 py-3 md:table-cell">Cadastro</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -88,6 +160,24 @@ function Pacientes() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {!aguardandoBusca && (pagina > 0 || total > porPagina) && (
+        <nav aria-label="Páginas de pacientes" className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground" role="status">
+            {data.length > 0 ? `Exibindo ${primeiraPosicao}–${ultimaPosicao} de ${total}` : `Página ${pagina + 1}`}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              type="button" variant="outline" size="sm" disabled={pagina === 0 || carregando}
+              onClick={() => setPagina((atual) => ({ ...atual, pagina: atual.pagina - 1 }))}
+            >Anterior</Button>
+            <Button
+              type="button" variant="outline" size="sm" disabled={carregando || consulta.isError || !data.length || ultimaPosicao >= total}
+              onClick={() => setPagina((atual) => ({ ...atual, pagina: atual.pagina + 1 }))}
+            >Próxima</Button>
+          </div>
+        </nav>
       )}
 
       <PacienteFormModal

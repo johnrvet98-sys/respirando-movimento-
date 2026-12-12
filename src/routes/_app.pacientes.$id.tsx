@@ -2,10 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarPlus, ClipboardList, Link2, MessageCircle, Pencil } from "lucide-react";
+import { ArrowLeft, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useModelos, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
+import { abaDisponivel, lerBuscaPaciente, type PainelClinico } from "@/lib/navegacao-paciente";
 import { parseEstrutura } from "@/lib/avaliacao";
 import { errMsg, fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
 import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
@@ -22,19 +23,14 @@ import { PacienteFinanceiro } from "@/components/financeiro/PacienteFinanceiro";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type AbaClinica = "avaliacoes" | "evolucoes" | "documentos";
-
 export const Route = createFileRoute("/_app/pacientes/$id")({
-  validateSearch: (search): { aba?: AbaClinica } => {
-    const { aba } = search;
-    return aba === "avaliacoes" || aba === "evolucoes" || aba === "documentos" ? { aba } : {};
-  },
+  validateSearch: lerBuscaPaciente,
   component: PacienteDetalhe,
 });
 
 function PacienteDetalhe() {
   const { id } = Route.useParams();
-  const { aba: destino } = Route.useSearch();
+  const destino = Route.useSearch();
   const me = useMe();
   const navigate = useNavigate();
   const { data: profs = [] } = useProfissionais(false);
@@ -65,8 +61,20 @@ function PacienteDetalhe() {
   const sessoes = (agenda.data ?? []).filter((a) => a.status === "compareceu").length;
   const faltas = (agenda.data ?? []).filter((a) => a.status === "faltou").length;
   const wa = waLink(p.telefone_e164 ?? p.telefone);
-  const aba = me.isClinico ? destino : undefined;
-  const abaInicial = aba ?? (me.isClinico ? "prontuario" : "agenda");
+  const aba = abaDisponivel(destino, me.isClinico);
+  const abaLista = aba === "avaliacoes" || aba === "evolucoes" || aba === "documentos" ? aba : undefined;
+  const painel = aba === "assistente" ? destino.painel ?? "mapa" : "mapa";
+
+  function selecionarAba(valor: string) {
+    const busca = lerBuscaPaciente({ aba: valor });
+    if (busca.aba && abaDisponivel(busca, me.isClinico) === busca.aba) {
+      void navigate({ to: "/pacientes/$id", params: { id }, search: busca, replace: true });
+    }
+  }
+
+  function selecionarPainel(painel: PainelClinico) {
+    void navigate({ to: "/pacientes/$id", params: { id }, search: { aba: "assistente", painel }, replace: true });
+  }
 
   async function criarAvaliacao() {
     const m = modelos.find((x) => x.id === (modeloId || modelos[0]?.id));
@@ -89,7 +97,7 @@ function PacienteDetalhe() {
 
   return (
     <div>
-      <Link to="/pacientes" search={aba ? { aba } : {}} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+      <Link to="/pacientes" search={abaLista ? { aba: abaLista } : {}} className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
         <ArrowLeft className="h-4 w-4" /> Pacientes
       </Link>
 
@@ -125,7 +133,7 @@ function PacienteDetalhe() {
         </div>
       </Card>
 
-      <Tabs key={`${p.id}:${abaInicial}`} defaultValue={abaInicial}>
+      <Tabs key={p.id} value={aba} onValueChange={selecionarAba}>
         <div className="-mx-1 overflow-x-auto px-1 pb-1">
           <TabsList>
             {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
@@ -143,6 +151,18 @@ function PacienteDetalhe() {
 
         {me.isClinico && (
           <TabsContent value="prontuario" className="mt-4 space-y-4">
+            <div className="flex flex-wrap gap-2" aria-label="Atalhos do prontuário">
+              <Button asChild size="sm" variant="outline">
+                <Link to="/pacientes/$id" params={{ id }} search={{ aba: "assistente", painel: "acompanhamento" }} replace>
+                  <ClipboardList aria-hidden="true" /> Acompanhamento
+                </Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/pacientes/$id" params={{ id }} search={{ aba: "assistente", painel: "exercicios" }} replace>
+                  <Dumbbell aria-hidden="true" /> Prescrição de exercícios
+                </Link>
+              </Button>
+            </div>
             <RegistroUnico tabela="prontuario_diagnostico" titulo="Diagnóstico" campos={CAMPOS_DIAGNOSTICO} pacienteId={p.id} pacienteNome={p.nome} />
             <RegistroUnico tabela="prontuario_exame_fisico" titulo="Exame físico" campos={CAMPOS_EXAME} pacienteId={p.id} pacienteNome={p.nome} />
             <RegistroUnico tabela="prontuario_plano" titulo="Plano terapêutico" campos={CAMPOS_PLANO} pacienteId={p.id} pacienteNome={p.nome} />
@@ -157,7 +177,11 @@ function PacienteDetalhe() {
         {me.isClinico && (
           <TabsContent value="arquivos" className="mt-4"><Arquivos pacienteId={p.id} /></TabsContent>
         )}
-        {me.isClinico && <TabsContent value="assistente" className="mt-4"><RegistrosAssistente key={p.id} paciente={p} /></TabsContent>}
+        {me.isClinico && (
+          <TabsContent value="assistente" className="mt-4">
+            <RegistrosAssistente paciente={p} painel={painel} onPainelChange={selecionarPainel} />
+          </TabsContent>
+        )}
         <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">

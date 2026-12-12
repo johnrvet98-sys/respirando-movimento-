@@ -1,3 +1,5 @@
+import type { PainelClinico } from "@/lib/navegacao-paciente";
+
 // Respira sem IA: entende comandos fixos em português (texto ou voz). Função pura, testada.
 
 export type Intencao =
@@ -5,6 +7,7 @@ export type Intencao =
   | { tipo: "navegar"; pagina: PaginaRespira }
   | { tipo: "buscar_biblioteca"; busca: string; modulo: string | null }
   | { tipo: "abrir_aba_paciente"; aba: AbaPaciente; nome: string }
+  | { tipo: "abrir_aba_paciente"; aba: "assistente"; painel: PainelClinico; nome: string }
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
@@ -83,6 +86,17 @@ function comandoInterno(original: string, t: string): Intencao | null {
 
   const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1];
   if (destino) {
+    const assistente = /^(acompanhamento(?: funcional)?|relatos do portal|plano de exercicios|prescricao(?: de exercicios)?|mapa corporal|escalas e medidas) d[aoe] (?:paciente )?(.+)$/.exec(destino);
+    const exercicios = /^exercicios d[aoe] paciente (.+)$/.exec(destino)?.[1];
+    if (assistente?.[1] && assistente[2]) {
+      const area = assistente[1];
+      const painel =
+        area === "mapa corporal" ? "mapa" :
+        area === "escalas e medidas" ? "medidas" :
+        area.startsWith("acompanhamento") || area === "relatos do portal" ? "acompanhamento" : "exercicios";
+      return { tipo: "abrir_aba_paciente", aba: "assistente", painel, nome: assistente[2] };
+    }
+    if (exercicios) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: exercicios };
     const aba = /^(?:historico de )?(evolucoes?|evolucao|documentos?|avaliacoes?|avaliacao) d[aoe] (?:paciente )?(.+)$/.exec(destino);
     if (aba?.[1] && aba[2]) {
       const nomeAba = aba[1].startsWith("evolu") ? "evolucoes" : aba[1].startsWith("doc") ? "documentos" : "avaliacoes";
@@ -293,6 +307,7 @@ export const EXEMPLOS = [
   "Abra o Assistente Clínico",
   "Procure testes de ombro",
   "Abra as evoluções de Ana Silva",
+  "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
   "Agenda de hoje",

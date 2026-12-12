@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/session";
+import { painelClinicoValido, rotulosPaineisClinicos, type PainelClinico } from "@/lib/navegacao-paciente";
 import { unwrap } from "@/lib/queries";
 import { inventario, normalizarBusca, pontuarNDI } from "@/lib/assistente-clinico";
 import { conteudos } from "@/lib/assistente-conteudos";
@@ -448,31 +449,34 @@ function ProtocoloPorFases({ conteudo }: { conteudo: Record<string, string> }) {
 }
 
 const paineisClinicos = [
-  { id: "mapa", titulo: "Mapa corporal", descricao: "Marque regiões e registre sintomas.", Icon: MapPin },
-  { id: "medidas", titulo: "Escalas e medidas", descricao: "Registre resultados e acompanhe a evolução.", Icon: Activity },
-  { id: "testes", titulo: "Testes especiais", descricao: "Registre testes e achados da avaliação.", Icon: ListChecks },
-  { id: "decisao", titulo: "Decisão clínica", descricao: "Documente a avaliação e o plano de atendimento.", Icon: ClipboardCheck },
-  { id: "exercicios", titulo: "Exercícios", descricao: "Monte um plano individual para o paciente.", Icon: Dumbbell },
-  { id: "acompanhamento", titulo: "Acompanhamento", descricao: "Acompanhe metas, reavaliações e exercícios entre sessões.", Icon: ClipboardCheck },
-  { id: "registro", titulo: "Registro complementar", descricao: "Registre achados, condutas e orientações.", Icon: FilePlus2 },
-  { id: "historico", titulo: "Histórico", descricao: "Consulte e exporte os registros do assistente.", Icon: History },
+  { id: "mapa", titulo: rotulosPaineisClinicos.mapa, descricao: "Marque regiões e registre sintomas.", Icon: MapPin },
+  { id: "medidas", titulo: rotulosPaineisClinicos.medidas, descricao: "Registre resultados e acompanhe a evolução.", Icon: Activity },
+  { id: "testes", titulo: rotulosPaineisClinicos.testes, descricao: "Registre testes e achados da avaliação.", Icon: ListChecks },
+  { id: "decisao", titulo: rotulosPaineisClinicos.decisao, descricao: "Documente a avaliação e o plano de atendimento.", Icon: ClipboardCheck },
+  { id: "exercicios", titulo: rotulosPaineisClinicos.exercicios, descricao: "Monte um plano individual para o paciente.", Icon: Dumbbell },
+  { id: "acompanhamento", titulo: rotulosPaineisClinicos.acompanhamento, descricao: "Acompanhe metas, reavaliações e exercícios entre sessões.", Icon: ClipboardCheck },
+  { id: "registro", titulo: rotulosPaineisClinicos.registro, descricao: "Registre achados, condutas e orientações.", Icon: FilePlus2 },
+  { id: "historico", titulo: rotulosPaineisClinicos.historico, descricao: "Consulte e exporte os registros do assistente.", Icon: History },
 ] as const;
 
-type PainelClinico = (typeof paineisClinicos)[number]["id"];
-
-export function RegistrosAssistente({ paciente }: { paciente: PacienteRow }) {
+export function RegistrosAssistente({ paciente, painel, onPainelChange }: {
+  paciente: PacienteRow;
+  painel: PainelClinico;
+  onPainelChange: (painel: PainelClinico) => void;
+}) {
   const me = useMe();
-  const [painel, setPainel] = useState<PainelClinico>("mapa");
-  const [visitados, setVisitados] = useState<ReadonlySet<PainelClinico>>(() => new Set<PainelClinico>(["mapa"]));
+  const [visitados, setVisitados] = useState<ReadonlySet<PainelClinico>>(() => new Set([painel]));
   const pacienteId = paciente.id;
+
+  useEffect(() => {
+    setVisitados((atuais) => atuais.has(painel) ? atuais : new Set([...atuais, painel]));
+  }, [painel]);
 
   if (!me.isClinico) return null;
 
   function selecionar(id: string) {
-    const selecionado = paineisClinicos.find((item) => item.id === id);
-    if (!selecionado) return;
-    setPainel(selecionado.id);
-    setVisitados((atuais) => atuais.has(selecionado.id) ? atuais : new Set([...atuais, selecionado.id]));
+    const selecionado = painelClinicoValido(id);
+    if (selecionado) onPainelChange(selecionado);
   }
 
   return (
@@ -499,28 +503,28 @@ export function RegistrosAssistente({ paciente }: { paciente: PacienteRow }) {
       </TabsList>
 
       <TabsContent value="mapa" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("mapa") && <MapaCorporal pacienteId={pacienteId} />}
+        {(painel === "mapa" || visitados.has("mapa")) && <MapaCorporal pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="medidas" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("medidas") && <MedidasClinicas pacienteId={pacienteId} pacienteNome={paciente.nome} />}
+        {(painel === "medidas" || visitados.has("medidas")) && <MedidasClinicas pacienteId={pacienteId} pacienteNome={paciente.nome} />}
       </TabsContent>
       <TabsContent value="testes" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("testes") && <TestesEspeciaisPaciente pacienteId={pacienteId} />}
+        {(painel === "testes" || visitados.has("testes")) && <TestesEspeciaisPaciente pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="decisao" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("decisao") && <DecisaoClinica pacienteId={pacienteId} />}
+        {(painel === "decisao" || visitados.has("decisao")) && <DecisaoClinica pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="exercicios" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("exercicios") && <PrescricaoExercicios pacienteId={pacienteId} paciente={paciente} />}
+        {(painel === "exercicios" || visitados.has("exercicios")) && <PrescricaoExercicios pacienteId={pacienteId} paciente={paciente} />}
       </TabsContent>
       <TabsContent value="acompanhamento" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("acompanhamento") && <AcompanhamentoFuncional pacienteId={pacienteId} />}
+        {(painel === "acompanhamento" || visitados.has("acompanhamento")) && <AcompanhamentoFuncional pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="registro" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("registro") && <RegistroComplementar pacienteId={pacienteId} />}
+        {(painel === "registro" || visitados.has("registro")) && <RegistroComplementar pacienteId={pacienteId} />}
       </TabsContent>
       <TabsContent value="historico" forceMount className="data-[state=inactive]:hidden">
-        {visitados.has("historico") && <HistoricoComplementar paciente={paciente} />}
+        {(painel === "historico" || visitados.has("historico")) && <HistoricoComplementar paciente={paciente} />}
       </TabsContent>
     </Tabs>
   );
