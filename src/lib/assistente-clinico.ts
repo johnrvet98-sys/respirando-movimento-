@@ -37,3 +37,18 @@ export function pontuarNDI(respostas: readonly (number|null)[]) {
  return {total,percentual:total*2};
 }
 export function normalizarBusca(s:string){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();}
+
+type TopicoBiblioteca = { modulo: string; regiao: string; topico: string };
+
+export function buscarTopicosBiblioteca(busca: string, modulo: string | null): TopicoBiblioteca[] {
+  const termos = normalizarBusca(busca).split(/[^a-z0-9]+/).filter((termo) => termo && !["a", "o", "e", "de", "da", "do", "das", "dos"].includes(termo));
+  if (!termos.length) return [];
+  return Object.entries(inventario)
+    .filter(([categoria]) => !modulo || categoria === modulo)
+    .flatMap(([categoria, regioes]) => Object.entries(regioes).flatMap(([regiao, titulos]) =>
+      titulos.filter((topico) => {
+        const texto = normalizarBusca(`${topico} ${regiao} ${categoria}`);
+        return termos.every((termo) => texto.includes(termo));
+      }).map((topico) => ({ modulo: categoria, regiao, topico })),
+    ));
+}
