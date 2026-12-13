@@ -10,6 +10,7 @@ import { abaDisponivel, lerBuscaPaciente, type PainelClinico } from "@/lib/naveg
 import { parseEstrutura } from "@/lib/avaliacao";
 import { errMsg, fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
 import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
+import { ComprovanteServico } from "@/components/ComprovanteServico";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
 import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/components/AgendamentoModal";
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
@@ -143,6 +144,7 @@ function PacienteDetalhe() {
             {me.isClinico && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
             {me.isClinico && <TabsTrigger value="arquivos">Arquivos</TabsTrigger>}
             <TabsTrigger value="agenda">Agenda</TabsTrigger>
+            <TabsTrigger value="comprovante">Comprovante de serviço</TabsTrigger>
             <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
             <TabsTrigger value="dados">Dados</TabsTrigger>
             <TabsTrigger value="whatsapp">Conversa</TabsTrigger>
@@ -182,6 +184,7 @@ function PacienteDetalhe() {
             <RegistrosAssistente paciente={p} painel={painel} onPainelChange={selecionarPainel} />
           </TabsContent>
         )}
+        <TabsContent value="comprovante" className="mt-4"><ComprovanteServico key={p.id} paciente={p} /></TabsContent>
         <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">

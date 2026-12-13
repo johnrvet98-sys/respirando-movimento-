@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 type Sel = { id: string; nome: string };
 
 /** Busca paciente por nome/telefone ou cadastra um novo rapidamente. */
-export function PacientePicker({ value, onChange }: { value: Sel | null; onChange: (p: Sel | null) => void }) {
+export function PacientePicker({ value, onChange, permitirCadastro = true }: { value: Sel | null; onChange: (p: Sel | null) => void; permitirCadastro?: boolean }) {
   const [busca, setBusca] = useState("");
   const [novo, setNovo] = useState(false);
   const [nome, setNome] = useState("");
@@ -29,7 +29,7 @@ export function PacientePicker({ value, onChange }: { value: Sel | null; onChang
     );
   }
 
-  if (novo) {
+  if (novo && permitirCadastro) {
     return (
       <div className="space-y-2 rounded-md border p-3">
         <Input placeholder="Nome completo" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -62,7 +62,7 @@ export function PacientePicker({ value, onChange }: { value: Sel | null; onChang
 
   return (
     <div className="space-y-1">
-      <Input placeholder="Buscar paciente por nome ou telefone…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      <Input aria-label="Buscar paciente" placeholder="Buscar paciente por nome ou telefone…" value={busca} onChange={(e) => setBusca(e.target.value)} />
       <div className="max-h-44 overflow-y-auto rounded-md border">
         {data.slice(0, 30).map((p) => (
           <button
@@ -77,9 +77,9 @@ export function PacientePicker({ value, onChange }: { value: Sel | null; onChang
         ))}
         {data.length === 0 && <div className="px-3 py-2 text-xs text-muted-foreground">Nenhum paciente encontrado.</div>}
       </div>
-      <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => { setNovo(true); setNome(busca); }}>
+      {permitirCadastro && <button type="button" className="text-xs font-medium text-primary hover:underline" onClick={() => { setNovo(true); setNome(busca); }}>
         + Cadastrar novo paciente
-      </button>
+      </button>}
     </div>
   );
 }
