@@ -5,7 +5,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PersonagemCorporal } from "@/components/PersonagemCorporal";
 import { lerDetalhesAnatomicos } from "@/lib/detalhes-anatomicos";
-import { montarFigura, interpolarFigura } from "@/lib/figura-corporal";
+import { montarFigura, interpolarFigura, projetarPonto } from "@/lib/figura-corporal";
+import { enquadrarPonto, zoomMaximoAnatomico } from "@/lib/enquadramento-anatomico";
 import { pontosCorporais } from "@/lib/mapa-corporal";
 
 describe("Malha anatômica adaptada", () => {
@@ -21,6 +22,7 @@ describe("Malha anatômica adaptada", () => {
     const limpar = vi.fn();
     const indisponivel = vi.fn();
     const selecionar = vi.fn();
+    const girar = vi.fn();
     const contexto = {
       scale: vi.fn(), clearRect: limpar, beginPath: vi.fn(), ellipse: vi.fn(),
       fill: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(),
@@ -31,7 +33,7 @@ describe("Malha anatômica adaptada", () => {
     );
     render(createElement(PersonagemCorporal, {
       angulo: 0, zoom: 1, alvo: undefined, selecionados: [], desabilitado: false,
-      onGirar: vi.fn(), onIndisponivel: indisponivel, onSelecionar: selecionar,
+      onGirar: girar, onIndisponivel: indisponivel, onSelecionar: selecionar,
     }));
     const cabeca = await screen.findByRole("button", { name: "Anterior · Cabeça · Central" });
     await waitFor(() => expect(limpar).toHaveBeenCalled());
@@ -39,6 +41,27 @@ describe("Malha anatômica adaptada", () => {
     expect(indisponivel).not.toHaveBeenCalled();
     fireEvent.click(cabeca);
     expect(selecionar).toHaveBeenCalledWith("Anterior · Cabeça · Central");
+    const area = screen.getByRole("group", { name: "Modelo corporal. Use as setas esquerda e direita para girar." });
+    fireEvent.keyDown(area, { key: "ArrowLeft" });
+    expect(girar).toHaveBeenCalledWith(345);
+    fireEvent.keyDown(area, { key: "ArrowRight" });
+    expect(girar).toHaveBeenCalledWith(15);
+    fireEvent.keyDown(cabeca, { key: "ArrowDown" });
+    expect(girar).toHaveBeenCalledTimes(2);
+  });
+
+  it("mantém o alvo lateral no centro em zoom máximo e o corpo centralizado em tamanho normal", () => {
+    const pulso = pontosCorporais.find((ponto) => ponto.nome === "Anterior · Punho · Direita")!;
+    const angulo = Math.PI / 4;
+    const posicao = montarFigura(pulso).posicao(pulso);
+    const alvo = { x: posicao[0] * Math.cos(angulo) + posicao[2] * Math.sin(angulo), y: posicao[1] };
+    const centro = { x: 0, y: 0 };
+    const focoNormal = enquadrarPonto(1, centro, alvo);
+    expect(focoNormal).toEqual(centro);
+    const foco = enquadrarPonto(zoomMaximoAnatomico, centro, alvo);
+    const [x, y] = projetarPonto(posicao, angulo, zoomMaximoAnatomico, 360, 470, foco);
+    expect(x).toBeCloseTo(180);
+    expect(y).toBeCloseTo(243, 0);
   });
 
   it("lê os detalhes locais e preserva topologia e marcadores ao articular os 32 pontos", () => {

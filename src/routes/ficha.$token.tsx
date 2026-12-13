@@ -1,87 +1,159 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { toast } from "sonner";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { carregarFichaPublica, enviarFichaPublica } from "@/lib/ficha-publica.functions";
-import { camposFaltando, parseEstrutura, type Respostas } from "@/lib/avaliacao";
+import { carregarFichaPublica, enviarFichaPublica, tokenFichaPublica } from "@/lib/ficha-publica.functions";
+import { parseEstrutura, respostaVazia, type Respostas } from "@/lib/avaliacao";
 import { FormRenderer } from "@/components/avaliacao/FormRenderer";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/ficha/$token")({
-  loader: ({ params }) => carregarFichaPublica({ data: { token: params.token } }).catch(() => ({ status: "invalido" as const })),
-  head: () => ({ meta: [{ title: "Ficha — Respirando Movimento" }, { name: "robots", content: "noindex" }] }),
+  loader: ({ params }) => tokenFichaPublica.safeParse(params.token).success
+    ? carregarFichaPublica({ data: { token: params.token } }).catch(() => ({ status: "erro" as const }))
+    : { status: "invalido" as const },
+  head: () => ({ meta: [
+    { title: "Ficha — Respirando Movimento" },
+    { name: "robots", content: "noindex, nofollow" },
+    { name: "referrer", content: "no-referrer" },
+  ] }),
   component: FichaPublica,
 });
 
+type Ficha = Extract<Awaited<ReturnType<typeof carregarFichaPublica>>, { status: "ok" }>;
+
 function Moldura({ children }: { children: React.ReactNode }) {
   return (
-    <div className="silk-surface min-h-screen px-4 py-8">
-      <div className="mx-auto max-w-2xl">
-        <img src="/logo.png" alt="Respirando Movimento" className="mx-auto h-32 w-32 object-contain" />
+    <main className="silk-surface min-h-screen px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-2xl space-y-5">
+        <header className="flex items-center gap-3 px-1">
+          <img src="/logo.png" alt="" className="size-14 object-contain" />
+          <p className="font-display text-lg font-bold">Respirando Movimento</p>
+        </header>
         {children}
       </div>
-    </div>
+    </main>
   );
 }
 
 function FichaPublica() {
   const { token } = Route.useParams();
   const info = Route.useLoaderData();
-  const [respostas, setRespostas] = useState<Respostas>({});
-  const [enviando, setEnviando] = useState(false);
-  const [ok, setOk] = useState(false);
+  const router = useRouter();
+  const [atualizando, setAtualizando] = useState(false);
 
-  if (info.status !== "ok" || ok) {
-    const msg = ok
-      ? "Recebemos sua ficha. Obrigado! Nos vemos em breve 💙"
-      : info.status === "respondido"
-        ? "Esta ficha já foi enviada. Obrigado!"
-        : info.status === "expirado"
-          ? "Este link expirou. Peça um novo para a clínica."
-          : "Link inválido.";
-    return (
-      <Moldura>
-        <div className="mt-6 card-elegant p-8 text-center">
-          {(ok || info.status === "respondido") && <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-[#8DBA1E]" />}
-          <p className="font-medium">{msg}</p>
-        </div>
-      </Moldura>
-    );
+  async function recarregar() {
+    setAtualizando(true);
+    try {
+      await router.invalidate();
+    } finally {
+      setAtualizando(false);
+    }
   }
 
-  const secoes = parseEstrutura(info.modelo.estrutura);
+  if (info.status === "ok") return <FormularioFicha key={token} token={token} info={info} />;
+
+  const mensagem = {
+    respondido: "Esta ficha já foi enviada. Obrigado!",
+    expirado: "Este link expirou. Peça um novo para a clínica.",
+    invalido: "Não encontramos esta ficha. Confira se você abriu o link completo enviado pela clínica.",
+    erro: "Não foi possível carregar a ficha agora. Verifique sua conexão e tente novamente.",
+  }[info.status];
+
+  return (
+    <Moldura>
+      <section className="card-elegant space-y-3 p-5 sm:p-8">
+        <h1 className="text-xl font-semibold">Ficha digital</h1>
+        {info.status === "respondido" && <CheckCircle2 aria-hidden="true" className="size-8 text-rm-green-deep" />}
+        <p role={info.status === "erro" ? "alert" : undefined} className="text-sm">{mensagem}</p>
+        {info.status === "erro" && <Button type="button" variant="outline" disabled={atualizando} onClick={() => void recarregar()}>
+          {atualizando ? "Carregando…" : "Tentar novamente"}
+        </Button>}
+      </section>
+    </Moldura>
+  );
+}
+
+function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
+  const [respostas, setRespostas] = useState<Respostas>({});
+  const [tentativas, setTentativas] = useState(0);
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [ok, setOk] = useState(false);
+  const bloqueio = useRef(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  const confirmado = useRef<HTMLHeadingElement>(null);
+  const secoes = useMemo(() => parseEstrutura(info.modelo.estrutura), [info.modelo.estrutura]);
+  const necessarios = secoes.flatMap((s) => s.campos.filter((c) => c.obrigatorio));
+  const faltando = necessarios.filter((c) => respostaVazia(respostas[c.id]));
+  const preenchidos = necessarios.length - faltando.length;
+
+  useEffect(() => {
+    if (tentativas) formulario.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [tentativas]);
+
+  useEffect(() => {
+    if (ok) confirmado.current?.focus();
+  }, [ok]);
 
   async function enviar() {
-    const faltando = camposFaltando(secoes, respostas);
-    if (faltando.length) return void toast.error(`Preencha: ${faltando.join(", ")}`);
+    if (bloqueio.current) return;
+    setErro("");
+    if (faltando.length) {
+      setTentativas((n) => n + 1);
+      return;
+    }
+    bloqueio.current = true;
     setEnviando(true);
     try {
-      const r = await enviarFichaPublica({ data: { token, respostas } });
-      if (r.ok) setOk(true);
-      else toast.error(r.error);
+      const resultado = await enviarFichaPublica({ data: { token, respostas } });
+      if (resultado.ok) setOk(true);
+      else setErro(resultado.error);
     } catch {
-      toast.error("Não foi possível enviar. Verifique sua conexão e tente novamente.");
+      setErro("Não foi possível confirmar o envio. Suas respostas continuam preenchidas. Verifique sua conexão e tente novamente.");
     } finally {
+      bloqueio.current = false;
       setEnviando(false);
     }
   }
 
+  if (ok) return (
+    <Moldura>
+      <section className="card-elegant space-y-2 p-5 sm:p-8">
+        <CheckCircle2 aria-hidden="true" className="size-8 text-rm-green-deep" />
+        <h1 ref={confirmado} tabIndex={-1} className="text-xl font-semibold">Ficha recebida</h1>
+        <p role="status" className="text-sm">A clínica recebeu suas respostas. Obrigado!</p>
+      </section>
+    </Moldura>
+  );
+
   return (
     <Moldura>
-      <div className="mb-6 mt-2 text-center">
+      <section className="card-elegant space-y-2 p-4 sm:p-5">
         <h1 className="text-xl font-semibold">{info.modelo.nome}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {info.nome ? `Olá, ${info.nome.split(" ")[0]}! ` : ""}
           {info.modelo.descricao ?? `Preencha antes do seu atendimento na ${info.clinica}.`}
         </p>
-      </div>
-      <FormRenderer secoes={secoes} respostas={respostas} onChange={setRespostas} />
-      <p className="mt-4 text-xs text-muted-foreground">
-        Suas respostas ficam guardadas com sigilo e são usadas apenas pela equipe da clínica para o seu atendimento.
-      </p>
-      <Button className="mt-4 w-full" size="lg" disabled={enviando} onClick={() => void enviar()}>
-        {enviando ? "Enviando…" : "Enviar ficha"}
-      </Button>
+        {necessarios.length > 0 && <p className="text-sm font-medium" role="status">
+          {preenchidos} de {necessarios.length} {necessarios.length === 1 ? "campo obrigatório preenchido" : "campos obrigatórios preenchidos"}
+        </p>}
+      </section>
+      <form ref={formulario} onSubmit={(event) => { event.preventDefault(); void enviar(); }} noValidate>
+        <fieldset disabled={enviando} className="space-y-4">
+          <FormRenderer
+            secoes={secoes}
+            respostas={respostas}
+            onChange={setRespostas}
+            invalidos={new Set(tentativas ? faltando.map((c) => c.id) : [])}
+          />
+          <p className="text-sm text-muted-foreground">
+            Suas respostas ficam guardadas com sigilo e são usadas pela equipe da clínica para o seu atendimento.
+          </p>
+          {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
+          <Button className="w-full" size="lg" type="submit" disabled={enviando}>
+            {enviando ? "Enviando…" : erro ? "Tentar enviar de novo" : "Enviar ficha"}
+          </Button>
+        </fieldset>
+      </form>
     </Moldura>
   );
 }

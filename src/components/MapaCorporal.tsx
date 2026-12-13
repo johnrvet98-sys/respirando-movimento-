@@ -1,12 +1,13 @@
 import { useCallback, useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Crosshair, RotateCcw } from "lucide-react";
+import { Box, Crosshair, RotateCcw, Scan } from "lucide-react";
 import { toast } from "sonner";
 import { Card, Empty, Field, NativeSelect } from "@/components/kit";
 import { PersonagemCorporal } from "@/components/PersonagemCorporal";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { zoomMaximoAnatomico } from "@/lib/enquadramento-anatomico";
 import { fmtDateTime } from "@/lib/format";
 import { pontosCorporais, pontosVisiveis, type PontoCorporal, type VistaCorporal } from "@/lib/mapa-corporal";
 import { unwrap } from "@/lib/queries";
@@ -14,8 +15,10 @@ import { useMe } from "@/lib/session";
 
 const vistas3d = [
   { rotulo: "Anterior", graus: 0 },
+  { rotulo: "3/4 direita", graus: 45 },
   { rotulo: "Lateral direita", graus: 90 },
   { rotulo: "Posterior", graus: 180 },
+  { rotulo: "3/4 esquerda", graus: 315 },
   { rotulo: "Lateral esquerda", graus: 270 },
 ];
 const tituloMapa = "Mapa corporal de sintomas";
@@ -56,7 +59,8 @@ export function MapaCorporal({ pacienteId }: { pacienteId: string }) {
   const selecionaveis = modo === "3d"
     ? pontosVisiveis(angulo * Math.PI / 180)
     : pontosCorporais.filter((ponto) => ponto.vista === vista);
-  const alvo = selecionaveis.find((ponto) => ponto.nome === selecionados.at(-1));
+  const ultimaRegiao = selecionados.at(-1);
+  const alvo = selecionaveis.find((ponto) => ponto.nome === ultimaRegiao);
   const registros = historico.data?.slice(0, porPagina) ?? [];
 
   function alternar(nome: string) {
@@ -69,6 +73,13 @@ export function MapaCorporal({ pacienteId }: { pacienteId: string }) {
     if (!ponto) return;
     if (modo === "3d") setAngulo(ponto.vista === "Anterior" ? 0 : 180);
     else setVista(ponto.vista);
+  }
+
+  function enquadrarRegiao() {
+    const ponto = pontosCorporais.find(({ nome }) => nome === ultimaRegiao);
+    if (!ponto) return;
+    if (!alvo) setAngulo(ponto.vista === "Anterior" ? 0 : 180);
+    setZoom(zoomMaximoAnatomico);
   }
 
   function trocarModo(proximo: "2d" | "3d") {
@@ -134,7 +145,7 @@ export function MapaCorporal({ pacienteId }: { pacienteId: string }) {
         <div className="min-w-0 space-y-3" aria-describedby={descricaoId}>
           {modo === "3d" ? (
             <>
-              <div role="group" aria-label="Vistas da figura 3D" className="flex flex-wrap gap-2">
+              <div role="group" aria-label="Vistas da figura 3D" className="mx-auto grid max-w-sm grid-cols-2 gap-2 min-[420px]:grid-cols-3">
                 {vistas3d.map(({ rotulo, graus }) => (
                   <Button type="button" key={graus} variant={angulo === graus ? "default" : "outline"} size="sm" aria-pressed={angulo === graus} onClick={() => setAngulo(graus)}>
                     {rotulo}
@@ -151,19 +162,26 @@ export function MapaCorporal({ pacienteId }: { pacienteId: string }) {
                 onIndisponivel={indisponivel}
                 onGirar={setAngulo}
               />
-              <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <div className="mx-auto grid max-w-sm grid-cols-2 gap-x-4 gap-y-3">
                 <Field label={`Rotação · ${angulo}°`}>
                   <input type="range" min="0" max="359" value={angulo} onChange={(event) => setAngulo(Number(event.target.value))} className="block w-full accent-primary" />
                 </Field>
                 <Field label={`Zoom · ${Math.round(zoom * 100)}%`}>
-                  <input type="range" min="0.8" max="1.45" step="0.05" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} className="block w-full accent-primary" />
+                  <input type="range" min="0.8" max={zoomMaximoAnatomico} step="0.05" value={zoom} onChange={(event) => setZoom(Number(event.target.value))} className="block w-full accent-primary" />
                 </Field>
-                <Button type="button" size="icon" variant="outline" aria-label="Restaurar posição e zoom" onClick={() => {
-                  setAngulo(0);
-                  setZoom(1);
-                }}>
-                  <RotateCcw aria-hidden="true" />
-                </Button>
+                <div className="col-span-2 flex flex-wrap gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => {
+                    setAngulo(0);
+                    setZoom(1);
+                  }}>
+                    <RotateCcw aria-hidden="true" /> Repor vista
+                  </Button>
+                  {ultimaRegiao && (
+                    <Button type="button" size="sm" variant="outline" disabled={Boolean(alvo) && zoom === zoomMaximoAnatomico} onClick={enquadrarRegiao}>
+                      <Scan aria-hidden="true" /> Enquadrar região
+                    </Button>
+                  )}
+                </div>
               </div>
             </>
           ) : (

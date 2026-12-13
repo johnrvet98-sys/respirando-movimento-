@@ -4,10 +4,11 @@ import {
   Texture, Vector3, WebGLRenderer,
   type AnimationAction, type Material, type Object3D,
 } from "three";
+import { enquadrarPonto } from "@/lib/enquadramento-anatomico";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const caminhoModelo = "/modelos/corpo-texturizado-v1.glb";
-const centroModelo = 0.84;
+const centroModelo = { x: 0, y: 0.84 };
 const limiteModelo = 14 * 1024 * 1024;
 const quantidadePontos = 32;
 
@@ -159,11 +160,10 @@ export async function carregarVisualizadorAnatomico(
     mixer.update(delta);
     personagem.updateMatrixWorld(true);
     const marcador = alvo === null ? undefined : pontos[alvo];
-    const y = marcador?.getWorldPosition(ponto).y ?? centroModelo;
-    const foco = centroModelo + (y - centroModelo) * Math.min(1, Math.max(0, zoom - 1) * 1.65);
+    const foco = enquadrarPonto(zoom, centroModelo, marcador?.getWorldPosition(ponto));
     camera.zoom = zoom;
-    camera.position.set(0, foco, 3.1);
-    camera.lookAt(0, foco, 0);
+    camera.position.set(foco.x, foco.y, 3.1);
+    camera.lookAt(foco.x, foco.y, 0);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     render.render(cena, camera);

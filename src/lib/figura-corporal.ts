@@ -221,12 +221,12 @@ export function interpolarFigura(de: ReturnType<typeof montarFigura>, para: Retu
   };
 }
 
-export function projetarPonto(p: Vetor3, angulo: number, zoom: number, w: number, h: number, foco: number): Projecao {
+export function projetarPonto(p: Vetor3, angulo: number, zoom: number, w: number, h: number, foco: { x: number; y: number }): Projecao {
   const c = Math.cos(angulo), s = Math.sin(angulo);
   const x = p[0] * c + p[2] * s;
   const z = p[2] * c - p[0] * s;
   const escala = h * zoom / 3.66 * 5 / (5 - z);
-  return [w / 2 + x * escala, h * 0.517 - (p[1] - foco) * escala, z];
+  return [w / 2 + (x - foco.x) * escala, h * 0.517 - (p[1] - foco.y) * escala, z];
 }
 
 export function desenharFigura(
@@ -236,7 +236,7 @@ export function desenharFigura(
   zoom: number,
   w: number,
   h: number,
-  foco: number,
+  foco: { x: number; y: number },
   logo: HTMLImageElement | null,
 ) {
   ctx.clearRect(0, 0, w, h);
