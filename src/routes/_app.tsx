@@ -14,11 +14,11 @@ import {
   UserCircle,
   Users,
   Wallet,
-  X,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Respira } from "@/components/Respira";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useMe, ROLE_LABEL } from "@/lib/session";
 import { useSettings } from "@/lib/queries";
 import { urlAssinada } from "@/lib/storage";
@@ -42,7 +42,7 @@ const NAV = [
 function Brand() {
   return (
     <div className="flex items-center gap-3 px-5 py-5">
-      <img src="/logo.png" alt="Respirando Movimento" className="h-16 w-16 shrink-0 object-contain" />
+      <img src="/logo.png" alt="" className="h-16 w-16 shrink-0 object-contain" />
       <div className="leading-tight">
         <div className="font-display text-lg font-extrabold tracking-[0.01em]">
           <span className="text-rm-blue">Respirando</span> <span className="text-rm-green-deep">Movimento</span>
@@ -67,6 +67,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   });
   const pendentes = useQuery({
     queryKey: ["nav-pendentes"],
+    enabled: me.isStaff,
     refetchInterval: 60_000,
     queryFn: async () => {
       const [a, f] = await Promise.all([
@@ -78,18 +79,19 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   });
   const itens = me.soContabil ? NAV.filter((i) => i.to === "/financeiro") : NAV.filter((i) => i.to !== "/assistente-clinico" || me.isClinico);
   return (
-    <nav className="flex flex-col gap-1 px-3">
+    <nav aria-label="Navegação principal" className="flex flex-col gap-1 px-3">
       {itens.map((item) => {
-        const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+        const active = pathname === item.to || (item.to !== "/" && pathname.startsWith(`${item.to}/`));
         const Icon = item.icon;
         return (
           <Link
             key={item.to}
             to={item.to}
             onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${active ? "nav-link-active" : "nav-link"}`}
           >
-            <Icon className="h-[18px] w-[18px]" />
+            <Icon aria-hidden="true" className="size-[18px] shrink-0" />
             <span className="flex-1">{item.label}</span>
             {item.to === "/solicitacoes" && (pendentes.data ?? 0) > 0 && (
               <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white">{pendentes.data}</span>
@@ -146,13 +148,61 @@ function Rodape() {
   );
 }
 
+function MenuMovel() {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const fecharNoDesktop = () => { if (desktop.matches) setOpen(false); };
+    fecharNoDesktop();
+    desktop.addEventListener("change", fecharNoDesktop);
+    return () => desktop.removeEventListener("change", fecharNoDesktop);
+  }, [open]);
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <header className="silk-bar brand-border-b sticky top-0 z-30 flex items-center justify-between gap-2 px-3 py-2.5 sm:px-4 lg:hidden print:hidden">
+        <div className="flex min-w-0 items-center gap-2">
+          <img src="/logo.png" alt="" className="size-11 shrink-0 object-contain" />
+          <div className="leading-tight">
+            <div className="font-display text-sm font-extrabold sm:text-base">
+              <span className="text-rm-blue">Respirando</span> <span className="text-rm-green-deep">Movimento</span>
+            </div>
+            <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-rm-gray">Fisioterapia e Pilates</div>
+          </div>
+        </div>
+        <SheetTrigger asChild>
+          <button type="button" aria-label="Abrir menu" className="inline-grid size-11 shrink-0 place-items-center rounded-lg text-rm-ink hover:bg-rm-blue-soft/60">
+            <Menu aria-hidden="true" className="size-6" />
+          </button>
+        </SheetTrigger>
+      </header>
+
+      <SheetContent
+        side="left"
+        aria-describedby={undefined}
+        overlayClassName="z-[64] bg-black/45"
+        className="silk-surface brand-border-r z-[65] flex w-[min(100vw,20rem)] flex-col gap-0 p-0"
+      >
+        <SheetTitle className="sr-only">Menu do aplicativo</SheetTitle>
+        <div className="mr-9 shrink-0"><Brand /></div>
+        <div className="brand-divider min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+          <NavList onNavigate={() => setOpen(false)} />
+        </div>
+        <UserBlock />
+        <Rodape />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function AppLayout() {
   const me = useMe();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   // Links de confirmação antigos (que apontavam para a página inicial) vão para o login.
   const [veioDoEmail] = useState(() => typeof window !== "undefined" && /(^|&)type=(signup|email)/.test(window.location.hash.slice(1)));
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!me.loading && !me.session) void navigate({ to: "/login" });
@@ -171,6 +221,9 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen lg:flex">
+      <a href="#conteudo-principal" className="sr-only z-[70] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+        Ir para o conteúdo
+      </a>
       <aside className="silk-surface brand-border-r sticky top-0 hidden h-screen lg:flex lg:w-72 lg:shrink-0 lg:flex-col print:!hidden">
         <Brand />
         <div className="brand-divider mt-1 flex-1 overflow-y-auto pt-3">
@@ -180,41 +233,9 @@ function AppLayout() {
         <Rodape />
       </aside>
 
-      <header className="silk-bar brand-border-b sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 lg:hidden print:hidden">
-        <div className="flex items-center gap-2">
-          <img src="/logo.png" alt="Respirando Movimento" className="h-11 w-11 shrink-0 object-contain" />
-          <div className="leading-tight">
-            <div className="font-display text-base font-extrabold">
-              <span className="text-rm-blue">Respirando</span> <span className="text-rm-green-deep">Movimento</span>
-            </div>
-            <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-rm-gray">Fisioterapia e Pilates</div>
-          </div>
-        </div>
-        <button onClick={() => setOpen(true)} aria-label="Abrir menu" className="rounded-lg p-2 text-rm-ink hover:bg-rm-blue-soft/60">
-          <Menu className="h-6 w-6" />
-        </button>
-      </header>
+      <MenuMovel />
 
-      {open && (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="silk-surface brand-border-r relative z-10 flex w-72 flex-col">
-            <div className="flex items-center justify-between">
-              <Brand />
-              <button onClick={() => setOpen(false)} className="mr-3 rounded-lg p-2 text-rm-ink hover:bg-rm-blue-soft/60" aria-label="Fechar menu">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="brand-divider flex-1 overflow-y-auto pt-3">
-              <NavList onNavigate={() => setOpen(false)} />
-            </div>
-            <UserBlock />
-            <Rodape />
-          </aside>
-        </div>
-      )}
-
-      <main className="min-w-0 flex-1 overflow-x-clip">
+      <main id="conteudo-principal" tabIndex={-1} className="min-w-0 flex-1 overflow-x-clip">
         <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8 print:p-0">
           <Outlet />
         </div>

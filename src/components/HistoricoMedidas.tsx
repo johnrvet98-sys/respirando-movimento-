@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
+import { LeiturasMedidas } from "@/components/LeiturasMedidas";
 import { Empty, Field, NativeSelect } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -94,6 +95,7 @@ export function HistoricoMedidas({
   const [selecionada, setSelecionada] = useState("");
   const series = new Map<string, Serie>();
   const outros: AssistenteRegistroRow[] = [];
+  let maisRecente = "";
   const ordenados = [...registros].sort((a, b) =>
     Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id),
   );
@@ -104,11 +106,12 @@ export function HistoricoMedidas({
       continue;
     }
     const { chave, rotulo, unidade, ponto } = dados;
+    maisRecente = chave;
     const serie = series.get(chave);
     if (serie) serie.pontos.push(ponto);
     else series.set(chave, { rotulo, unidade, pontos: [ponto] });
   }
-  const chaveSelecionada = series.has(selecionada) ? selecionada : (series.keys().next().value ?? "");
+  const chaveSelecionada = series.has(selecionada) ? selecionada : maisRecente;
   const serie = series.get(chaveSelecionada);
 
   function imprimirSerie() {
@@ -144,7 +147,9 @@ export function HistoricoMedidas({
             <Field label="Série para comparar" className="min-w-0 flex-1 basis-64">
               <NativeSelect value={chaveSelecionada} onChange={(event) => setSelecionada(event.target.value)}>
                 {Array.from(series, ([chave, item]) => (
-                  <option key={chave} value={chave}>{item.rotulo}</option>
+                  <option key={chave} value={chave}>
+                    {item.rotulo} · {item.pontos.length} {item.pontos.length === 1 ? "medida" : "medidas"}
+                  </option>
                 ))}
               </NativeSelect>
             </Field>
@@ -177,6 +182,9 @@ export function HistoricoMedidas({
                   content={
                     <ChartTooltipContent
                       labelFormatter={(_, payload) => fmtDateTime(payload[0]?.payload.data)}
+                      formatter={(valor) => typeof valor === "number" && (
+                        <span className="font-medium tabular-nums">{valorFormatado(valor, serie.unidade)}</span>
+                      )}
                     />
                   }
                 />
@@ -184,26 +192,17 @@ export function HistoricoMedidas({
               </LineChart>
             </ChartContainer>
           ) : <p className="text-sm text-muted-foreground">Registre duas ou mais medidas da mesma série para visualizar o gráfico.</p>}
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Medidas e observações da série selecionada</caption>
-              <thead className="bg-muted/50">
-                <tr>
-                  <th scope="col" className="px-3 py-2">Registrado em</th>
-                  <th scope="col" className="px-3 py-2">Valor</th>
-                  <th scope="col" className="px-3 py-2">Observações</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...serie.pontos].reverse().map((ponto) => (
-                  <tr key={ponto.id} className="border-t align-top">
-                    <td className="whitespace-nowrap px-3 py-2">{fmtDateTime(ponto.data)}</td>
-                    <td className="whitespace-nowrap px-3 py-2">{valorFormatado(ponto.valor, serie.unidade)}</td>
-                    <td className="min-w-32 whitespace-pre-wrap break-words px-3 py-2">{ponto.observacoes || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="rounded-lg border">
+            <LeiturasMedidas
+              rotulo="Medidas e observações da série selecionada"
+              leituras={[...serie.pontos].reverse().map((ponto) => ({
+                id: ponto.id,
+                data: ponto.data,
+                rotuloData: fmtDateTime(ponto.data),
+                valor: valorFormatado(ponto.valor, serie.unidade),
+                observacoes: ponto.observacoes,
+              }))}
+            />
           </div>
         </>
       )}

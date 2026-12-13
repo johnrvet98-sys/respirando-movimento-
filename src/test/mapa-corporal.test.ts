@@ -38,7 +38,7 @@ describe("Mapa corporal em 3D", () => {
       const angulo = ponto.vista === "Anterior" ? 0 : Math.PI;
       return pose.faces.length === repouso.faces.length
         && parcial.faces.every((face) => face.vertices.every((vertices) => vertices.every(Number.isFinite)))
-        && projetarPonto(parcial.posicao(ponto), angulo, 1.45, 360, 470, 0).every(Number.isFinite);
+        && projetarPonto(parcial.posicao(ponto), angulo, 1.45, 360, 470, { x: 0, y: 0 }).every(Number.isFinite);
     });
     expect(todosProjetaveis).toBe(true);
   });

@@ -3,17 +3,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-const Token = z.object({ token: z.string().regex(/^[a-f0-9]{48}$/) });
+export const tokenFichaPublica = z.string().regex(/^[a-f0-9]{48}$/);
+const Token = z.object({ token: tokenFichaPublica });
 
 export const carregarFichaPublica = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => Token.parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: link } = await db
+    const { data: link, error } = await db
       .from("avaliacao_links")
       .select("id, expira_em, usado_em, nome_destinatario, avaliacao_modelos(nome, descricao, estrutura, ativo)")
       .eq("token", data.token)
       .maybeSingle();
+    if (error) throw new Error("Não foi possível consultar a ficha agora.");
     if (!link) return { status: "invalido" as const };
     if (link.usado_em) return { status: "respondido" as const };
     if (new Date(link.expira_em).getTime() < Date.now()) return { status: "expirado" as const };

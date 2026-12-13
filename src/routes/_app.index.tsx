@@ -5,6 +5,7 @@ import { unwrap, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { addDaysISO, fmtTime, formatPhone, localToISO, STATUS_AGENDAMENTO, todayISO } from "@/lib/format";
 import { Card, Empty, PageHeader, Pill, Stat } from "@/components/kit";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_app/")({ component: Dashboard });
 
@@ -30,20 +31,32 @@ function Dashboard() {
   const leads = useQuery({
     queryKey: ["dashboard-leads"],
     queryFn: () =>
-      unwrap(supabase.from("leads").select("*, crm_etapas(nome, cor, tipo)").order("ultima_interacao_at", { ascending: false }).limit(6)),
+      unwrap(supabase.from("leads")
+        .select("id, nome, nao_lidas, telefone_e164, telefone, crm_etapas(nome, cor)")
+        .order("ultima_interacao_at", { ascending: false }).limit(6)),
+  });
+
+  const leadsAbertos = useQuery({
+    queryKey: ["dashboard-leads-abertos"],
+    queryFn: async () => {
+      const { count, error } = await supabase.from("leads")
+        .select("id, crm_etapas!inner(tipo)", { count: "exact", head: true }).eq("crm_etapas.tipo", "aberta");
+      if (error) throw error;
+      return count ?? 0;
+    },
   });
 
   const fila = useQuery({
     queryKey: ["dashboard-fila"],
     queryFn: async () => {
-      const { count } = await supabase.from("message_queue").select("id", { count: "exact", head: true }).eq("status", "pending");
+      const { count, error } = await supabase.from("message_queue").select("id", { count: "exact", head: true }).eq("status", "pending");
+      if (error) throw error;
       return count ?? 0;
     },
   });
 
   const itens = agenda.data ?? [];
   const meus = me.profissional ? itens.filter((a) => a.profissional_id === me.profissional?.id) : [];
-  const leadsAbertos = (leads.data ?? []).filter((l) => l.crm_etapas?.tipo === "aberta");
   const profNome = (id: string) => profs.find((p) => p.id === id);
 
   return (
@@ -53,39 +66,41 @@ function Dashboard() {
         subtitle={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Atendimentos hoje" value={itens.length} hint={me.profissional ? `${meus.length} com você` : undefined} />
-        <Stat label="Confirmados" value={itens.filter((a) => a.status === "confirmado").length} />
-        <Stat label="Leads em aberto" value={leadsAbertos.length} hint="no funil" />
-        <Stat label="Mensagens na fila" value={fila.data ?? "—"} hint="WhatsApp agendado" />
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Atendimentos hoje" value={agenda.isSuccess ? itens.length : "—"} hint={agenda.isSuccess && me.profissional ? `${meus.length} com você` : undefined} />
+        <Stat label="Confirmados" value={agenda.isSuccess ? itens.filter((a) => a.status === "confirmado").length : "—"} />
+        <Stat label="Leads em aberto" value={leadsAbertos.isSuccess ? leadsAbertos.data : "—"} hint="no funil" />
+        <Stat label="Mensagens na fila" value={fila.isSuccess ? fila.data : "—"} hint="WhatsApp agendado" />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
+      <div className="mt-6 grid items-start gap-4 xl:grid-cols-3">
+        <Card className="min-w-0 xl:col-span-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="font-semibold">Agenda de hoje</h2>
             <Link to="/agenda" className="text-sm text-primary hover:underline">Ver agenda</Link>
           </div>
-          {itens.length === 0 ? (
-            <Empty>Nenhum atendimento hoje.</Empty>
-          ) : (
+          {agenda.isPending ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando atendimentos…</p>
+            : agenda.isError ? <FalhaPainel texto="Não foi possível carregar a agenda de hoje." carregando={agenda.isFetching} tentar={() => void agenda.refetch()} />
+              : itens.length === 0 ? <Empty>Nenhum atendimento hoje.</Empty> : (
             <ul className="divide-y">
               {itens.map((a) => {
                 const p = profNome(a.profissional_id);
                 const st = STATUS_AGENDAMENTO[a.status];
                 return (
-                  <li key={a.id} className="flex items-center gap-3 py-2.5">
-                    <div className="w-14 text-sm font-semibold tabular-nums">{fmtTime(a.inicio)}</div>
-                    <div className="h-8 w-1 rounded-full" style={{ background: p?.cor ?? "#ccc" }} />
-                    <div className="min-w-0 flex-1">
-                      <Link to="/pacientes/$id" params={{ id: a.paciente_id }} className="truncate text-sm font-medium hover:text-primary">
+                  <li key={a.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
+                    <div className="flex items-center gap-2.5 pt-0.5 sm:pt-0">
+                      <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full" style={{ background: p?.cor ?? "var(--color-border)" }} />
+                      <time dateTime={a.inicio} className="text-sm font-semibold tabular-nums">{fmtTime(a.inicio)}</time>
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <Link to="/pacientes/$id" params={{ id: a.paciente_id }} className="block break-words text-sm font-medium hover:text-primary hover:underline">
                         {a.pacientes?.nome ?? "Paciente"}
                       </Link>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {a.servicos?.nome ?? "Atendimento"} · {p?.nome ?? "—"}
-                      </div>
+                      <p className="break-words text-xs text-muted-foreground">
+                        {a.servicos?.nome ?? "Atendimento"}{p?.nome ? ` · ${p.nome}` : ""}
+                      </p>
                     </div>
-                    {st && <Pill className={st.cls}>{st.label}</Pill>}
+                    {st && <Pill className={`col-start-2 justify-self-start sm:col-start-3 ${st.cls}`}>{st.label}</Pill>}
                   </li>
                 );
               })}
@@ -94,32 +109,48 @@ function Dashboard() {
         </Card>
 
         <Card>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="font-semibold">Últimos contatos</h2>
             <Link to="/crm" className="text-sm text-primary hover:underline">Abrir funil</Link>
           </div>
-          {(leads.data ?? []).length === 0 ? (
-            <Empty>Nenhum lead ainda.</Empty>
-          ) : (
+          {leads.isPending ? <p role="status" className="py-3 text-sm text-muted-foreground">Carregando contatos…</p>
+            : leads.isError ? <FalhaPainel texto="Não foi possível carregar os contatos." carregando={leads.isFetching} tentar={() => void leads.refetch()} />
+              : leads.data.length === 0 ? <Empty>Nenhum contato ainda.</Empty> : (
             <ul className="space-y-3">
               {(leads.data ?? []).map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-2">
+                <li key={l.id} className="flex flex-wrap items-start justify-between gap-2 rounded-lg border p-3">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium">
+                    <div className="break-words text-sm font-medium">
                       {l.nome}
-                      {l.nao_lidas > 0 && <span className="ml-2 rounded-full bg-[#25D366] px-1.5 text-[10px] text-white">{l.nao_lidas}</span>}
+                      {l.nao_lidas > 0 && (
+                        <span aria-label={`${l.nao_lidas} mensagens não lidas`} className="ml-2 rounded-full bg-success-soft px-1.5 text-[11px] font-semibold text-success">
+                          {l.nao_lidas}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-muted-foreground">{formatPhone(l.telefone_e164 ?? l.telefone)}</div>
                   </div>
-                  <span className="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white" style={{ background: l.crm_etapas?.cor ?? "#999" }}>
-                    {l.crm_etapas?.nome}
-                  </span>
+                  {l.crm_etapas?.nome && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">
+                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full border" style={{ background: l.crm_etapas.cor ?? undefined }} />
+                      {l.crm_etapas.nome}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </Card>
       </div>
+    </div>
+  );
+}
+
+function FalhaPainel({ texto, carregando, tentar }: { texto: string; carregando: boolean; tentar: () => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+      <p role="alert" className="text-sm">{texto}</p>
+      <Button type="button" size="sm" variant="outline" disabled={carregando} onClick={tentar}>Tentar novamente</Button>
     </div>
   );
 }

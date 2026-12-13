@@ -1,18 +1,32 @@
+import { useId, type AriaAttributes } from "react";
 import type { Campo, Respostas, Secao } from "@/lib/avaliacao";
 import { respostaTexto } from "@/lib/avaliacao";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undefined; onChange: (v: Respostas[string]) => void }) {
+type CampoInputProps = {
+  c: Campo;
+  v: Respostas[string] | undefined;
+  onChange: (v: Respostas[string]) => void;
+  id: string;
+  a11y: AriaAttributes;
+};
+
+function CampoInput({ c, v, onChange, id, a11y }: CampoInputProps) {
+  const grupo = { ...a11y, role: "group", tabIndex: a11y["aria-invalid"] ? -1 : undefined };
+  const botao = "min-h-11 max-w-full break-words rounded-lg border px-3 py-2 text-left text-sm transition hover:bg-muted focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:font-semibold aria-pressed:text-rm-blue-deep";
   switch (c.tipo) {
     case "texto":
-      return <Input value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} />;
+      return <Input id={id} {...a11y} value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} />;
     case "texto_longo":
-      return <Textarea rows={3} value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} />;
+      return <Textarea id={id} {...a11y} rows={3} value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} />;
     case "numero":
       return (
         <Input
+          id={id}
+          {...a11y}
           type="number"
+          step="any"
           inputMode="decimal"
           value={typeof v === "number" ? v : ""}
           onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
@@ -20,16 +34,17 @@ function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undef
         />
       );
     case "data":
-      return <Input type="date" value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} className="max-w-48" />;
+      return <Input id={id} {...a11y} type="date" value={typeof v === "string" ? v : ""} onChange={(e) => onChange(e.target.value)} className="max-w-48" />;
     case "sim_nao":
       return (
-        <div className="flex gap-2">
+        <div {...grupo} className="flex gap-2 rounded-md">
           {[true, false].map((b) => (
             <button
               key={String(b)}
               type="button"
               onClick={() => onChange(v === b ? null : b)}
-              className={`rounded-full border px-4 py-1.5 text-sm ${v === b ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              aria-pressed={v === b}
+              className={botao}
             >
               {b ? "Sim" : "Não"}
             </button>
@@ -38,13 +53,14 @@ function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undef
       );
     case "escolha_unica":
       return (
-        <div className="flex flex-wrap gap-2">
+        <div {...grupo} className="flex flex-wrap gap-2 rounded-md">
           {(c.opcoes ?? []).map((o) => (
             <button
               key={o}
               type="button"
               onClick={() => onChange(v === o ? null : o)}
-              className={`rounded-full border px-3 py-1.5 text-sm ${v === o ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              aria-pressed={v === o}
+              className={botao}
             >
               {o}
             </button>
@@ -54,7 +70,7 @@ function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undef
     case "multipla_escolha": {
       const arr = Array.isArray(v) ? v : [];
       return (
-        <div className="flex flex-wrap gap-2">
+        <div {...grupo} className="flex flex-wrap gap-2 rounded-md">
           {(c.opcoes ?? []).map((o) => {
             const on = arr.includes(o);
             return (
@@ -62,7 +78,8 @@ function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undef
                 key={o}
                 type="button"
                 onClick={() => onChange(on ? arr.filter((x) => x !== o) : [...arr, o])}
-                className={`rounded-full border px-3 py-1.5 text-sm ${on ? "border-[#7FA81A] bg-[#8DBA1E] text-white" : "hover:bg-muted"}`}
+                aria-pressed={on}
+                className={botao}
               >
                 {o}
               </button>
@@ -73,15 +90,14 @@ function CampoInput({ c, v, onChange }: { c: Campo; v: Respostas[string] | undef
     }
     case "escala_0_10":
       return (
-        <div className="flex flex-wrap gap-1">
+        <div {...grupo} className="flex flex-wrap gap-1 rounded-md">
           {Array.from({ length: 11 }, (_, n) => (
             <button
               key={n}
               type="button"
               onClick={() => onChange(v === n ? null : n)}
-              className={`h-9 w-9 rounded-md border text-sm font-medium ${
-                v === n ? "border-primary bg-primary text-primary-foreground" : n >= 7 ? "hover:bg-red-50" : n >= 4 ? "hover:bg-amber-50" : "hover:bg-green-50"
-              }`}
+              aria-pressed={v === n}
+              className={`${botao} w-11 p-0 text-center`}
             >
               {n}
             </button>
@@ -95,27 +111,53 @@ export function FormRenderer({
   secoes,
   respostas,
   onChange,
+  invalidos,
 }: {
   secoes: Secao[];
   respostas: Respostas;
   onChange: (r: Respostas) => void;
+  invalidos?: ReadonlySet<string>;
 }) {
+  const base = useId();
   return (
     <div className="space-y-6">
       {secoes.map((s) => (
-        <section key={s.id} className="card-elegant p-5">
+        <section key={s.id} className="card-elegant p-4 sm:p-5">
           <h3 className="mb-4 font-semibold text-primary">{s.titulo}</h3>
           <div className="space-y-5">
-            {s.campos.map((c) => (
-              <div key={c.id} className="space-y-2">
-                <div className="text-sm font-medium">
+            {s.campos.map((c) => {
+              const id = `${base}-${s.id}-${c.id}`;
+              const texto = c.tipo === "texto" || c.tipo === "texto_longo" || c.tipo === "numero" || c.tipo === "data";
+              const invalido = invalidos?.has(c.id) ?? false;
+              const rotulo = (
+                <>
                   {c.rotulo}
-                  {c.obrigatorio && <span className="text-destructive"> *</span>}
+                  {c.obrigatorio && <span className="text-destructive" aria-hidden="true"> *</span>}
+                </>
+              );
+              const descricao = [c.ajuda && `${id}-ajuda`, invalido && `${id}-erro`].filter(Boolean).join(" ");
+              return (
+                <div key={c.id} className="space-y-2">
+                  {texto
+                    ? <label id={`${id}-rotulo`} htmlFor={id} className="block text-sm font-medium">{rotulo}</label>
+                    : <div id={`${id}-rotulo`} className="text-sm font-medium">{rotulo}</div>}
+                  {c.ajuda && <p id={`${id}-ajuda`} className="text-sm text-muted-foreground">{c.ajuda}</p>}
+                  <CampoInput
+                    c={c}
+                    id={id}
+                    a11y={{
+                      "aria-labelledby": `${id}-rotulo`,
+                      "aria-describedby": descricao || undefined,
+                      "aria-invalid": invalido || undefined,
+                      "aria-required": texto && c.obrigatorio ? true : undefined,
+                    }}
+                    v={respostas[c.id]}
+                    onChange={(v) => onChange({ ...respostas, [c.id]: v })}
+                  />
+                  {invalido && <p id={`${id}-erro`} className="text-sm font-medium text-destructive">Preencha este campo obrigatório.</p>}
                 </div>
-                {c.ajuda && <div className="text-xs text-muted-foreground">{c.ajuda}</div>}
-                <CampoInput c={c} v={respostas[c.id]} onChange={(v) => onChange({ ...respostas, [c.id]: v })} />
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       ))}
