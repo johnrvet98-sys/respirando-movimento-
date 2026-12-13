@@ -12,7 +12,7 @@ export const rotulosPaineisClinicos = {
 export type PainelClinico = keyof typeof rotulosPaineisClinicos;
 
 const abasClinicas = ["prontuario", "evolucoes", "assistente", "documentos", "arquivos"] as const;
-const abasEquipe = ["avaliacoes", "agenda", "financeiro", "dados", "whatsapp"] as const;
+const abasEquipe = ["avaliacoes", "agenda", "comprovante", "financeiro", "dados", "whatsapp"] as const;
 const abasPaciente = [...abasClinicas, ...abasEquipe] as const;
 
 type AbaPaciente = (typeof abasPaciente)[number];
