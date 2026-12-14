@@ -19,7 +19,7 @@ function Comprovante() {
   });
   return (
     <div className="space-y-4">
-      <PageHeader title="Comprovante" subtitle="Selecione um paciente para preparar um comprovante de serviço." />
+      <PageHeader title="Comprovante" subtitle="Selecione um paciente para preparar um recibo de serviço." />
       <Card className="max-w-xl">
         <PacientePicker value={escolha} onChange={setEscolha} permitirCadastro={false} />
       </Card>
