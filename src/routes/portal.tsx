@@ -105,6 +105,18 @@ function SessaoPortal({ token, plano }: { token: string; plano: Plano }) {
   const campo = useRef<HTMLTextAreaElement>(null);
   const retorno = useRef<HTMLParagraphElement>(null);
   const podeEnviar = concluidos.length > 0 || dificuldade.trim().length > 0;
+  const relatoPendente = podeEnviar && estado !== "enviado";
+
+  useEffect(() => {
+    if (!relatoPendente) return;
+    const protegerRelato = (event: BeforeUnloadEvent) => {
+      if (token !== lerLink()) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", protegerRelato);
+    return () => window.removeEventListener("beforeunload", protegerRelato);
+  }, [relatoPendente, token]);
 
   useEffect(() => {
     if (estado === "falha" || estado === "enviado") retorno.current?.focus();
@@ -114,9 +126,9 @@ function SessaoPortal({ token, plano }: { token: string; plano: Plano }) {
     if (ocupada.current || estado === "enviado" || !podeEnviar || token !== lerLink()) return;
     ocupada.current = true;
     setEstado("enviando");
-    // Retenta o mesmo envio, inclusive se o servidor recebeu o relato e a resposta falhou.
-    envio.current ??= { token, envioId: crypto.randomUUID(), concluidos, dificuldade };
     try {
+      // Retenta o mesmo envio, inclusive se o servidor recebeu o relato e a resposta falhou.
+      envio.current ??= { token, envioId: crypto.randomUUID(), concluidos, dificuldade };
       await enviarRelatoPortal({ data: envio.current });
       if (token === lerLink()) setEstado("enviado");
     } catch {

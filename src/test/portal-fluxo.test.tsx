@@ -1,16 +1,23 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { RelatosPortalExercicios } from "@/components/PortalExerciciosClinica";
+import type { ReactNode } from "react";
+import { ControlePortalExercicios, RelatosPortalExercicios } from "@/components/PortalExerciciosClinica";
 import { Route } from "@/routes/portal";
 
-const { abrir, enviar, listarRelatos } = vi.hoisted(() => ({
+const { abrir, enviar, listarRelatos, gerenciar, listarAcessos } = vi.hoisted(() => ({
   abrir: vi.fn(), enviar: vi.fn(), listarRelatos: vi.fn(),
+  gerenciar: vi.fn(), listarAcessos: vi.fn(),
 }));
 
 vi.mock("@/lib/portal-exercicios.functions", () => ({
   abrirPortal: abrir, enviarRelatoPortal: enviar, listarRelatosPortal: listarRelatos,
-  gerenciarPortal: vi.fn(), listarAcessosPortal: vi.fn(),
+  gerenciarPortal: gerenciar, listarAcessosPortal: listarAcessos,
+}));
+
+vi.mock("@tanstack/react-router", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@tanstack/react-router")>(),
+  Link: ({ children }: { children: ReactNode }) => <a href="/pacientes/paciente">{children}</a>,
 }));
 
 const Portal = Route.options.component!;
@@ -29,6 +36,7 @@ function plano(titulo: string, nome = "Elevação") {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
 
@@ -90,6 +98,30 @@ describe("uso do portal pelo paciente", () => {
     expect(screen.getByRole("button", { name: "Enviar relato à clínica" })).toBeDisabled();
   });
 
+  it("protege o relato pendente ao sair e libera a saída após confirmar o envio", async () => {
+    abrir.mockResolvedValueOnce(plano("Plano individual"));
+    enviar.mockResolvedValueOnce({ ok: true });
+    abrirLink(primeiro);
+    render(<Portal />);
+    const campo = await screen.findByRole("textbox");
+    const saidaBloqueada = () => {
+      const evento = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(evento);
+      return evento.defaultPrevented;
+    };
+    expect(saidaBloqueada()).toBe(false);
+    fireEvent.change(campo, { target: { value: "Relato em edição" } });
+    expect(saidaBloqueada()).toBe(true);
+    fireEvent.change(campo, { target: { value: "" } });
+    expect(saidaBloqueada()).toBe(false);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Concluí Elevação" }));
+    expect(saidaBloqueada()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar relato à clínica" }));
+    expect(await screen.findByText("Relato recebido pela clínica.")).toBeInTheDocument();
+    expect(saidaBloqueada()).toBe(false);
+  });
+
   it("repete o mesmo relato após falha e inicia uma sessão limpa", async () => {
     abrir.mockResolvedValueOnce(plano("Plano individual"));
     enviar.mockRejectedValueOnce(new Error("Conexão interrompida")).mockResolvedValueOnce({ ok: true });
@@ -130,4 +162,35 @@ it("filtra relatos do prontuário por versão mesmo com prescrições de mesmo t
   fireEvent.change(filtro, { target: { value: "versao-atual" } });
   await waitFor(() => expect(screen.queryByText("Primeiro relato")).not.toBeInTheDocument());
   expect(screen.getByText("Segundo relato")).toBeInTheDocument();
+});
+
+
+it("seleciona o link para cópia manual quando o navegador bloqueia a área de transferência", async () => {
+  const validade = new Date(Date.now() + 14 * 86_400_000).toISOString();
+  const copiar = vi.fn().mockRejectedValue(new Error("Sem acesso"));
+  vi.stubGlobal("navigator", Object.create(window.navigator, {
+    clipboard: { value: { writeText: copiar } },
+  }));
+  listarAcessos.mockResolvedValueOnce([]).mockResolvedValue([
+    { plano_id: "plano", expira_em: validade, revogado_em: null },
+  ]);
+  gerenciar.mockResolvedValue({ token: primeiro, validade });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ControlePortalExercicios pacienteId="paciente" planoId="plano" />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Liberar no portal" }));
+  const campo = await screen.findByRole<HTMLInputElement>("textbox", { name: "Link individual do paciente" });
+  const esperado = `${window.location.origin}/portal#${primeiro}`;
+  expect(campo).toHaveValue(esperado);
+
+  fireEvent.click(screen.getByRole("button", { name: "Copiar link" }));
+
+  await waitFor(() => {
+    expect(campo).toHaveFocus();
+    expect(campo.selectionStart).toBe(0);
+    expect(campo.selectionEnd).toBe(esperado.length);
+  });
+  expect(copiar).toHaveBeenCalledWith(esperado);
 });

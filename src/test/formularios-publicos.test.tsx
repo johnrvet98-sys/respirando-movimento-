@@ -62,6 +62,27 @@ function preencherDados() {
 }
 
 describe("agendamento público", () => {
+  it("pede autorização para o WhatsApp e limpa dados pessoais após o envio", async () => {
+    mocks.horarios.mockResolvedValue([primeiro]);
+    mocks.solicitar.mockResolvedValue({ ok: true, profissional: "Pessoa de Teste", servico: "Pilates" });
+    selecionarDia();
+    fireEvent.click(await screen.findByRole("button", { name: /09:00/ }));
+    preencherDados();
+    const consentimento = screen.getByRole("checkbox", { name: /pelo WhatsApp/ });
+    expect(consentimento).not.toBeChecked();
+    fireEvent.click(consentimento);
+    fireEvent.click(screen.getByRole("button", { name: "Solicitar horário" }));
+    expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toBeInTheDocument();
+    expect(mocks.solicitar).toHaveBeenCalledWith({ data: expect.objectContaining({ consentimento: true }) });
+
+    fireEvent.click(screen.getByRole("button", { name: "Agendar outro horário" }));
+    fireEvent.click(screen.getAllByRole("button", { pressed: false })[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: /09:00/ }));
+    expect(screen.getByLabelText("Nome completo")).toHaveValue("");
+    expect(screen.getByLabelText("Celular com DDD")).toHaveValue("");
+    expect(screen.getByRole("checkbox", { name: /pelo WhatsApp/ })).not.toBeChecked();
+  });
+
   it("distingue falha de consulta da resposta sem vagas e permite tentar o mesmo dia", async () => {
     mocks.horarios.mockRejectedValueOnce(new Error("sem conexão")).mockResolvedValueOnce([]);
     selecionarDia();
@@ -93,7 +114,60 @@ describe("agendamento público", () => {
   });
 });
 
+function abrirFichaComNome() {
+  vi.spyOn(RotaFicha, "useParams").mockReturnValue({ token });
+  vi.spyOn(RotaFicha, "useLoaderData").mockReturnValue({
+    status: "ok", nome: null, clinica: "Respirando Movimento",
+    modelo: {
+      nome: "Ficha de teste", descricao: null,
+      estrutura: [{ id: "info", titulo: "Informações", campos: [
+        { id: "nome", rotulo: "Nome", tipo: "texto", obrigatorio: true },
+      ] }],
+    },
+  });
+  render(<Ficha />);
+  fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), { target: { value: "Pessoa de Teste" } });
+}
+
 describe("ficha digital", () => {
+  it("exibe erros de validação e permite corrigir a resposta", async () => {
+    mocks.enviarFicha.mockResolvedValue({ ok: false, error: "Revise o nome informado." });
+    abrirFichaComNome();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Revise o nome informado.");
+    expect(screen.getByRole("textbox", { name: "Nome" })).toBeEnabled();
+    expect(mocks.carregarFicha).not.toHaveBeenCalled();
+  });
+
+  it("confere a gravação após perder a conexão, sem reenviar a ficha", async () => {
+    mocks.enviarFicha.mockRejectedValue(new Error("conexão interrompida"));
+    mocks.carregarFicha.mockResolvedValueOnce({ status: "processando" }).mockResolvedValueOnce({ status: "respondido" });
+    abrirFichaComNome();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("A ficha ainda está sendo processada.");
+    expect(screen.getByRole("textbox", { name: "Nome" })).toBeDisabled();
+    expect(screen.queryByRole("heading", { name: "Ficha recebida" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Conferir envio" }));
+    expect(await screen.findByRole("heading", { name: "Ficha recebida" })).toBeInTheDocument();
+    expect(mocks.enviarFicha).toHaveBeenCalledTimes(1);
+    expect(mocks.carregarFicha).toHaveBeenCalledTimes(2);
+  });
+
+  it("mantém as respostas editáveis quando a clínica ainda aguarda o envio", async () => {
+    mocks.enviarFicha.mockRejectedValue(new Error("conexão interrompida"));
+    mocks.carregarFicha.mockResolvedValue({ status: "ok" });
+    abrirFichaComNome();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Suas respostas continuam preenchidas.");
+    const nome = screen.getByRole("textbox", { name: "Nome" });
+    expect(nome).toBeEnabled();
+    expect(nome).toHaveValue("Pessoa de Teste");
+    expect(mocks.enviarFicha).toHaveBeenCalledTimes(1);
+  });
+
   it("foca o obrigatório faltante e trata Não como resposta preenchida", async () => {
     vi.spyOn(RotaFicha, "useParams").mockReturnValue({ token });
     vi.spyOn(RotaFicha, "useLoaderData").mockReturnValue({

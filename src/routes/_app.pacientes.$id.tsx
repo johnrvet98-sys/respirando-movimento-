@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowUp, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useModelos, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
@@ -42,6 +42,7 @@ function PacienteDetalhe() {
   const me = useMe();
   const navigate = useNavigate();
   const inicioSecao = useRef<HTMLDivElement>(null);
+  const gradeTopicos = useRef<HTMLDivElement>(null);
   const { data: profs = [] } = useProfissionais(false);
   const { data: modelos = [] } = useModelos();
   const [editar, setEditar] = useState(false);
@@ -62,7 +63,16 @@ function PacienteDetalhe() {
   });
 
   const p = pac.data;
-  if (pac.isLoading) return <div className="text-sm text-muted-foreground">Carregando…</div>;
+  if (pac.isLoading) return <p role="status" className="text-sm text-muted-foreground">Carregando cadastro…</p>;
+  if (pac.isError && !p) return (
+    <Card className="flex flex-wrap items-center gap-3">
+      <p role="alert" className="text-sm">Não foi possível abrir o cadastro.</p>
+      <Button type="button" size="sm" variant="outline" disabled={pac.isFetching} onClick={() => void pac.refetch()}>
+        Tentar novamente
+      </Button>
+      <Link to="/pacientes" className="text-sm text-primary underline">Voltar aos pacientes</Link>
+    </Card>
+  );
   if (!p) return <Empty>Paciente não encontrado.</Empty>;
 
   const profNome = (pid: string | null) => profs.find((x) => x.id === pid)?.nome ?? "—";
@@ -78,6 +88,12 @@ function PacienteDetalhe() {
     if (window.matchMedia("(max-width: 639px)").matches) {
       requestAnimationFrame(() => inicioSecao.current?.scrollIntoView({ block: "start" }));
     }
+  }
+
+  function voltarAosTopicos() {
+    const selecionado = gradeTopicos.current?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    selecionado?.focus({ preventScroll: true });
+    selecionado?.scrollIntoView({ block: "center" });
   }
 
   function selecionarAba(valor: string) {
@@ -149,8 +165,14 @@ function PacienteDetalhe() {
       </Card>
 
       <Tabs key={p.id} value={aba} onValueChange={selecionarAba} activationMode="manual">
-        <TopicosPaciente clinico={me.isClinico} ativa={aba} mostrarSecao={mostrarSecao} />
-        <div ref={inicioSecao} className="scroll-mt-20" />
+        <div ref={gradeTopicos}>
+          <TopicosPaciente clinico={me.isClinico} ativa={aba} mostrarSecao={mostrarSecao} />
+        </div>
+        <div ref={inicioSecao} className="scroll-mt-20 pt-3 sm:hidden">
+          <Button type="button" size="sm" variant="ghost" onClick={voltarAosTopicos}>
+            <ArrowUp aria-hidden="true" /> Voltar aos tópicos
+          </Button>
+        </div>
 
         {me.isClinico && (
           <TabsContent value="prontuario" className="mt-4 space-y-4">

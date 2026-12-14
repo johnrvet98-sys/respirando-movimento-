@@ -53,6 +53,7 @@ function FichaPublica() {
 
   const mensagem = {
     respondido: "Esta ficha já foi enviada. Obrigado!",
+    processando: "A clínica ainda está processando o envio. Confira novamente em instantes.",
     expirado: "Este link expirou. Peça um novo para a clínica.",
     invalido: "Não encontramos esta ficha. Confira se você abriu o link completo enviado pela clínica.",
     erro: "Não foi possível carregar a ficha agora. Verifique sua conexão e tente novamente.",
@@ -64,9 +65,11 @@ function FichaPublica() {
         <h1 className="text-xl font-semibold">Ficha digital</h1>
         {info.status === "respondido" && <CheckCircle2 aria-hidden="true" className="size-8 text-rm-green-deep" />}
         <p role={info.status === "erro" ? "alert" : undefined} className="text-sm">{mensagem}</p>
-        {info.status === "erro" && <Button type="button" variant="outline" disabled={atualizando} onClick={() => void recarregar()}>
-          {atualizando ? "Carregando…" : "Tentar novamente"}
-        </Button>}
+        {(info.status === "erro" || info.status === "processando") && (
+          <Button type="button" variant="outline" disabled={atualizando} onClick={() => void recarregar()}>
+            {atualizando ? "Carregando…" : info.status === "processando" ? "Conferir envio" : "Tentar novamente"}
+          </Button>
+        )}
       </section>
     </Moldura>
   );
@@ -77,6 +80,7 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
   const [tentativas, setTentativas] = useState(0);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [pendente, setPendente] = useState(false);
   const [ok, setOk] = useState(false);
   const bloqueio = useRef(false);
   const formulario = useRef<HTMLFormElement>(null);
@@ -94,21 +98,46 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
     if (ok) confirmado.current?.focus();
   }, [ok]);
 
+  async function conferirEnvio() {
+    try {
+      const situacao = await carregarFichaPublica({ data: { token } });
+      if (situacao.status === "respondido") {
+        setOk(true);
+      } else if (situacao.status === "ok") {
+        setPendente(false);
+        setErro("A ficha ainda não chegou à clínica. Suas respostas continuam preenchidas. Tente enviar de novo.");
+      } else if (situacao.status === "processando") {
+        setErro("A ficha ainda está sendo processada. Confira o envio novamente em instantes.");
+      } else {
+        setErro("O link da ficha está indisponível. Fale com a clínica para confirmar o recebimento.");
+      }
+    } catch {
+      setErro("Não foi possível verificar o envio agora. Confira sua conexão e tente conferir novamente.");
+    }
+  }
+
   async function enviar() {
     if (bloqueio.current) return;
     setErro("");
-    if (faltando.length) {
+    if (!pendente && faltando.length) {
       setTentativas((n) => n + 1);
       return;
     }
     bloqueio.current = true;
     setEnviando(true);
     try {
-      const resultado = await enviarFichaPublica({ data: { token, respostas } });
-      if (resultado.ok) setOk(true);
-      else setErro(resultado.error);
-    } catch {
-      setErro("Não foi possível confirmar o envio. Suas respostas continuam preenchidas. Verifique sua conexão e tente novamente.");
+      if (pendente) {
+        await conferirEnvio();
+        return;
+      }
+      try {
+        const resultado = await enviarFichaPublica({ data: { token, respostas } });
+        if (resultado.ok) setOk(true);
+        else setErro(resultado.error);
+      } catch {
+        setPendente(true);
+        await conferirEnvio();
+      }
     } finally {
       bloqueio.current = false;
       setEnviando(false);
@@ -139,18 +168,20 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
       </section>
       <form ref={formulario} onSubmit={(event) => { event.preventDefault(); void enviar(); }} noValidate>
         <fieldset disabled={enviando} className="space-y-4">
-          <FormRenderer
-            secoes={secoes}
-            respostas={respostas}
-            onChange={setRespostas}
-            invalidos={new Set(tentativas ? faltando.map((c) => c.id) : [])}
-          />
+          <fieldset className="min-w-0 space-y-4" disabled={pendente}>
+            <FormRenderer
+              secoes={secoes}
+              respostas={respostas}
+              onChange={setRespostas}
+              invalidos={new Set(tentativas ? faltando.map((c) => c.id) : [])}
+            />
+          </fieldset>
           <p className="text-sm text-muted-foreground">
             Suas respostas ficam guardadas com sigilo e são usadas pela equipe da clínica para o seu atendimento.
           </p>
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
           <Button className="w-full" size="lg" type="submit" disabled={enviando}>
-            {enviando ? "Enviando…" : erro ? "Tentar enviar de novo" : "Enviar ficha"}
+            {pendente ? enviando ? "Conferindo…" : "Conferir envio" : enviando ? "Enviando…" : erro ? "Tentar enviar de novo" : "Enviar ficha"}
           </Button>
         </fieldset>
       </form>

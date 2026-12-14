@@ -12,12 +12,15 @@ export const carregarFichaPublica = createServerFn({ method: "GET" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: link, error } = await db
       .from("avaliacao_links")
-      .select("id, expira_em, usado_em, nome_destinatario, avaliacao_modelos(nome, descricao, estrutura, ativo)")
+      .select("id, expira_em, usado_em, avaliacao_id, nome_destinatario, avaliacao_modelos(nome, descricao, estrutura, ativo)")
       .eq("token", data.token)
       .maybeSingle();
     if (error) throw new Error("Não foi possível consultar a ficha agora.");
     if (!link) return { status: "invalido" as const };
-    if (link.usado_em) return { status: "respondido" as const };
+    if (link.usado_em) {
+      if (link.avaliacao_id) return { status: "respondido" as const };
+      return { status: "processando" as const };
+    }
     if (new Date(link.expira_em).getTime() < Date.now()) return { status: "expirado" as const };
     const m = link.avaliacao_modelos as { nome: string; descricao: string | null; estrutura: unknown; ativo: boolean } | null;
     if (!m || !m.ativo) return { status: "invalido" as const };
