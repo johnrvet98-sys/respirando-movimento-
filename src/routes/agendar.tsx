@@ -20,6 +20,8 @@ export const Route = createFileRoute("/agendar")({
   component: Agendar,
 });
 
+const dadosIniciais = { nome: "", telefone: "", email: "", nascimento: "", observacoes: "", consentimento: false };
+
 type Slot = { inicio: string; profissional_id: string; profissional_nome: string };
 type Disponibilidade = { chave: string; slots: Slot[] } | { chave: string; erro: true };
 
@@ -71,7 +73,7 @@ function Agendar() {
   const [data, setData] = useState("");
   const [disponibilidade, setDisponibilidade] = useState<Disponibilidade | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
-  const [dados, setDados] = useState({ nome: "", telefone: "", email: "", nascimento: "", observacoes: "", consentimento: true });
+  const [dados, setDados] = useState(dadosIniciais);
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState("");
   const [conflito, setConflito] = useState("");
@@ -104,6 +106,14 @@ function Agendar() {
     limparHorario();
     setDisponibilidade(null);
     atualizar();
+  }
+
+  function iniciarOutroPedido() {
+    limparHorario();
+    setFeito(null);
+    setData("");
+    setDisponibilidade(null);
+    setDados(dadosIniciais);
   }
 
   async function confirmar() {
@@ -164,7 +174,7 @@ function Agendar() {
               ? "A clínica vai confirmar seu horário pelo WhatsApp."
               : "Aguarde a confirmação da clínica."}
           </p>
-          <Button className="mt-6" variant="outline" onClick={() => { setFeito(null); setSlot(null); setData(""); }}>Agendar outro horário</Button>
+          <Button className="mt-6" variant="outline" onClick={iniciarOutroPedido}>Agendar outro horário</Button>
         </div>
       </Moldura>
     );

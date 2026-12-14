@@ -15,6 +15,7 @@ export function ControlePortalExercicios({ pacienteId, planoId }: { pacienteId: 
   const [link, setLink] = useState<{ url: string; validade: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const emOperacao = useRef(false);
+  const campoLink = useRef<HTMLInputElement>(null);
   const acesso = consulta.data?.find((item) => item.plano_id === planoId);
   const ativo = acesso && !acesso.revogado_em && Date.parse(acesso.expira_em) > Date.now();
   const url = link && ativo && consulta.isSuccess && Date.parse(link.validade) === Date.parse(acesso.expira_em)
@@ -43,11 +44,21 @@ export function ControlePortalExercicios({ pacienteId, planoId }: { pacienteId: 
   }
 
   async function copiar() {
+    if (!url || !acesso) return;
+    if (Date.parse(acesso.expira_em) <= Date.now()) {
+      toast.error("O acesso expirou. Gere um novo link.");
+      void consulta.refetch();
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copiado. Compartilhe somente com o paciente.");
     } catch {
-      toast.error("Selecione e copie o link no campo acima.");
+      const campo = campoLink.current;
+      if (campo?.value !== url) return;
+      campo.focus();
+      campo.select();
+      toast.info("Link selecionado para copiar manualmente.");
     }
   }
 
@@ -92,7 +103,7 @@ export function ControlePortalExercicios({ pacienteId, planoId }: { pacienteId: 
       )}
       {url && (
         <div className="flex flex-wrap items-center gap-2">
-          <Input readOnly value={url} aria-label="Link individual do paciente" className="min-w-0 flex-1" />
+          <Input ref={campoLink} readOnly value={url} aria-label="Link individual do paciente" className="min-w-0 flex-1" />
           <Button type="button" size="sm" onClick={() => void copiar()}>Copiar link</Button>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { History, Pencil, Printer } from "lucide-react";
@@ -25,6 +25,8 @@ export type CampoPront = {
 
 type Tabela = "prontuario_exame_fisico" | "prontuario_diagnostico" | "prontuario_plano";
 type Valor = string | number | boolean | null;
+type VersaoEmEdicao = { id: string; atualizadoEm: string } | null;
+const avisoConflito = "O registro mudou ou está indisponível. Copie suas alterações, feche o editor e confira o registro antes de tentar novamente.";
 
 function textoValor(c: CampoPront, v: Valor | undefined): string {
   if (v == null || v === "") return "—";
@@ -52,7 +54,7 @@ export function RegistroUnico({
   const { data: profs = [] } = useProfissionais(false);
   const { data: settings } = useSettings();
   const key = [tabela, pacienteId];
-  const { data: reg, isLoading } = useQuery({
+  const consulta = useQuery({
     queryKey: key,
     queryFn: () => unwrap(supabase.from(tabela).select("*").eq("paciente_id", pacienteId).maybeSingle()),
   });
@@ -60,16 +62,28 @@ export function RegistroUnico({
   const [f, setF] = useState<Record<string, Valor>>({});
   const [profId, setProfId] = useState("");
   const [historico, setHistorico] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [conflito, setConflito] = useState(false);
+  const gravando = useRef(false);
+  const versaoOriginal = useRef<VersaoEmEdicao>(null);
 
+  const reg = consulta.data;
   const row = reg as Record<string, Valor> | null | undefined;
 
-  useEffect(() => {
-    if (!edit) return;
+  function abrirEdicao() {
+    if (!consulta.isSuccess) return;
     const base: Record<string, Valor> = {};
     for (const c of campos) base[c.key] = row?.[c.key] ?? null;
+    versaoOriginal.current = reg ? { id: reg.id, atualizadoEm: reg.updated_at } : null;
     setF(base);
-    setProfId((row?.["profissional_id"] as string | null) ?? me.profissional?.id ?? "");
-  }, [edit, row, campos, me.profissional?.id]);
+    setProfId(reg?.profissional_id ?? me.profissional?.id ?? "");
+    setConflito(false);
+    setEdit(true);
+  }
+
+  function fecharEdicao() {
+    if (!gravando.current) setEdit(false);
+  }
 
   const versoes = useQuery({
     queryKey: ["versoes", tabela, row?.["id"]],
@@ -79,16 +93,38 @@ export function RegistroUnico({
   });
 
   async function salvar() {
-    const payload: Record<string, Valor> = { paciente_id: pacienteId, profissional_id: profId || null };
+    if (gravando.current || conflito) return;
+    const payload: Record<string, Valor> = { paciente_id: pacienteId, profissional_id: profId || null, updated_by: me.userId };
     for (const c of campos) {
       const v = f[c.key];
       payload[c.key] = v === "" ? null : (v ?? null);
     }
-    const { error } = await supabase.from(tabela).upsert({ ...payload, updated_by: me.userId } as never, { onConflict: "paciente_id" });
-    if (error) return void toast.error(errMsg(error));
-    toast.success(`${titulo} salvo`);
-    void qc.invalidateQueries({ queryKey: key });
-    setEdit(false);
+
+    gravando.current = true;
+    setSalvando(true);
+    try {
+      const versao = versaoOriginal.current;
+      const tabelaAtual = supabase.from(tabela);
+      const resultado = versao
+        ? await tabelaAtual.update(payload as never)
+          .eq("paciente_id", pacienteId).eq("id", versao.id).eq("updated_at", versao.atualizadoEm)
+          .select("id").maybeSingle()
+        : await tabelaAtual.insert(payload as never).select("id").single();
+      if ((!versao && resultado.error?.code === "23505") || (!resultado.error && !resultado.data)) {
+        setConflito(true);
+        void qc.invalidateQueries({ queryKey: key });
+        return;
+      }
+      if (resultado.error) throw resultado.error;
+      toast.success(`${titulo} salvo`);
+      void qc.invalidateQueries({ queryKey: key });
+      setEdit(false);
+    } catch (error) {
+      toast.error(errMsg(error));
+    } finally {
+      gravando.current = false;
+      setSalvando(false);
+    }
   }
 
   async function imprimirRegistro() {
@@ -109,8 +145,6 @@ export function RegistroUnico({
 
   const profNome = (id: unknown) => profs.find((p) => p.id === id)?.nome ?? "—";
 
-  if (isLoading) return null;
-
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -129,11 +163,18 @@ export function RegistroUnico({
               <Button size="sm" variant="outline" onClick={() => void imprimirRegistro()}><Printer /> Imprimir</Button>
             </>
           )}
-          <Button size="sm" onClick={() => setEdit(true)}><Pencil /> {row ? "Editar" : "Preencher"}</Button>
+          {consulta.isSuccess && <Button size="sm" onClick={abrirEdicao}><Pencil /> {row ? "Editar" : "Preencher"}</Button>}
         </div>
       </div>
 
-      {!row ? (
+      {consulta.isPending ? (
+        <p role="status" className="text-sm text-muted-foreground">Carregando registro…</p>
+      ) : consulta.isError ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar o registro.</p>
+          <Button type="button" size="sm" variant="outline" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</Button>
+        </div>
+      ) : !row ? (
         <p className="text-sm text-muted-foreground">Ainda não preenchido.</p>
       ) : (
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -148,8 +189,8 @@ export function RegistroUnico({
         </dl>
       )}
 
-      <Modal open={edit} onClose={() => setEdit(false)} title={titulo} wide>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <Modal open={edit} onClose={fecharEdicao} title={titulo} wide>
+        <fieldset disabled={salvando} className="min-w-0 grid gap-3 sm:grid-cols-2">
           <Field label="Profissional" className="sm:col-span-2">
             <NativeSelect value={profId} onChange={(e) => setProfId(e.target.value)}>
               <option value="">—</option>
@@ -161,16 +202,17 @@ export function RegistroUnico({
             .map((c) => (
               <Field key={c.key} label={c.label} className={c.largo || c.tipo === "texto_longo" ? "sm:col-span-2" : ""}>
                 {c.tipo === "texto_longo" ? (
-                  <Textarea rows={3} placeholder={c.placeholder} value={(f[c.key] as string) ?? ""} onChange={(e) => setF({ ...f, [c.key]: e.target.value })} />
+                  <Textarea rows={3} placeholder={c.placeholder} value={(f[c.key] as string) ?? ""} onChange={(e) => setF((atual) => ({ ...atual, [c.key]: e.target.value }))} />
                 ) : c.tipo === "numero" ? (
-                  <Input type="number" step="any" placeholder={c.placeholder} value={(f[c.key] as number | null) ?? ""} onChange={(e) => setF({ ...f, [c.key]: e.target.value === "" ? null : Number(e.target.value) })} />
+                  <Input type="number" step="any" placeholder={c.placeholder} value={(f[c.key] as number | null) ?? ""} onChange={(e) => setF((atual) => ({ ...atual, [c.key]: e.target.value === "" ? null : Number(e.target.value) }))} />
                 ) : c.tipo === "sim_nao" ? (
                   <div className="flex gap-2">
                     {[true, false].map((b) => (
                       <button
                         key={String(b)}
                         type="button"
-                        onClick={() => setF({ ...f, [c.key]: f[c.key] === b ? null : b })}
+                        aria-pressed={f[c.key] === b}
+                        onClick={() => setF((atual) => ({ ...atual, [c.key]: atual[c.key] === b ? null : b }))}
                         className={`rounded-full border px-4 py-1.5 text-sm ${f[c.key] === b ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
                       >
                         {b ? "Sim" : "Não"}
@@ -183,7 +225,8 @@ export function RegistroUnico({
                       <button
                         key={n}
                         type="button"
-                        onClick={() => setF({ ...f, [c.key]: f[c.key] === n ? null : n })}
+                        aria-pressed={f[c.key] === n}
+                        onClick={() => setF((atual) => ({ ...atual, [c.key]: atual[c.key] === n ? null : n }))}
                         className={`h-8 w-8 rounded-md border text-sm ${f[c.key] === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
                       >
                         {n}
@@ -191,19 +234,27 @@ export function RegistroUnico({
                     ))}
                   </div>
                 ) : (
-                  <Input placeholder={c.placeholder} value={(f[c.key] as string) ?? ""} onChange={(e) => setF({ ...f, [c.key]: e.target.value })} />
+                  <Input placeholder={c.placeholder} value={(f[c.key] as string) ?? ""} onChange={(e) => setF((atual) => ({ ...atual, [c.key]: e.target.value }))} />
                 )}
               </Field>
             ))}
-        </div>
+        </fieldset>
+        {conflito && <p role="alert" className="mt-4 text-sm text-destructive">{avisoConflito}</p>}
         <div className="mt-4 flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setEdit(false)}>Cancelar</Button>
-          <Button onClick={() => void salvar()}>Salvar</Button>
+          <Button variant="ghost" disabled={salvando} onClick={fecharEdicao}>Cancelar</Button>
+          <Button disabled={salvando || conflito} onClick={() => void salvar()}>{salvando ? "Salvando…" : "Salvar"}</Button>
         </div>
       </Modal>
 
       <Modal open={historico} onClose={() => setHistorico(false)} title={`Histórico — ${titulo}`} wide>
-        {(versoes.data ?? []).length === 0 ? (
+        {versoes.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Carregando histórico…</p>
+        ) : versoes.isError ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar o histórico.</p>
+            <Button type="button" size="sm" variant="outline" disabled={versoes.isFetching} onClick={() => void versoes.refetch()}>Tentar novamente</Button>
+          </div>
+        ) : (versoes.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma alteração anterior.</p>
         ) : (
           <div className="space-y-4">

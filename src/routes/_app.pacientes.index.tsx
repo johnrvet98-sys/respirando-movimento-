@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, FileUp, Plus, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ChevronRight, FileUp, Plus, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { prepararBuscaPacientes } from "@/lib/busca-pacientes";
 import { fmtDate, formatPhone, idade } from "@/lib/format";
@@ -20,6 +20,7 @@ const destinosClinicos = {
 
 type AbaClinica = keyof typeof destinosClinicos;
 const porPagina = 25;
+const inicioDaLista = { termo: "", pagina: 0 };
 
 function usePaginaPacientes(termo: string, pagina: number, enabled: boolean) {
   return useQuery({
@@ -59,11 +60,24 @@ export const Route = createFileRoute("/_app/pacientes/")({
 });
 
 function Pacientes() {
-  const [busca, setBusca] = useState("");
-  const [{ termo, pagina }, setPagina] = useState({ termo: "", pagina: 0 });
+  const me = useMe();
+  return <ListaPacientes key={me.userId} me={me} />;
+}
+
+function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
+  const queryClient = useQueryClient();
+  const chaveLista = useMemo(() => ["lista-pacientes-navegacao", me.userId] as const, [me.userId]);
+  // O termo pode conter dados pessoais. A lista usa apenas o cache em memória da sessão.
+  const { data: { termo, pagina } } = useQuery({
+    queryKey: chaveLista,
+    initialData: inicioDaLista,
+    enabled: false,
+    gcTime: 30 * 60_000,
+  });
+  const [busca, setBusca] = useState(termo);
+  const campoBusca = useRef<HTMLInputElement>(null);
   const [novo, setNovo] = useState(false);
   const [importar, setImportar] = useState(false);
-  const me = useMe();
   const navigate = useNavigate();
   const aguardandoBusca = busca.trim() !== termo;
   const consulta = usePaginaPacientes(termo, pagina, !aguardandoBusca && me.isStaff);
@@ -75,9 +89,22 @@ function Pacientes() {
 
   useEffect(() => {
     if (!aguardandoBusca) return;
-    const timer = window.setTimeout(() => setPagina({ termo: busca.trim(), pagina: 0 }), 250);
+    const timer = window.setTimeout(() => {
+      queryClient.setQueryData(chaveLista, { termo: busca.trim(), pagina: 0 });
+    }, 250);
     return () => window.clearTimeout(timer);
-  }, [aguardandoBusca, busca]);
+  }, [aguardandoBusca, busca, chaveLista, queryClient]);
+
+  function alterarPagina(proxima: number) {
+    queryClient.setQueryData(chaveLista, { termo, pagina: proxima });
+  }
+
+  function limparBusca() {
+    setBusca("");
+    queryClient.setQueryData(chaveLista, inicioDaLista);
+    campoBusca.current?.focus();
+  }
+
   const { aba: destino } = Route.useSearch();
   const aba = me.isClinico ? destino : undefined;
   const search = aba ? { aba } : {};
@@ -105,6 +132,7 @@ function Pacientes() {
       <div className="relative mb-4 max-w-md">
         <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          ref={campoBusca}
           aria-label="Buscar pacientes"
           autoComplete="off"
           className="px-9"
@@ -112,6 +140,11 @@ function Pacientes() {
           value={busca}
           maxLength={100}
           onChange={(event) => setBusca(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && aguardandoBusca) {
+              queryClient.setQueryData(chaveLista, { termo: busca.trim(), pagina: 0 });
+            }
+          }}
         />
         {busca && (
           <Button
@@ -120,7 +153,7 @@ function Pacientes() {
             size="icon"
             aria-label="Limpar busca"
             className="absolute inset-y-0 right-0 size-9 text-muted-foreground"
-            onClick={() => setBusca("")}
+            onClick={limparBusca}
           ><X aria-hidden="true" /></Button>
         )}
       </div>
@@ -133,7 +166,14 @@ function Pacientes() {
           <Button type="button" variant="outline" size="sm" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</Button>
         </div>
       ) : data.length === 0 ? (
-        <Empty>{pagina > 0 ? "Nenhum paciente nesta página." : termo ? "Nenhum paciente corresponde à busca." : "Nenhum paciente ativo cadastrado."}</Empty>
+        <div className="space-y-2">
+          <Empty>{pagina > 0 ? "Nenhum paciente nesta página." : termo ? "Nenhum paciente corresponde à busca." : "Nenhum paciente ativo cadastrado."}</Empty>
+          {pagina > 0 ? (
+            <Button type="button" variant="outline" size="sm" onClick={() => alterarPagina(0)}>Ir à primeira página</Button>
+          ) : termo && (
+            <Button type="button" variant="outline" size="sm" onClick={limparBusca}>Mostrar todos os pacientes</Button>
+          )}
+        </div>
       ) : (
         <div className="overflow-hidden card-elegant">
           <table className="w-full text-sm">
@@ -148,9 +188,19 @@ function Pacientes() {
             <tbody className="divide-y">
               {data.map((p) => (
                 <tr key={p.id} className="hover:bg-muted/40">
-                  <td className="px-4 py-3">
-                    <Link to="/pacientes/$id" params={{ id: p.id }} search={search} className="font-medium hover:text-primary">{p.nome}</Link>
-                    <div className="text-xs text-muted-foreground sm:hidden">{formatPhone(p.telefone_e164 ?? p.telefone)}</div>
+                  <td>
+                    <Link
+                      to="/pacientes/$id" params={{ id: p.id }} search={search}
+                      className="flex min-h-12 items-center justify-between gap-2 px-4 py-2 font-medium hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+                    >
+                      <span className="min-w-0 break-words">
+                        {p.nome}
+                        <span className="block text-xs font-normal text-muted-foreground sm:hidden">
+                          {formatPhone(p.telefone_e164 ?? p.telefone)}
+                        </span>
+                      </span>
+                      <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground sm:hidden" />
+                    </Link>
                   </td>
                   <td className="hidden px-4 py-3 sm:table-cell">{formatPhone(p.telefone_e164 ?? p.telefone)}</td>
                   <td className="hidden px-4 py-3 md:table-cell">{idade(p.data_nascimento) ?? "—"}</td>
@@ -170,11 +220,11 @@ function Pacientes() {
           <div className="flex gap-2">
             <Button
               type="button" variant="outline" size="sm" disabled={pagina === 0 || carregando}
-              onClick={() => setPagina((atual) => ({ ...atual, pagina: atual.pagina - 1 }))}
+              onClick={() => alterarPagina(pagina - 1)}
             >Anterior</Button>
             <Button
               type="button" variant="outline" size="sm" disabled={carregando || consulta.isError || !data.length || ultimaPosicao >= total}
-              onClick={() => setPagina((atual) => ({ ...atual, pagina: atual.pagina + 1 }))}
+              onClick={() => alterarPagina(pagina + 1)}
             >Próxima</Button>
           </div>
         </nav>

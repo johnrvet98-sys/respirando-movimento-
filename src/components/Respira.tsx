@@ -1,13 +1,14 @@
 // Respira: bolinha flutuante (arrastável para os cantos) que abre o chat da assistente.
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { CalendarCheck, CalendarX, Check, ExternalLink, Loader2, MessageCircle, Mic, MicOff, Send, Sparkles, Trash2, UserCheck, Wallet, X } from "lucide-react";
 import { conversarRespira, executarAcaoRespira, type AcaoRespira, type Link as LinkRespira } from "@/lib/respira.functions";
 import { useNavigate } from "@tanstack/react-router";
 import { errMsg } from "@/lib/format";
 import { useMe } from "@/lib/session";
 
-type Msg = { role: "user" | "assistant"; content: string; sugestoes?: string[]; links?: LinkRespira[]; acoes?: (AcaoRespira & { estado?: "ok" | "cancelada" | "erro"; info?: string })[]; erro?: boolean };
+type EstadoAcao = "executando" | "ok" | "cancelada" | "erro";
+type Msg = { role: "user" | "assistant"; content: string; sugestoes?: string[]; links?: LinkRespira[]; acoes?: (AcaoRespira & { estado?: EstadoAcao; info?: string })[]; erro?: boolean };
 type Canto = "tl" | "tr" | "bl" | "br";
 
 const TITULO_CARTAO: Record<AcaoRespira["tipo"], string> = {
@@ -26,7 +27,6 @@ const TITULO_CARTAO: Record<AcaoRespira["tipo"], string> = {
 const TAM = 58;
 const MARGEM = 16;
 const CHAVE_CANTO = "respira-canto";
-const CHAVE_CONVERSA = "respira-conversa";
 
 function ler<T>(k: string, padrao: T): T {
   try {
@@ -58,19 +58,25 @@ type Reconhecedor = any;
 
 export function Respira() {
   const me = useMe();
-  if (!me.isStaff) return null;
-  return <RespiraBolha />;
+  if (!me.isStaff || !me.userId) return null;
+  return <RespiraBolha key={`${me.userId}:${[...me.roles].sort().join(",")}`} />;
 }
 
 function RespiraBolha() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [canto, setCanto] = useState<Canto>(() => (typeof window === "undefined" ? "br" : ler<Canto>(CHAVE_CANTO, "br")));
+  const painelId = useId();
+  const gatilho = useRef<HTMLButtonElement>(null);
+  const focoPainel = useRef<HTMLDivElement>(null);
+  const arrastou = useRef(false);
+  const enviando = useRef(false);
+  const acoesEmCurso = useRef(new Set<string>());
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const inicioToque = useRef<{ px: number; py: number; x: number; y: number; moveu: boolean } | null>(null);
   const [aberto, setAberto] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>(() => (typeof window === "undefined" ? [] : ler<Msg[]>(CHAVE_CONVERSA, [])));
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
@@ -87,12 +93,25 @@ function RespiraBolha() {
     return () => window.removeEventListener("resize", ajustar);
   }, [canto]);
 
-  useEffect(() => gravar(CHAVE_CONVERSA, msgs.slice(-40)), [msgs]);
-  useEffect(() => fim.current?.scrollIntoView({ behavior: "smooth" }), [msgs, pensando, aberto]);
+  useEffect(() => {
+    if (aberto) focoPainel.current?.focus();
+    else rec.current?.stop();
+  }, [aberto]);
+  useEffect(() => () => rec.current?.abort(), []);
+  useEffect(() => {
+    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fim.current?.scrollIntoView({ behavior: reduzirMovimento ? "instant" : "smooth", block: "nearest" });
+  }, [msgs, pensando, aberto]);
+
+  function fechar() {
+    setAberto(false);
+    gatilho.current?.focus();
+  }
 
   // ---- arrastar ----
   function onDown(e: React.PointerEvent) {
-    if (!pos) return;
+    if (!pos || e.button !== 0 || inicioToque.current) return;
+    arrastou.current = false;
     e.currentTarget.setPointerCapture(e.pointerId);
     inicioToque.current = { px: e.clientX, py: e.clientY, x: pos.x, y: pos.y, moveu: false };
   }
@@ -103,6 +122,7 @@ function RespiraBolha() {
     const dy = e.clientY - t.py;
     if (!t.moveu && Math.hypot(dx, dy) < 6) return;
     t.moveu = true;
+    arrastou.current = true;
     setArrastando(true);
     setPos({
       x: Math.min(Math.max(4, t.x + dx), window.innerWidth - TAM - 4),
@@ -113,13 +133,17 @@ function RespiraBolha() {
     const t = inicioToque.current;
     inicioToque.current = null;
     setArrastando(false);
-    if (!t) return;
-    if (!t.moveu) return setAberto((a) => !a);
-    if (!pos) return;
+    if (!t?.moveu || !pos) return;
     const c: Canto = `${pos.y + TAM / 2 < window.innerHeight / 2 ? "t" : "b"}${pos.x + TAM / 2 < window.innerWidth / 2 ? "l" : "r"}` as Canto;
     setCanto(c);
     setPos(posicaoDoCanto(c));
     gravar(CHAVE_CANTO, c);
+  }
+
+  function cancelarArrasto() {
+    if (inicioToque.current?.moveu) setPos(posicaoDoCanto(canto));
+    inicioToque.current = null;
+    setArrastando(false);
   }
 
   // ---- voz ----
@@ -153,7 +177,8 @@ function RespiraBolha() {
   // ---- conversa ----
   async function enviar(conteudo?: string) {
     const t = (conteudo ?? texto).trim();
-    if (!t || pensando) return;
+    if (!t || enviando.current) return;
+    enviando.current = true;
     rec.current?.stop();
     const nova: Msg[] = [...msgs, { role: "user", content: t }];
     setMsgs(nova);
@@ -172,11 +197,12 @@ function RespiraBolha() {
     } catch (e) {
       setMsgs((m) => [...m, { role: "assistant", content: errMsg(e), erro: true }]);
     } finally {
+      enviando.current = false;
       setPensando(false);
     }
   }
 
-  function marcarAcao(iMsg: number, id: string, estado: "ok" | "cancelada" | "erro", info?: string) {
+  function marcarAcao(iMsg: number, id: string, estado: EstadoAcao, info?: string) {
     setMsgs((ms) => ms.map((m, i) => {
       if (i !== iMsg || !m.acoes) return m;
       const acoes = m.acoes.map((a) =>
@@ -187,12 +213,17 @@ function RespiraBolha() {
   }
 
   async function confirmar(iMsg: number, acao: AcaoRespira) {
+    if (acoesEmCurso.current.has(acao.id)) return;
+    acoesEmCurso.current.add(acao.id);
+    marcarAcao(iMsg, acao.id, "executando");
     try {
       const r = await executarAcaoRespira({ data: acao });
       marcarAcao(iMsg, acao.id, "ok", r.mensagem);
       void qc.invalidateQueries();
     } catch (e) {
       marcarAcao(iMsg, acao.id, "erro", errMsg(e));
+    } finally {
+      acoesEmCurso.current.delete(acao.id);
     }
   }
 
@@ -203,12 +234,20 @@ function RespiraBolha() {
   return (
     <>
       <button
+        ref={gatilho}
         type="button"
-        aria-label="Abrir a Respira, assistente da clínica"
+        aria-label={aberto ? "Fechar a Respira" : "Abrir a Respira, assistente da clínica"}
+        aria-expanded={aberto}
+        aria-controls={aberto ? painelId : undefined}
+        onClick={(event) => {
+          if (event.detail > 0 && arrastou.current) return;
+          setAberto((anterior) => !anterior);
+        }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
+        onPointerCancel={cancelarArrasto}
+        onLostPointerCapture={cancelarArrasto}
         style={{ left: pos.x, top: pos.y, width: TAM, height: TAM, touchAction: "none" }}
         className={`fixed z-[60] flex select-none items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white/70 print:hidden ${
           arrastando ? "scale-110 cursor-grabbing" : "cursor-pointer transition-all duration-300 ease-out hover:scale-105"
@@ -224,8 +263,18 @@ function RespiraBolha() {
 
       {aberto && (
         <div
+          ref={focoPainel}
+          id={painelId}
           role="dialog"
           aria-label="Respira"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              fechar();
+            }
+          }}
           className={`fixed z-[59] flex flex-col overflow-hidden border bg-card shadow-2xl print:hidden
             inset-x-2 max-h-[78vh] rounded-2xl sm:inset-x-auto sm:w-[380px] sm:max-h-[600px]
             ${painelEmBaixo ? "bottom-[88px]" : "top-[148px]"} ${painelDireita ? "sm:right-4" : "sm:left-4"}`}
@@ -238,16 +287,16 @@ function RespiraBolha() {
               <div className="text-[11px] opacity-85">Assistente da clínica · agenda e pacientes</div>
             </div>
             {msgs.length > 0 && (
-              <button type="button" onClick={() => setMsgs([])} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Limpar conversa" title="Limpar conversa">
+              <button type="button" disabled={pensando || acoesEmCurso.current.size > 0} onClick={() => setMsgs([])} className="rounded-md p-1.5 hover:bg-white/15 disabled:opacity-50" aria-label="Limpar conversa" title="Limpar conversa">
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={() => setAberto(false)} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Fechar">
+            <button type="button" onClick={fechar} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Fechar">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto bg-muted/30 p-3">
+          <div role="log" aria-label="Conversa com a Respira" className="flex-1 space-y-3 overflow-y-auto bg-muted/30 p-3">
             {msgs.length === 0 && (
               <div className="space-y-3 pt-2 text-sm">
                 <p className="text-muted-foreground">
@@ -334,7 +383,9 @@ function RespiraBolha() {
                         {TITULO_CARTAO[a.tipo]}
                       </div>
                       <div>{a.resumo}</div>
-                      {!a.estado || a.estado === "erro" ? (
+                      {a.estado === "executando" ? (
+                        <p role="status" className="mt-2 text-xs text-muted-foreground">Executando…</p>
+                      ) : !a.estado || a.estado === "erro" ? (
                         <>
                           {a.estado === "erro" && <div className="mt-1 text-xs text-destructive">{a.info}</div>}
                           <div className="mt-2 flex gap-2">
@@ -392,6 +443,7 @@ function RespiraBolha() {
             <textarea
               ref={campo}
               rows={1}
+              aria-label="Mensagem para a Respira"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
