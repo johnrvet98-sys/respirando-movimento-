@@ -31,7 +31,7 @@ export function TopicosPaciente({ clinico, ativa, mostrarSecao }: {
   return (
     <TabsList
       aria-label="Tópicos do paciente"
-      className="grid h-auto w-full auto-rows-fr grid-cols-2 gap-2.5 rounded-none bg-transparent p-0 sm:grid-cols-3 xl:grid-cols-4"
+      className="grid h-auto w-full auto-rows-fr grid-cols-2 items-stretch gap-2.5 rounded-none bg-transparent p-0 sm:grid-cols-3 xl:grid-cols-4"
     >
       {topicos.filter(({ id }) => abaDisponivel({ aba: id }, clinico) === id).map(({ id, rotulo, Icon }) => (
         <TabsTrigger
