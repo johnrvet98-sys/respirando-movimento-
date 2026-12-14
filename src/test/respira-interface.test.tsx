@@ -20,7 +20,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
 beforeEach(() => {
   mocks.conta.userId = "primeira-conta";
-  HTMLElement.prototype.scrollIntoView = vi.fn();
+  HTMLElement.prototype.scrollIntoView = vi.fn(async () => undefined);
 });
 
 afterEach(() => {

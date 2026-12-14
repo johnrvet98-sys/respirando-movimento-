@@ -98,7 +98,10 @@ function RespiraBolha() {
     else rec.current?.stop();
   }, [aberto]);
   useEffect(() => () => rec.current?.abort(), []);
-  useEffect(() => fim.current?.scrollIntoView({ behavior: "smooth" }), [msgs, pensando, aberto]);
+  useEffect(() => {
+    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    fim.current?.scrollIntoView({ behavior: reduzirMovimento ? "instant" : "smooth", block: "nearest" });
+  }, [msgs, pensando, aberto]);
 
   function fechar() {
     setAberto(false);
