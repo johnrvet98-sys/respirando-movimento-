@@ -11,11 +11,11 @@ export const rotulosPaineisClinicos = {
 
 export type PainelClinico = keyof typeof rotulosPaineisClinicos;
 
-const abasClinicas = ["prontuario", "evolucoes", "assistente", "documentos", "arquivos"] as const;
+const abasClinicas = ["prontuario", "diagnostico", "exame", "plano", "evolucoes", "assistente", "documentos", "arquivos"] as const;
 const abasEquipe = ["avaliacoes", "agenda", "comprovante", "financeiro", "dados", "whatsapp"] as const;
 const abasPaciente = [...abasClinicas, ...abasEquipe] as const;
 
-type AbaPaciente = (typeof abasPaciente)[number];
+export type AbaPaciente = (typeof abasPaciente)[number];
 type BuscaPaciente = { aba?: AbaPaciente; painel?: PainelClinico };
 
 export function painelClinicoValido(valor: unknown): PainelClinico | undefined {

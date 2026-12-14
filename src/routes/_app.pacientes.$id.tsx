@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,18 +22,26 @@ import { Documentos } from "@/components/prontuario/Documentos";
 import { Arquivos } from "@/components/prontuario/Arquivos";
 import { PacienteFinanceiro } from "@/components/financeiro/PacienteFinanceiro";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { TopicosPaciente } from "@/components/TopicosPaciente";
 
 export const Route = createFileRoute("/_app/pacientes/$id")({
   validateSearch: lerBuscaPaciente,
   component: PacienteDetalhe,
 });
 
+const registrosProntuario = [
+  { aba: "diagnostico", tabela: "prontuario_diagnostico", titulo: "Diagnóstico", campos: CAMPOS_DIAGNOSTICO },
+  { aba: "exame", tabela: "prontuario_exame_fisico", titulo: "Exame físico", campos: CAMPOS_EXAME },
+  { aba: "plano", tabela: "prontuario_plano", titulo: "Plano terapêutico", campos: CAMPOS_PLANO },
+] as const;
+
 function PacienteDetalhe() {
   const { id } = Route.useParams();
   const destino = Route.useSearch();
   const me = useMe();
   const navigate = useNavigate();
+  const inicioSecao = useRef<HTMLDivElement>(null);
   const { data: profs = [] } = useProfissionais(false);
   const { data: modelos = [] } = useModelos();
   const [editar, setEditar] = useState(false);
@@ -66,10 +74,16 @@ function PacienteDetalhe() {
   const abaLista = aba === "avaliacoes" || aba === "evolucoes" || aba === "documentos" ? aba : undefined;
   const painel = aba === "assistente" ? destino.painel ?? "mapa" : "mapa";
 
+  function mostrarSecao() {
+    if (window.matchMedia("(max-width: 639px)").matches) {
+      requestAnimationFrame(() => inicioSecao.current?.scrollIntoView({ block: "start" }));
+    }
+  }
+
   function selecionarAba(valor: string) {
     const busca = lerBuscaPaciente({ aba: valor });
     if (busca.aba && abaDisponivel(busca, me.isClinico) === busca.aba) {
-      void navigate({ to: "/pacientes/$id", params: { id }, search: busca, replace: true });
+      void navigate({ to: "/pacientes/$id", params: { id }, search: busca, replace: true }).then(mostrarSecao);
     }
   }
 
@@ -134,22 +148,9 @@ function PacienteDetalhe() {
         </div>
       </Card>
 
-      <Tabs key={p.id} value={aba} onValueChange={selecionarAba}>
-        <div className="-mx-1 overflow-x-auto px-1 pb-1">
-          <TabsList>
-            {me.isClinico && <TabsTrigger value="prontuario">Prontuário</TabsTrigger>}
-            {me.isClinico && <TabsTrigger value="evolucoes">Evoluções</TabsTrigger>}
-            {me.isClinico && <TabsTrigger value="assistente">Assistente clínico</TabsTrigger>}
-            <TabsTrigger value="avaliacoes">Fichas</TabsTrigger>
-            {me.isClinico && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
-            {me.isClinico && <TabsTrigger value="arquivos">Arquivos</TabsTrigger>}
-            <TabsTrigger value="agenda">Agenda</TabsTrigger>
-            <TabsTrigger value="comprovante">Comprovante de serviço</TabsTrigger>
-            <TabsTrigger value="financeiro">Financeiro</TabsTrigger>
-            <TabsTrigger value="dados">Dados</TabsTrigger>
-            <TabsTrigger value="whatsapp">Conversa</TabsTrigger>
-          </TabsList>
-        </div>
+      <Tabs key={p.id} value={aba} onValueChange={selecionarAba} activationMode="manual">
+        <TopicosPaciente clinico={me.isClinico} ativa={aba} mostrarSecao={mostrarSecao} />
+        <div ref={inicioSecao} className="scroll-mt-20" />
 
         {me.isClinico && (
           <TabsContent value="prontuario" className="mt-4 space-y-4">
@@ -165,11 +166,16 @@ function PacienteDetalhe() {
                 </Link>
               </Button>
             </div>
-            <RegistroUnico tabela="prontuario_diagnostico" titulo="Diagnóstico" campos={CAMPOS_DIAGNOSTICO} pacienteId={p.id} pacienteNome={p.nome} />
-            <RegistroUnico tabela="prontuario_exame_fisico" titulo="Exame físico" campos={CAMPOS_EXAME} pacienteId={p.id} pacienteNome={p.nome} />
-            <RegistroUnico tabela="prontuario_plano" titulo="Plano terapêutico" campos={CAMPOS_PLANO} pacienteId={p.id} pacienteNome={p.nome} />
+            {registrosProntuario.map(({ aba, ...registro }) => (
+              <RegistroUnico key={aba} {...registro} pacienteId={p.id} pacienteNome={p.nome} />
+            ))}
           </TabsContent>
         )}
+        {me.isClinico && registrosProntuario.map(({ aba, ...registro }) => (
+          <TabsContent key={aba} value={aba} className="mt-4">
+            <RegistroUnico {...registro} pacienteId={p.id} pacienteNome={p.nome} />
+          </TabsContent>
+        ))}
         {me.isClinico && (
           <TabsContent value="evolucoes" className="mt-4"><Evolucoes pacienteId={p.id} pacienteNome={p.nome} /></TabsContent>
         )}
