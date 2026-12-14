@@ -17,6 +17,7 @@ export type Campo = {
   obrigatorio?: boolean;
   opcoes?: string[];
   ajuda?: string;
+  observacao?: boolean;
 };
 
 export type Secao = { id: string; titulo: string; campos: Campo[] };
@@ -31,7 +32,7 @@ export const TIPOS_CAMPO: { value: TipoCampo; label: string }[] = [
   { value: "sim_nao", label: "Sim / Não" },
   { value: "escolha_unica", label: "Escolha única" },
   { value: "multipla_escolha", label: "Múltipla escolha" },
-  { value: "escala_0_10", label: "Escala 0 a 10" },
+  { value: "escala_0_10", label: "Escala deslizante (0 a 10)" },
 ];
 
 export const CATEGORIAS = [
@@ -43,6 +44,11 @@ export const CATEGORIAS = [
 
 export function novoId(prefix = "c"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+/** Chave reservada para preservar o formato plano das respostas já registradas. */
+export function observacaoId(campoId: string): string {
+  return `observacao:${campoId}`;
 }
 
 /** Converte o JSON salvo no banco para seções válidas, descartando o que não for reconhecido. */
@@ -64,6 +70,7 @@ export function parseEstrutura(raw: unknown): Secao[] {
           if (!tipos.has(tipo)) return [];
           const campo: Campo = { id: String(f["id"] ?? novoId()), rotulo: String(f["rotulo"] ?? ""), tipo };
           if (f["obrigatorio"] === true) campo.obrigatorio = true;
+          if (f["observacao"] === true) campo.observacao = true;
           if (Array.isArray(f["opcoes"])) campo.opcoes = (f["opcoes"] as unknown[]).map(String);
           if (typeof f["ajuda"] === "string") campo.ajuda = f["ajuda"];
           return [campo];
@@ -74,7 +81,7 @@ export function parseEstrutura(raw: unknown): Secao[] {
 }
 
 export function respostaVazia(v: Respostas[string] | undefined): boolean {
-  return v == null || v === "" || (Array.isArray(v) && v.length === 0);
+  return v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
 }
 
 /** Lista os rótulos de campos obrigatórios não preenchidos. */
@@ -89,11 +96,17 @@ export function sanitizarRespostas(secoes: Secao[], raw: unknown): Respostas {
   const r = raw as Record<string, unknown>;
   for (const s of secoes) {
     for (const c of s.campos) {
+      if (c.observacao) {
+        const chave = observacaoId(c.id);
+        const nota = r[chave];
+        if (typeof nota === "string" && nota.trim()) out[chave] = nota.trim().slice(0, 5000);
+      }
       const v = r[c.id];
       if (v == null) continue;
       switch (c.tipo) {
         case "numero":
         case "escala_0_10": {
+          if (typeof v !== "number" && (typeof v !== "string" || !v.trim())) break;
           const n = Number(v);
           if (Number.isFinite(n)) out[c.id] = c.tipo === "escala_0_10" ? Math.min(10, Math.max(0, Math.round(n))) : n;
           break;

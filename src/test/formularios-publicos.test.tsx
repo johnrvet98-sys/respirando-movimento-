@@ -1,3 +1,4 @@
+import { observacaoId } from "@/lib/avaliacao";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route as RotaAgendar } from "@/routes/agendar";
@@ -176,6 +177,29 @@ describe("ficha digital", () => {
     expect(nome).toBeEnabled();
     expect(nome).toHaveValue("Pessoa de Teste");
     expect(mocks.enviarFicha).toHaveBeenCalledTimes(1);
+  });
+
+  it("envia a observação junto com a versão da ficha e preserva a resposta Não", async () => {
+    const versao = "2026-12-14T12:00:00+00:00";
+    vi.spyOn(RotaFicha, "useParams").mockReturnValue({ token });
+    vi.spyOn(RotaFicha, "useLoaderData").mockReturnValue({
+      status: "ok", nome: null, clinica: "Respirando Movimento",
+      modelo: {
+        nome: "Ficha de teste", descricao: null, versao,
+        estrutura: [{ id: "info", titulo: "Informações", campos: [
+          { id: "dor", rotulo: "Sentiu desconforto?", tipo: "sim_nao", obrigatorio: true, observacao: true },
+        ] }],
+      },
+    });
+    mocks.enviarFicha.mockResolvedValue({ ok: true });
+    render(<Ficha />);
+    fireEvent.click(screen.getByRole("button", { name: "Não" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /Observação/ }), { target: { value: "Nota fictícia" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+    expect(await screen.findByRole("heading", { name: "Ficha recebida" })).toBeInTheDocument();
+    expect(mocks.enviarFicha).toHaveBeenCalledWith({
+      data: { token, versaoModelo: versao, respostas: { dor: false, [observacaoId("dor")]: "Nota fictícia" } },
+    });
   });
 
   it("foca o obrigatório faltante e trata Não como resposta preenchida", async () => {

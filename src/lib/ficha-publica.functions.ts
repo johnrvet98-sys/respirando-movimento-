@@ -13,7 +13,7 @@ export const carregarFichaPublica = createServerFn({ method: "GET" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: link, error } = await db
       .from("avaliacao_links")
-      .select("id, expira_em, usado_em, avaliacao_id, nome_destinatario, avaliacao_modelos(nome, descricao, estrutura, ativo)")
+      .select("id, expira_em, usado_em, avaliacao_id, nome_destinatario, avaliacao_modelos(nome, descricao, estrutura, ativo, updated_at)")
       .eq("token", data.token)
       .maybeSingle();
     if (error) throw new Error("Não foi possível consultar a ficha agora.");
@@ -23,26 +23,26 @@ export const carregarFichaPublica = createServerFn({ method: "GET" })
       return { status: "processando" as const };
     }
     if (new Date(link.expira_em).getTime() < Date.now()) return { status: "expirado" as const };
-    const m = link.avaliacao_modelos as { nome: string; descricao: string | null; estrutura: unknown; ativo: boolean } | null;
+    const m = link.avaliacao_modelos as { nome: string; descricao: string | null; estrutura: unknown; ativo: boolean; updated_at: string } | null;
     if (!m || !m.ativo) return { status: "invalido" as const };
     const { data: s } = await db.from("clinic_settings").select("nome").eq("id", 1).single();
     return {
       status: "ok" as const,
       clinica: s?.nome ?? "Clínica",
       nome: link.nome_destinatario,
-      modelo: { nome: m.nome, descricao: m.descricao, estrutura: m.estrutura as never },
+      modelo: { nome: m.nome, descricao: m.descricao, estrutura: m.estrutura as never, ...(m.updated_at ? { versao: m.updated_at } : {}) },
     };
   });
 
 export const enviarFichaPublica = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Token.extend({ respostas: z.record(z.string(), z.unknown()) }).parse(d))
+  .inputValidator((d: unknown) => Token.extend({ respostas: z.record(z.string(), z.unknown()), versaoModelo: z.string().datetime({ offset: true }).optional() }).parse(d))
   .handler(async ({ data }) => {
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { parseEstrutura, sanitizarRespostas, camposFaltando } = await import("@/lib/avaliacao");
 
     const { data: link, error: erroConsulta } = await db
       .from("avaliacao_links")
-      .select("modelo_id, expira_em, usado_em, avaliacao_id, avaliacao_modelos(estrutura, ativo)")
+      .select("modelo_id, expira_em, usado_em, avaliacao_id, avaliacao_modelos(estrutura, ativo, updated_at)")
       .eq("token", data.token)
       .maybeSingle();
     if (erroConsulta) throw new Error("Não foi possível consultar a ficha agora.");
@@ -53,6 +53,9 @@ export const enviarFichaPublica = createServerFn({ method: "POST" })
     }
     const modelo = link.avaliacao_modelos;
     if (!modelo?.ativo) return { ok: false as const, error: "Ficha não encontrada." };
+    if (data.versaoModelo && data.versaoModelo !== modelo.updated_at) {
+      return { ok: false as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
+    }
 
     const secoes = parseEstrutura(modelo.estrutura);
     const respostas = sanitizarRespostas(secoes, data.respostas);

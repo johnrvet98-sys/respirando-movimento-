@@ -10,6 +10,7 @@ import { camposFaltando, parseEstrutura, type Respostas } from "@/lib/avaliacao"
 import { errMsg, fmtDate, idade } from "@/lib/format";
 import { Card, Field, NativeSelect, Pill } from "@/components/kit";
 import { AvaliacaoLeitura, FormRenderer } from "@/components/avaliacao/FormRenderer";
+import { FotosAvaliacao } from "@/components/avaliacao/FotosAvaliacao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
@@ -148,6 +149,8 @@ function AvaliacaoPage() {
           </div>
         )}
       </Card>
+
+      {me.isClinico && <FotosAvaliacao key={a.id} avaliacaoId={a.id} pacienteId={a.paciente_id} />}
 
       {editando ? (
         <>

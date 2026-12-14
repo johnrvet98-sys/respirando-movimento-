@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Activity, ArrowLeft, ArrowRight, ClipboardCheck, Dumbbell, FilePlus2, History, ListChecks, MapPin, Search } from "lucide-react";
+import { Activity, ArrowLeft, ArrowRight, ClipboardCheck, Dumbbell, FilePlus2, History, ListChecks, MapPin, Plus, Search, Trash2 } from "lucide-react";
 import { Card, Field, NativeSelect, Empty, Pill, Modal } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,13 +23,18 @@ import { RevisaoFichaClinica, VersionamentoFichaClinica } from "@/components/Rev
 import { DemonstracaoClinicaRascunho } from "@/components/DemonstracaoClinicaRascunho";
 import { CamposClinicosFicha } from "@/components/CamposClinicosFicha";
 import { TestesEspeciaisPaciente } from "@/components/TestesEspeciaisPaciente";
-import type { PacienteRow } from "@/integrations/supabase/types";
+import { EditorPergunta } from "@/components/avaliacao/EditorPergunta";
+import { FormRenderer } from "@/components/avaliacao/FormRenderer";
+import { novoId, parseEstrutura, TIPOS_CAMPO, type Campo, type Respostas } from "@/lib/avaliacao";
+import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
+import type { AssistenteBibliotecaRow, Json, PacienteRow } from "@/integrations/supabase/types";
 
 export const categorias = ["Protocolos","Conduta clínica","Guias rápidos","Decisão clínica","Exercícios","Testes especiais","Escalas clínicas","Materiais para pacientes"] as const;
 export type CategoriaClinica = (typeof categorias)[number];
 export const regioes = ["Coluna","Ombro","Cotovelo","Punho e mão","Quadril","Joelho","Tornozelo e pé","Fraturas","Geral"];
 const urlDaDemonstracao = "Referência da demonstração";
 const creditoDaDemonstracao = "Crédito e licença da demonstração";
+const chavePerguntas = "Perguntas do exercício";
 const categoriasComDemonstracao: readonly CategoriaClinica[] = [
   "Testes especiais", "Exercícios", "Materiais para pacientes",
 ];
@@ -58,6 +63,73 @@ const campos: Record<string,string[]> = {
 function Campos({ categoria, dados, setDados }: {categoria:string;dados:Record<string,string>;setDados:(d:Record<string,string>)=>void}) {
   return <div className="grid gap-3 sm:grid-cols-2">{(campos[categoria] ?? ["Observações"]).map(k=><Field key={k} label={k}><Textarea value={dados[k] ?? ""} onChange={e=>setDados({...dados,[k]:e.target.value})}/></Field>)}</div>;
 }
+
+function dadosDoRascunho(conteudo: Json, categoria: CategoriaClinica) {
+  const dados = conteudo && typeof conteudo === "object" && !Array.isArray(conteudo) ? conteudo : {};
+  if (categoria !== "Exercícios") return { dados: dados as Record<string, string> };
+  const { [chavePerguntas]: perguntas, ...campos } = dados;
+  return {
+    dados: campos as Record<string, string>,
+    perguntas: parseEstrutura([{ id: "exercicio", titulo: chavePerguntas, campos: perguntas }])[0]?.campos ?? [],
+  };
+}
+
+function resumoParaRevisao(ficha: AssistenteBibliotecaRow) {
+  if (ficha.categoria !== "Exercícios") return ficha;
+  const { dados, perguntas } = dadosDoRascunho(ficha.conteudo, ficha.categoria);
+  if (!perguntas?.length) return ficha;
+  const resumo = perguntas.map((pergunta) => [
+    pergunta.rotulo,
+    TIPOS_CAMPO.find((tipo) => tipo.value === pergunta.tipo)?.label,
+    pergunta.opcoes?.join(", "),
+    pergunta.obrigatorio && "Resposta obrigatória",
+    pergunta.observacao && "Observação opcional",
+  ].filter(Boolean).join(" · ")).join("\n");
+  return { ...ficha, conteudo: { ...dados, [chavePerguntas]: resumo } };
+}
+
+function PreviaPerguntasExercicio({ perguntas }: { perguntas: Campo[] }) {
+  const [respostas, setRespostas] = useState<Respostas>({});
+  return (
+    <details className="rounded-lg border p-3" onKeyDown={(evento) => {
+      if (evento.key === "Enter" && evento.target instanceof HTMLInputElement) evento.preventDefault();
+    }}>
+      <summary className="cursor-pointer text-sm font-semibold text-primary">Prévia das perguntas</summary>
+      <p className="my-2 text-xs text-muted-foreground">As respostas da prévia são descartadas ao fechar o editor ou sair da página.</p>
+      <FormRenderer secoes={[{ id: "exercicio", titulo: chavePerguntas, campos: perguntas.map(limparPergunta) }]} respostas={respostas} onChange={setRespostas} />
+    </details>
+  );
+}
+
+function PerguntasRascunhoExercicio({ perguntas, onChange }: { perguntas: Campo[]; onChange: (perguntas: Campo[]) => void }) {
+  const [perguntaNovaId, setPerguntaNovaId] = useState<string>();
+  const validas = perguntas.filter((pergunta) => !problemaPergunta(pergunta));
+  return (
+    <fieldset className="min-w-0 space-y-3 rounded-lg border p-3">
+      <legend className="px-1 text-sm font-semibold">{chavePerguntas}</legend>
+      {perguntas.map((pergunta, indice) => (
+        <fieldset key={pergunta.id} aria-label={`Pergunta ${indice + 1}`} className="min-w-0 space-y-2 rounded-lg border bg-card p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Pergunta {indice + 1}</span>
+            <Button type="button" variant="ghost" size="icon" className="text-destructive" aria-label={`Remover pergunta ${indice + 1}`} onClick={() => onChange(perguntas.filter((item) => item.id !== pergunta.id))}>
+              <Trash2 />
+            </Button>
+          </div>
+          <EditorPergunta pergunta={pergunta} focarEnunciado={pergunta.id === perguntaNovaId} onChange={(nova) => onChange(perguntas.map((item) => item.id === pergunta.id ? nova : item))} />
+        </fieldset>
+      ))}
+      <Button type="button" variant="outline" size="sm" onClick={() => {
+        const id = novoId();
+        setPerguntaNovaId(id);
+        onChange([...perguntas, { id, rotulo: "", tipo: "texto" }]);
+      }}>
+        <Plus /> Adicionar pergunta
+      </Button>
+      {validas.length > 0 && <PreviaPerguntasExercicio perguntas={validas} />}
+    </fieldset>
+  );
+}
+
 const fasesDoProtocolo = ["Fase aguda", "Fase subaguda", "Reabilitação", "Retorno funcional"] as const;
 const resumoDoProtocolo = ["Objetivos", "Contraindicações", "Critérios de progressão e alta"] as const;
 type TopicoCatalogo = { regiao: string; titulo: string };
@@ -82,6 +154,7 @@ export function BibliotecaClinica({
   );
   const tituloDetalhe = useRef<HTMLHeadingElement>(null);
   const tituloCatalogo = useRef<HTMLHeadingElement>(null);
+  const salvando = useRef(false);
   const [rascunho, setRascunho] = useState<EditorClinico | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -135,11 +208,19 @@ export function BibliotecaClinica({
   }
 
   async function salvar() {
-    if (!rascunho || busy) return;
+    if (!rascunho || salvando.current) return;
     const { id, regiao, titulo, referencia, dados, versaoEdicao } = rascunho;
-    if (!titulo.trim() || !regiao || !Object.values(dados).some((valor) => valor.trim())) {
-      toast.error("Informe título, região e conteúdo.");
+    const perguntas = categoria === "Exercícios" ? rascunho.perguntas ?? [] : [];
+    if (!titulo.trim() || !regiao || (!perguntas.length && !Object.values(dados).some((valor) => typeof valor === "string" && valor.trim()))) {
+      toast.error(categoria === "Exercícios" ? "Informe o nome, a região e o conteúdo do exercício." : "Informe título, região e conteúdo.");
       return;
+    }
+    for (const [indice, pergunta] of perguntas.entries()) {
+      const problema = problemaPergunta(pergunta);
+      if (problema) {
+        toast.error(`Pergunta ${indice + 1}. ${problema}`);
+        return;
+      }
     }
 
     const endereco = dados[urlDaDemonstracao]?.trim();
@@ -149,9 +230,11 @@ export function BibliotecaClinica({
       return;
     }
 
+    salvando.current = true;
     setBusy(true);
     try {
-      const row = { categoria, regiao, titulo: titulo.trim(), conteudo: dados, referencia: referencia.trim() };
+      const conteudo = perguntas.length ? { ...dados, [chavePerguntas]: perguntas.map(limparPergunta) } : dados;
+      const row = { categoria, regiao, titulo: titulo.trim(), conteudo, referencia: referencia.trim() };
       if (id) {
         if (versaoEdicao === undefined) {
           toast.error("Recarregue o aplicativo antes de editar a ficha.");
@@ -170,11 +253,13 @@ export function BibliotecaClinica({
         if (error) throw error;
       }
       setRascunho(null);
+      await qc.cancelQueries({ queryKey: ["assistente-biblioteca"] });
       await qc.invalidateQueries({ queryKey: ["assistente-biblioteca"] });
       toast.success("Rascunho salvo.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar.");
     } finally {
+      salvando.current = false;
       setBusy(false);
     }
   }
@@ -304,7 +389,7 @@ export function BibliotecaClinica({
                 <Pill className="ml-2 bg-muted text-muted-foreground">{item.estado} · {item.regiao}</Pill>
               </summary>
               <div className="space-y-3 border-t p-4">
-                <CamposFicha conteudo={item.conteudo as Record<string, string>} categoria={categoria} />
+                <CamposFicha conteudo={item.conteudo} categoria={categoria} />
                 <p className="break-words text-xs text-muted-foreground">Referência · {item.referencia || "Não informada"}</p>
                 {item.estado === "rascunho" && (
                   <div className="flex flex-wrap gap-2">
@@ -315,12 +400,12 @@ export function BibliotecaClinica({
                         regiao: item.regiao,
                         titulo: item.titulo,
                         referencia: item.referencia,
-                        dados: item.conteudo as Record<string, string>,
+                        ...dadosDoRascunho(item.conteudo, categoria),
                       })}>
                         Editar rascunho
                       </Button>
                     )}
-                    <RevisaoFichaClinica ficha={item} />
+                    <RevisaoFichaClinica ficha={resumoParaRevisao(item)} />
                   </div>
                 )}
                 <VersionamentoFichaClinica
@@ -334,7 +419,7 @@ export function BibliotecaClinica({
 
       <Modal open={!!rascunho} onClose={() => { if (!busy) setRascunho(null); }} title={rascunho?.id ? "Editar rascunho" : "Novo rascunho"} wide>
         {rascunho && (
-          <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
+          <form noValidate={categoria === "Exercícios"} className="space-y-3" onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
             <fieldset disabled={busy} className="space-y-3">
               <Field label="Região">
                 <NativeSelect required value={rascunho.regiao} onChange={(event) => setRascunho({ ...rascunho, regiao: event.target.value })}>
@@ -343,10 +428,13 @@ export function BibliotecaClinica({
                   {regioes.map((regiao) => <option key={regiao}>{regiao}</option>)}
                 </NativeSelect>
               </Field>
-              <Field label="Título">
+              <Field label={categoria === "Exercícios" ? "Nome do exercício" : "Título"}>
                 <Input required value={rascunho.titulo} onChange={(event) => setRascunho({ ...rascunho, titulo: event.target.value })} />
               </Field>
               <Campos categoria={categoria} dados={rascunho.dados} setDados={(dados) => setRascunho({ ...rascunho, dados })} />
+              {categoria === "Exercícios" && (
+                <PerguntasRascunhoExercicio perguntas={rascunho.perguntas ?? []} onChange={(perguntas) => setRascunho({ ...rascunho, perguntas })} />
+              )}
               {categoriasComDemonstracao.includes(categoria) && (
                 <fieldset className="space-y-3 rounded-lg border p-3">
                   <legend className="px-1 text-sm font-semibold">Demonstração (opcional)</legend>
@@ -385,14 +473,18 @@ type EditorClinico = {
   titulo: string;
   referencia: string;
   dados: Record<string, string>;
+  perguntas?: Campo[];
 };
 
-function CamposFicha({ conteudo, categoria }: { conteudo: Record<string, string>; categoria?: string }) {
+function CamposFicha({ conteudo, categoria }: { conteudo: Json; categoria?: string }) {
+  if (!conteudo || typeof conteudo !== "object" || Array.isArray(conteudo)) return null;
+  const perguntas = categoria === "Exercícios" ? dadosDoRascunho(conteudo, categoria).perguntas ?? [] : [];
   const demonstracao = linkDaDemonstracao(conteudo?.[urlDaDemonstracao]);
   const credito = conteudo?.[creditoDaDemonstracao];
-  const camposVisiveis = Object.fromEntries(Object.entries(conteudo ?? {}).filter(([campo, valor]) =>
-    campo !== urlDaDemonstracao && campo !== creditoDaDemonstracao && typeof valor === "string",
-  ));
+  const camposVisiveis = Object.fromEntries(Object.entries(conteudo).filter((entrada): entrada is [string, string] => {
+    const [campo, valor] = entrada;
+    return campo !== urlDaDemonstracao && campo !== creditoDaDemonstracao && typeof valor === "string";
+  }));
   return (
     <>
       {categoria === "Protocolos" ? (
@@ -400,6 +492,7 @@ function CamposFicha({ conteudo, categoria }: { conteudo: Record<string, string>
       ) : (
         <CamposClinicosFicha conteudo={camposVisiveis} {...(categoria ? { categoria } : {})} />
       )}
+      {perguntas.length > 0 && <PreviaPerguntasExercicio perguntas={perguntas} />}
       {demonstracao && typeof credito === "string" && credito.trim() && (
         <div className="my-3 rounded-lg border p-3 text-sm">
           <a href={demonstracao} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">

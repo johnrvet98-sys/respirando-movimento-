@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { novoId, TIPOS_CAMPO, type Campo, type Secao, type TipoCampo } from "@/lib/avaliacao";
+import { useState } from "react";
+import { novoId, type Campo, type Secao } from "@/lib/avaliacao";
+import { Field } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { NativeSelect } from "@/components/kit";
+import { EditorPergunta } from "@/components/avaliacao/EditorPergunta";
 
 function mover<T>(arr: T[], i: number, d: -1 | 1): T[] {
   const j = i + d;
@@ -13,88 +14,140 @@ function mover<T>(arr: T[], i: number, d: -1 | 1): T[] {
   return c;
 }
 
-const COM_OPCOES: TipoCampo[] = ["escolha_unica", "multipla_escolha"];
+export function ModeloEditor({
+  secoes,
+  onChange,
+}: {
+  secoes: Secao[];
+  onChange: (s: Secao[]) => void;
+}) {
+  const [perguntaNovaId, setPerguntaNovaId] = useState<string>();
+  const setSecao = (i: number, patch: Partial<Secao>) =>
+    onChange(secoes.map((s, k) => (k === i ? { ...s, ...patch } : s)));
+  const setCampo = (i: number, j: number, pergunta: Campo) =>
+    setSecao(i, { campos: (secoes[i]?.campos ?? []).map((c, k) => (k === j ? pergunta : c)) });
 
-/** Editor visual das seções e perguntas de um modelo de avaliação. */
-export function ModeloEditor({ secoes, onChange }: { secoes: Secao[]; onChange: (s: Secao[]) => void }) {
-  const setSecao = (i: number, patch: Partial<Secao>) => onChange(secoes.map((s, k) => (k === i ? { ...s, ...patch } : s)));
-  const setCampo = (i: number, j: number, patch: Partial<Campo>) =>
-    setSecao(i, { campos: (secoes[i]?.campos ?? []).map((c, k) => (k === j ? { ...c, ...patch } : c)) });
+  function adicionarPergunta(secao: Secao, i: number) {
+    const id = novoId();
+    setPerguntaNovaId(id);
+    setSecao(i, { campos: [...secao.campos, { id, rotulo: "", tipo: "texto" }] });
+  }
 
   return (
     <div className="space-y-4">
-      {secoes.map((s, i) => (
-        <div key={s.id} className="rounded-xl border bg-muted/30 p-4">
-          <div className="flex items-center gap-2">
-            <Input value={s.titulo} onChange={(e) => setSecao(i, { titulo: e.target.value })} placeholder="Título da seção" className="font-semibold" />
-            <Button size="icon" variant="ghost" onClick={() => onChange(mover(secoes, i, -1))} aria-label="Subir seção"><ArrowUp /></Button>
-            <Button size="icon" variant="ghost" onClick={() => onChange(mover(secoes, i, 1))} aria-label="Descer seção"><ArrowDown /></Button>
-            <Button size="icon" variant="ghost" className="text-destructive" onClick={() => onChange(secoes.filter((_, k) => k !== i))} aria-label="Remover seção">
-              <Trash2 />
-            </Button>
+      {secoes.map((secao, i) => (
+        <section
+          key={secao.id}
+          aria-label={secao.titulo || "Seção sem título"}
+          className="space-y-3 rounded-xl border bg-muted/30 p-3 sm:p-4"
+        >
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Título da seção" className="min-w-[min(100%,14rem)] flex-1">
+              <Input
+                value={secao.titulo}
+                onChange={(e) => setSecao(i, { titulo: e.target.value })}
+                className="font-semibold"
+              />
+            </Field>
+            <div className="flex gap-1">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                disabled={i === 0}
+                onClick={() => onChange(mover(secoes, i, -1))}
+                aria-label="Subir seção"
+              >
+                <ArrowUp />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                disabled={i >= secoes.length - 1}
+                onClick={() => onChange(mover(secoes, i, 1))}
+                aria-label="Descer seção"
+              >
+                <ArrowDown />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => onChange(secoes.filter((_, k) => k !== i))}
+                aria-label="Remover seção"
+              >
+                <Trash2 />
+              </Button>
+            </div>
           </div>
 
-          <div className="mt-3 space-y-2">
-            {s.campos.map((c, j) => (
-              <div key={c.id} className="rounded-lg border bg-card p-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input value={c.rotulo} onChange={(e) => setCampo(i, j, { rotulo: e.target.value })} placeholder="Pergunta" className="min-w-48 flex-1" />
-                  <NativeSelect value={c.tipo} onChange={(e) => setCampo(i, j, { tipo: e.target.value as TipoCampo })} className="w-44">
-                    {TIPOS_CAMPO.map((t) => (
-                      <option key={t.value} value={t.value}>{t.label}</option>
-                    ))}
-                  </NativeSelect>
-                  <label className="flex items-center gap-1.5 text-xs">
-                    <input type="checkbox" checked={Boolean(c.obrigatorio)} onChange={(e) => setCampo(i, j, { obrigatorio: e.target.checked })} />
-                    Obrigatória
-                  </label>
-                  <Button size="icon" variant="ghost" onClick={() => setSecao(i, { campos: mover(s.campos, j, -1) })} aria-label="Subir"><ArrowUp /></Button>
-                  <Button size="icon" variant="ghost" onClick={() => setSecao(i, { campos: mover(s.campos, j, 1) })} aria-label="Descer"><ArrowDown /></Button>
+          {secao.campos.map((pergunta, j) => (
+            <fieldset
+              key={pergunta.id}
+              className="min-w-0 space-y-2 rounded-lg border bg-card p-3"
+              aria-label={`Pergunta ${j + 1}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-semibold">Pergunta {j + 1}</span>
+                <div className="flex gap-1">
                   <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={j === 0}
+                    onClick={() => setSecao(i, { campos: mover(secao.campos, j, -1) })}
+                    aria-label="Subir pergunta"
+                  >
+                    <ArrowUp />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={j >= secao.campos.length - 1}
+                    onClick={() => setSecao(i, { campos: mover(secao.campos, j, 1) })}
+                    aria-label="Descer pergunta"
+                  >
+                    <ArrowDown />
+                  </Button>
+                  <Button
+                    type="button"
                     size="icon"
                     variant="ghost"
                     className="text-destructive"
-                    onClick={() => setSecao(i, { campos: s.campos.filter((_, k) => k !== j) })}
+                    onClick={() => setSecao(i, { campos: secao.campos.filter((_, k) => k !== j) })}
                     aria-label="Remover pergunta"
                   >
                     <Trash2 />
                   </Button>
                 </div>
-                {COM_OPCOES.includes(c.tipo) && (
-                  <Textarea
-                    rows={2}
-                    className="mt-2 text-xs"
-                    placeholder="Opções, uma por linha"
-                    value={(c.opcoes ?? []).join("\n")}
-                    onChange={(e) => setCampo(i, j, { opcoes: e.target.value.split("\n").map((x) => x.trimStart()).filter((x, k, a) => x !== "" || k === a.length - 1) })}
-                  />
-                )}
               </div>
-            ))}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setSecao(i, { campos: [...s.campos, { id: novoId(), rotulo: "", tipo: "texto" }] })}
-            >
-              <Plus /> Pergunta
-            </Button>
-          </div>
-        </div>
+              <EditorPergunta
+                pergunta={pergunta}
+                onChange={(nova) => setCampo(i, j, nova)}
+                focarEnunciado={pergunta.id === perguntaNovaId}
+              />
+            </fieldset>
+          ))}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => adicionarPergunta(secao, i)}
+          >
+            <Plus /> Adicionar pergunta
+          </Button>
+        </section>
       ))}
-      <Button variant="secondary" onClick={() => onChange([...secoes, { id: novoId("s"), titulo: "Nova seção", campos: [] }])}>
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => onChange([...secoes, { id: novoId("s"), titulo: "Nova seção", campos: [] }])}
+      >
         <Plus /> Adicionar seção
       </Button>
     </div>
   );
-}
-
-/** Remove linhas vazias das opções antes de salvar. */
-export function limparEstrutura(secoes: Secao[]): Secao[] {
-  return secoes.map((s) => ({
-    ...s,
-    titulo: s.titulo.trim(),
-    campos: s.campos
-      .filter((c) => c.rotulo.trim())
-      .map((c) => ({ ...c, rotulo: c.rotulo.trim(), ...(c.opcoes ? { opcoes: c.opcoes.map((o) => o.trim()).filter(Boolean) } : {}) })),
-  }));
 }

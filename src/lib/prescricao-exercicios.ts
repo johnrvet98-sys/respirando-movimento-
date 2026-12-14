@@ -1,4 +1,6 @@
 import type { Json } from "@/integrations/supabase/types";
+import { camposFaltando, parseEstrutura, respostaVazia, sanitizarRespostas, type Campo, type Respostas, type Secao } from "@/lib/avaliacao";
+import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
 
 export type ExercicioPrescrito = {
   id: string;
@@ -14,7 +16,13 @@ export type ExercicioPrescrito = {
   intervalo?: string;
   progressao?: string;
   regressao?: string;
+  perguntas?: Campo[];
+  respostas?: Respostas;
 };
+
+export function secoesDoExercicio(perguntas: Campo[]): Secao[] {
+  return [{ id: "perguntas", titulo: "Respostas internas", campos: perguntas }];
+}
 
 export function validarPlano(titulo: string, itens: readonly ExercicioPrescrito[]): string | null {
   if (!titulo.trim()) return "Informe o título do plano.";
@@ -25,6 +33,16 @@ export function validarPlano(titulo: string, itens: readonly ExercicioPrescrito[
     }
     if (!item.repeticoes.trim() && !item.duracao.trim()) {
       return "Informe repetições ou duração de cada exercício.";
+    }
+    if (item.perguntas?.length) {
+      const erro = item.perguntas.map(problemaPergunta).find(Boolean);
+      if (erro) return `${item.nome.trim()} · ${erro}`;
+      const secoes = secoesDoExercicio(item.perguntas.map(limparPergunta));
+      const respostas = sanitizarRespostas(secoes, item.respostas);
+      if (Object.values(respostas).some((valor) => !respostaVazia(valor))) {
+        const faltando = camposFaltando(secoes, respostas);
+        if (faltando.length) return `${item.nome.trim()} · Preencha: ${faltando.join(", ")}.`;
+      }
     }
   }
   return null;
@@ -53,7 +71,18 @@ export function formatarPlano(itens: readonly ExercicioPrescrito[]): string {
 export function dadosPrescricao(itens: ExercicioPrescrito[], versaoAnteriorId: string | null) {
   return {
     Plano: formatarPlano(itens),
-    prescricao: { itens, versao_anterior_id: versaoAnteriorId },
+    prescricao: { itens: itens.map(prepararExercicio), versao_anterior_id: versaoAnteriorId },
+  };
+}
+
+function prepararExercicio({ perguntas, respostas, ...exercicio }: ExercicioPrescrito): ExercicioPrescrito {
+  if (!perguntas?.length) return exercicio;
+  const campos = perguntas.map(limparPergunta);
+  const validas = sanitizarRespostas(secoesDoExercicio(campos), respostas);
+  return {
+    ...exercicio,
+    perguntas: campos,
+    ...(Object.values(validas).some((valor) => !respostaVazia(valor)) ? { respostas: validas } : {}),
   };
 }
 
@@ -70,6 +99,12 @@ function exercicioValido(valor: Json): valor is ExercicioPrescrito {
       .every((campo) => valor[campo] === undefined || typeof valor[campo] === "string");
 }
 
+function lerExercicio(exercicio: ExercicioPrescrito): ExercicioPrescrito {
+  const campos = parseEstrutura([{ id: "perguntas", titulo: "Respostas internas", campos: exercicio.perguntas }])[0]?.campos ?? [];
+  const { perguntas: _perguntas, respostas, ...dados } = exercicio;
+  return prepararExercicio({ ...dados, perguntas: campos, ...(respostas ? { respostas } : {}) });
+}
+
 export function lerPrescricao(dados: Json) {
   if (!objeto(dados) || typeof dados["Plano"] !== "string") return null;
   const prescricao = objeto(dados["prescricao"]) ? dados["prescricao"] : null;
@@ -77,7 +112,7 @@ export function lerPrescricao(dados: Json) {
   const versaoAnteriorId = prescricao?.["versao_anterior_id"];
   return {
     texto: dados["Plano"],
-    itens: Array.isArray(itens) && itens.every(exercicioValido) ? itens : null,
+    itens: Array.isArray(itens) && itens.every(exercicioValido) ? itens.map(lerExercicio) : null,
     versaoAnteriorId: typeof versaoAnteriorId === "string" ? versaoAnteriorId : null,
   };
 }

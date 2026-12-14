@@ -131,7 +131,9 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
         return;
       }
       try {
-        const resultado = await enviarFichaPublica({ data: { token, respostas } });
+        const resultado = await enviarFichaPublica({
+          data: { token, respostas, ...(info.modelo.versao ? { versaoModelo: info.modelo.versao } : {}) },
+        });
         if (resultado.ok) setOk(true);
         else if (resultado.conferir) {
           setPendente(true);
