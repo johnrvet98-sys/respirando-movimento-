@@ -133,7 +133,10 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
       try {
         const resultado = await enviarFichaPublica({ data: { token, respostas } });
         if (resultado.ok) setOk(true);
-        else setErro(resultado.error);
+        else if (resultado.conferir) {
+          setPendente(true);
+          await conferirEnvio();
+        } else setErro(resultado.error);
       } catch {
         setPendente(true);
         await conferirEnvio();

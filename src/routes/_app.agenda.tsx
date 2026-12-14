@@ -66,7 +66,7 @@ function Agenda() {
   const dias = useMemo(() => {
     if (visao === "dia") return [data];
     const seg = startOfWeekISO(data);
-    return Array.from({ length: 6 }, (_, i) => addDaysISO(seg, i)); // segunda a sábado
+    return Array.from({ length: 7 }, (_, i) => addDaysISO(seg, i));
   }, [data, visao]);
 
   const de = localToISO(dias[0] ?? data, "00:00");
@@ -122,7 +122,7 @@ function Agenda() {
       <PageHeader
         title="Agenda"
         actions={
-          <Button onClick={() => setDraft({ data })}>
+          <Button onClick={() => setDraft({ data, ...(filtroProf !== "todos" ? { profissional_id: filtroProf } : {}) })}>
             <Plus /> Novo agendamento
           </Button>
         }

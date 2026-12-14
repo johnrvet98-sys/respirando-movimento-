@@ -155,6 +155,16 @@ describe("ficha digital", () => {
     expect(mocks.carregarFicha).toHaveBeenCalledTimes(2);
   });
 
+  it("confere o recebimento quando o próprio servidor informa um envio em andamento", async () => {
+    mocks.enviarFicha.mockResolvedValueOnce({ ok: false, conferir: true });
+    mocks.carregarFicha.mockResolvedValueOnce({ status: "respondido" });
+    abrirFichaComNome();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+    expect(await screen.findByRole("heading", { name: "Ficha recebida" })).toBeInTheDocument();
+    expect(mocks.enviarFicha).toHaveBeenCalledTimes(1);
+    expect(mocks.carregarFicha).toHaveBeenCalledWith({ data: { token } });
+  });
+
   it("mantém as respostas editáveis quando a clínica ainda aguarda o envio", async () => {
     mocks.enviarFicha.mockRejectedValue(new Error("conexão interrompida"));
     mocks.carregarFicha.mockResolvedValue({ status: "ok" });

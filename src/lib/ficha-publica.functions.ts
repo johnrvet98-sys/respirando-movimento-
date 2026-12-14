@@ -2,6 +2,7 @@
 // aleatório do link, validado no servidor com a chave de serviço.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { Json } from "@/integrations/supabase/types";
 
 export const tokenFichaPublica = z.string().regex(/^[a-f0-9]{48}$/);
 const Token = z.object({ token: tokenFichaPublica });
@@ -39,71 +40,46 @@ export const enviarFichaPublica = createServerFn({ method: "POST" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { parseEstrutura, sanitizarRespostas, camposFaltando } = await import("@/lib/avaliacao");
 
-    const { data: link } = await db
+    const { data: link, error: erroConsulta } = await db
       .from("avaliacao_links")
-      .select("id, modelo_id, paciente_id, lead_id, nome_destinatario, expira_em, usado_em, avaliacao_modelos(nome, estrutura)")
+      .select("modelo_id, expira_em, usado_em, avaliacao_id, avaliacao_modelos(estrutura, ativo)")
       .eq("token", data.token)
       .maybeSingle();
-    if (!link || link.usado_em || new Date(link.expira_em).getTime() < Date.now()) {
+    if (erroConsulta) throw new Error("Não foi possível consultar a ficha agora.");
+    if (link?.avaliacao_id) return { ok: true as const };
+    if (link?.usado_em) return { ok: false as const, conferir: true as const };
+    if (!link || new Date(link.expira_em).getTime() <= Date.now()) {
       return { ok: false as const, error: "Este link não está mais disponível." };
     }
-    const m = link.avaliacao_modelos as { nome: string; estrutura: unknown } | null;
-    if (!m) return { ok: false as const, error: "Ficha não encontrada." };
+    const modelo = link.avaliacao_modelos;
+    if (!modelo?.ativo) return { ok: false as const, error: "Ficha não encontrada." };
 
-    const secoes = parseEstrutura(m.estrutura);
+    const secoes = parseEstrutura(modelo.estrutura);
     const respostas = sanitizarRespostas(secoes, data.respostas);
     const faltando = camposFaltando(secoes, respostas);
     if (faltando.length) return { ok: false as const, error: `Preencha: ${faltando.join(", ")}` };
 
-    // Trava o link antes de gravar para não aceitar dois envios.
-    const { data: lock } = await db
-      .from("avaliacao_links")
-      .update({ usado_em: new Date().toISOString() })
-      .eq("id", link.id)
-      .is("usado_em", null)
-      .select("id")
-      .maybeSingle();
-    if (!lock) return { ok: false as const, error: "Esta ficha já foi enviada." };
-
-    let pacienteId = link.paciente_id;
-    if (!pacienteId && link.lead_id) {
-      const { data: lead } = await db.from("leads").select("*").eq("id", link.lead_id).single();
-      if (lead?.paciente_id) pacienteId = lead.paciente_id;
-      else if (lead) {
-        const { data: p } = await db
-          .from("pacientes")
-          .insert({ nome: lead.nome, telefone: lead.telefone, telefone_e164: lead.telefone_e164, email: lead.email, origem: lead.origem })
-          .select("id")
-          .single();
-        pacienteId = p?.id ?? null;
-        if (pacienteId) await db.from("leads").update({ paciente_id: pacienteId }).eq("id", lead.id);
-      }
+    const { data: resultado, error } = await db.rpc("registrar_ficha_publica", {
+      _token: data.token,
+      _modelo: link.modelo_id,
+      _estrutura_original: modelo.estrutura,
+      _modelo_snapshot: secoes as unknown as Json,
+      _respostas: respostas as Json,
+    });
+    if (error) throw new Error("Não foi possível confirmar o envio agora.");
+    switch (resultado) {
+      case "salvo":
+      case "respondido":
+        return { ok: true as const };
+      case "processando":
+        return { ok: false as const, conferir: true as const };
+      case "modelo_alterado":
+        return { ok: false as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
+      case "sem_paciente":
+        return { ok: false as const, error: "Link sem paciente vinculado. Fale com a clínica." };
+      case "indisponivel":
+        return { ok: false as const, error: "Este link não está mais disponível." };
+      default:
+        throw new Error("Não foi possível confirmar o envio agora.");
     }
-    if (!pacienteId) {
-      await db.from("avaliacao_links").update({ usado_em: null }).eq("id", link.id);
-      return { ok: false as const, error: "Link sem paciente vinculado. Fale com a clínica." };
-    }
-
-    const { data: av, error } = await db
-      .from("avaliacoes")
-      .insert({
-        paciente_id: pacienteId,
-        modelo_id: link.modelo_id,
-        modelo_nome: m.nome,
-        modelo_snapshot: secoes as never,
-        respostas: respostas as never,
-        status: "finalizada",
-        origem: "link_publico",
-      })
-      .select("id")
-      .single();
-    if (error || !av) {
-      await db.from("avaliacao_links").update({ usado_em: null }).eq("id", link.id);
-      return { ok: false as const, error: "Não foi possível salvar. Tente novamente." };
-    }
-    await db.from("avaliacao_links").update({ avaliacao_id: av.id }).eq("id", link.id);
-    if (link.lead_id) {
-      await db.from("lead_atividades").insert({ lead_id: link.lead_id, tipo: "sistema", descricao: `Ficha "${m.nome}" preenchida pelo link` });
-    }
-    return { ok: true as const };
   });

@@ -314,6 +314,10 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      registrar_ficha_publica: {
+        Args: { _token: string; _modelo: string; _estrutura_original: Json; _modelo_snapshot: Json; _respostas: Json };
+        Returns: string;
+      };
       portal_exercicios_registrar_relato: {
         Args: {
           _hash: string; _plano: string; _envio: string; _titulo: string;

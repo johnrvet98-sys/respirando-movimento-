@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
@@ -16,7 +16,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { AssinaturasDoRegistro } from "@/components/prontuario/AssinaturasDoRegistro";
 import { GraficosEvolucao } from "@/components/prontuario/GraficosEvolucao";
 
-type Form = { id?: string; data: string; profissional_id: string; agendamento_id: string; conduta: string; dor_eva: number | null; arquivos: File[] };
+type AnexoPendente = { arquivo: File; enviado?: Awaited<ReturnType<typeof enviarArquivo>> };
+type Form = {
+  id?: string;
+  gravado?: boolean;
+  data: string;
+  profissional_id: string;
+  agendamento_id: string;
+  conduta: string;
+  dor_eva: number | null;
+  arquivos: AnexoPendente[];
+};
 
 export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pacienteNome: string }) {
   const qc = useQueryClient();
@@ -25,6 +35,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   const { data: settings } = useSettings();
   const [f, setF] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
+  const gravando = useRef(false);
   const [assinaturaId, setAssinaturaId] = useState<string | null>(null);
 
   const evolucoes = useQuery({
@@ -50,45 +61,77 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
     setF({ id: e.id, data: e.data, profissional_id: e.profissional_id ?? "", agendamento_id: e.agendamento_id ?? "", conduta: e.conduta, dor_eva: e.dor_eva, arquivos: [] });
   }
 
+  function fecharEditor() {
+    if (!gravando.current) setF(null);
+  }
+
   async function salvar() {
-    if (!f) return;
+    if (!f || gravando.current) return;
     if (!f.conduta.trim()) return void toast.error("Descreva a conduta realizada");
+    gravando.current = true;
     setBusy(true);
+    let evolucaoId = f.id;
+    let registroGravado = Boolean(f.gravado);
+    let anexosGravados = false;
     try {
-      const row = {
-        paciente_id: pacienteId,
-        data: f.data,
-        profissional_id: f.profissional_id || null,
-        agendamento_id: f.agendamento_id || null,
-        conduta: f.conduta.trim(),
-        dor_eva: f.dor_eva,
-      };
-      const res = f.id
-        ? await supabase.from("evolucoes").update(row).eq("id", f.id).select("id").single()
-        : await supabase.from("evolucoes").insert({ ...row, created_by: me.userId }).select("id").single();
-      if (res.error || !res.data) throw res.error;
-      for (const file of f.arquivos) {
-        const up = await enviarArquivo(`pacientes/${pacienteId}`, file);
-        const { error } = await supabase.from("paciente_arquivos").insert({
+      if (!registroGravado) {
+        const row = {
           paciente_id: pacienteId,
-          evolucao_id: res.data.id,
-          categoria: file.type.startsWith("image/") ? "foto" : "documento",
-          nome: up.nome,
-          path: up.path,
-          mime: file.type || null,
-          tamanho: file.size,
-          created_by: me.userId,
-        });
-        if (error) throw error;
+          data: f.data,
+          profissional_id: f.profissional_id || null,
+          agendamento_id: f.agendamento_id || null,
+          conduta: f.conduta.trim(),
+          dor_eva: f.dor_eva,
+        };
+        const res = evolucaoId
+          ? await supabase.from("evolucoes").update(row).eq("id", evolucaoId).eq("paciente_id", pacienteId).select("id").single()
+          : await supabase.from("evolucoes").insert({ ...row, created_by: me.userId }).select("id").single();
+        if (res.error) throw res.error;
+        if (!res.data) throw new Error("Não foi possível salvar a evolução.");
+        const idGravado = res.data.id;
+        evolucaoId = idGravado;
+        registroGravado = true;
+        setF((atual) => atual && { ...atual, id: idGravado, gravado: true });
+        void qc.invalidateQueries({ queryKey: ["evolucoes", pacienteId] });
       }
-      toast.success("Evolução salva");
-      void qc.invalidateQueries({ queryKey: ["evolucoes", pacienteId] });
-      void qc.invalidateQueries({ queryKey: ["evolucao-anexos", pacienteId] });
-      void qc.invalidateQueries({ queryKey: ["arquivos", pacienteId] });
+
+      if (!evolucaoId) throw new Error("Não foi possível identificar a evolução.");
+      for (const { arquivo, enviado } of f.arquivos) {
+        const upload = enviado ?? await enviarArquivo(`pacientes/${pacienteId}`, arquivo);
+        if (!enviado) {
+          setF((atual) => atual && {
+            ...atual,
+            arquivos: atual.arquivos.map((item) => item.arquivo === arquivo ? { arquivo, enviado: upload } : item),
+          });
+        }
+        const { error } = await supabase.from("paciente_arquivos").upsert({
+          paciente_id: pacienteId,
+          evolucao_id: evolucaoId,
+          categoria: arquivo.type.startsWith("image/") ? "foto" : "documento",
+          nome: upload.nome,
+          path: upload.path,
+          mime: arquivo.type || null,
+          tamanho: arquivo.size,
+          created_by: me.userId,
+        }, { onConflict: "path", ignoreDuplicates: true });
+        if (error) throw error;
+        anexosGravados = true;
+        setF((atual) => atual && {
+          ...atual,
+          arquivos: atual.arquivos.filter((item) => item.arquivo !== arquivo),
+        });
+      }
+      toast.success(f.gravado ? "Anexos enviados" : "Evolução salva");
       setF(null);
     } catch (e) {
-      toast.error(errMsg(e));
+      if (registroGravado) toast.error(`A evolução foi salva. Os anexos pendentes continuam no editor. ${errMsg(e)}`);
+      else toast.error(errMsg(e));
     } finally {
+      if (anexosGravados) {
+        void qc.invalidateQueries({ queryKey: ["evolucao-anexos", pacienteId] });
+        void qc.invalidateQueries({ queryKey: ["arquivos", pacienteId] });
+      }
+      gravando.current = false;
       setBusy(false);
     }
   }
@@ -121,7 +164,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
     <div>
       <div className="mb-4 flex flex-wrap gap-2">
         <Button onClick={abrirNova}><Plus /> Nova evolução</Button>
-        {lista.length > 0 && <Button variant="outline" onClick={imprimirHistorico}><Printer /> Histórico em PDF</Button>}
+        {evolucoes.isSuccess && lista.length > 0 && <Button variant="outline" onClick={imprimirHistorico}><Printer /> Histórico em PDF</Button>}
       </div>
 
       <GraficosEvolucao
@@ -131,7 +174,14 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
         erroEvolucoes={evolucoes.isError}
       />
 
-      {lista.length === 0 ? (
+      {evolucoes.isPending ? (
+        <p role="status" className="py-3 text-sm text-muted-foreground">Carregando evoluções…</p>
+      ) : evolucoes.isError ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar as evoluções.</p>
+          <Button type="button" size="sm" variant="outline" disabled={evolucoes.isFetching} onClick={() => void evolucoes.refetch()}>Tentar novamente</Button>
+        </div>
+      ) : lista.length === 0 ? (
         <Empty>Nenhuma evolução registrada.</Empty>
       ) : (
         <ol className="relative space-y-4 border-l-2 border-rm-blue/20 pl-5">
@@ -192,44 +242,57 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
         </AssinaturasDoRegistro>
       )}
 
-      <Modal open={f !== null} onClose={() => setF(null)} title={f?.id ? "Editar evolução" : "Nova evolução"} wide>
+      <Modal open={f !== null} onClose={fecharEditor} title={f?.gravado ? "Anexos da evolução" : f?.id ? "Editar evolução" : "Nova evolução"} wide>
         {f && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Data"><Input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Field>
-            <Field label="Fisioterapeuta">
-              <NativeSelect value={f.profissional_id} onChange={(e) => setF({ ...f, profissional_id: e.target.value })}>
-                <option value="">—</option>
-                {profs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
-              </NativeSelect>
-            </Field>
-            <Field label="Atendimento relacionado" className="sm:col-span-2">
-              <NativeSelect value={f.agendamento_id} onChange={(e) => setF({ ...f, agendamento_id: e.target.value })}>
-                <option value="">Nenhum</option>
-                {(atendimentos.data ?? []).map((a) => (
-                  <option key={a.id} value={a.id}>{fmtDate(a.inicio)} {fmtTime(a.inicio)} — {a.servicos?.nome ?? "Atendimento"}</option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field label="Conduta / evolução" className="sm:col-span-2">
-              <Textarea rows={6} placeholder="Descreva as condutas realizadas durante o atendimento e a resposta do paciente." value={f.conduta} onChange={(e) => setF({ ...f, conduta: e.target.value })} />
-            </Field>
-            <Field label="Dor ao final (EVA)" className="sm:col-span-2">
-              <div className="flex flex-wrap gap-1">
-                {Array.from({ length: 11 }, (_, n) => (
-                  <button key={n} type="button" onClick={() => setF({ ...f, dor_eva: f.dor_eva === n ? null : n })} className={`h-8 w-8 rounded-md border text-sm ${f.dor_eva === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{n}</button>
-                ))}
-              </div>
-            </Field>
-            <Field label="Fotos / anexos" className="sm:col-span-2">
-              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
-                <ImagePlus className="h-4 w-4" />
-                {f.arquivos.length ? `${f.arquivos.length} arquivo(s) selecionado(s)` : "Adicionar fotos ou PDF"}
-                <input type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={(e) => setF({ ...f, arquivos: Array.from(e.target.files ?? []) })} />
+          <div className="space-y-4">
+            <fieldset disabled={busy || f.gravado} className="grid min-w-0 gap-3 sm:grid-cols-2">
+              <Field label="Data"><Input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Field>
+              <Field label="Fisioterapeuta">
+                <NativeSelect value={f.profissional_id} onChange={(e) => setF({ ...f, profissional_id: e.target.value })}>
+                  <option value="">—</option>
+                  {profs.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                </NativeSelect>
+              </Field>
+              <Field label="Atendimento relacionado" className="sm:col-span-2">
+                <NativeSelect value={f.agendamento_id} onChange={(e) => setF({ ...f, agendamento_id: e.target.value })}>
+                  <option value="">Nenhum</option>
+                  {(atendimentos.data ?? []).map((a) => (
+                    <option key={a.id} value={a.id}>{fmtDate(a.inicio)} {fmtTime(a.inicio)} — {a.servicos?.nome ?? "Atendimento"}</option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="Conduta / evolução" className="sm:col-span-2">
+                <Textarea rows={6} placeholder="Descreva as condutas realizadas durante o atendimento e a resposta do paciente." value={f.conduta} onChange={(e) => setF({ ...f, conduta: e.target.value })} />
+              </Field>
+              <Field label="Dor ao final (EVA)" className="sm:col-span-2">
+                <div className="flex flex-wrap gap-1">
+                  {Array.from({ length: 11 }, (_, n) => (
+                    <button key={n} type="button" onClick={() => setF({ ...f, dor_eva: f.dor_eva === n ? null : n })} className={`h-8 w-8 rounded-md border text-sm ${f.dor_eva === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{n}</button>
+                  ))}
+                </div>
+              </Field>
+              <label className="block space-y-1.5 sm:col-span-2">
+                <span className="text-xs font-medium text-muted-foreground">Fotos / anexos</span>
+                <span className="flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+                  <ImagePlus aria-hidden="true" className="h-4 w-4" />
+                  {f.arquivos.length ? `${f.arquivos.length} arquivo(s) selecionado(s)` : "Adicionar fotos ou PDF"}
+                  <input type="file" multiple accept="image/*,application/pdf" aria-label="Selecionar fotos ou PDF" className="sr-only" onChange={(e) => {
+                    const arquivos = Array.from(e.target.files ?? [], (arquivo) => ({ arquivo }));
+                    setF((atual) => atual && { ...atual, arquivos });
+                  }} />
+                </span>
               </label>
-            </Field>
-            <div className="flex justify-end gap-2 sm:col-span-2">
-              <Button variant="ghost" onClick={() => setF(null)}>Cancelar</Button>
-              <Button disabled={busy} onClick={() => void salvar()}>{busy ? "Salvando…" : "Salvar evolução"}</Button>
+            </fieldset>
+            {f.gravado && (
+              <p role="status" className="text-sm text-muted-foreground">
+                A evolução foi salva. {f.arquivos.length === 1 ? "Há 1 anexo pendente." : `Há ${f.arquivos.length} anexos pendentes.`}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" disabled={busy} onClick={fecharEditor}>{f.gravado ? "Fechar" : "Cancelar"}</Button>
+              <Button disabled={busy} onClick={() => void salvar()}>
+                {busy ? "Salvando…" : f.gravado ? "Reenviar anexos pendentes" : "Salvar evolução"}
+              </Button>
             </div>
           </div>
         )}

@@ -1,16 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { distribuirSobreposicoes } from "@/lib/agenda-grade";
 import { Route } from "@/routes/_app.agenda";
 
-const { buscar, profissionais } = vi.hoisted(() => ({ buscar: vi.fn(), profissionais: vi.fn() }));
+const { buscar, profissionais, filtrarDe, filtrarAte } = vi.hoisted(() => ({
+  buscar: vi.fn(), profissionais: vi.fn(), filtrarDe: vi.fn(), filtrarAte: vi.fn(),
+}));
 
 vi.mock("@/integrations/supabase/client", () => {
   const consulta = {
     select: () => consulta,
-    gte: () => consulta,
-    lt: () => consulta,
+    gte: (campo: string, valor: string) => { filtrarDe(campo, valor); return consulta; },
+    lt: (campo: string, valor: string) => { filtrarAte(campo, valor); return consulta; },
     order: () => consulta,
     abortSignal: (signal: AbortSignal) => buscar(signal),
   };
@@ -78,6 +80,19 @@ describe("agenda responsiva", { timeout: 15_000 }, () => {
     fireEvent.click(atendimento);
     expect(screen.getByRole("dialog")).toHaveTextContent("Agendamento consulta-1");
     expect(screen.getByRole("button", { name: "Grade" })).toBeEnabled();
+  });
+
+  it("consulta e apresenta o domingo na semana selecionada", async () => {
+    buscar.mockResolvedValue([{
+      ...agendamento, inicio: "2026-12-20T12:00:00Z", fim: "2026-12-20T12:30:00Z",
+    }]);
+    montarAgenda();
+    fireEvent.change(screen.getByLabelText("Data da agenda"), { target: { value: "2026-12-20" } });
+    fireEvent.click(screen.getByRole("button", { name: "semana" }));
+
+    await waitFor(() => expect(filtrarDe).toHaveBeenLastCalledWith("inicio", "2026-12-14T03:00:00.000Z"));
+    expect(filtrarAte).toHaveBeenLastCalledWith("inicio", "2026-12-21T03:00:00.000Z");
+    expect(await screen.findByRole("heading", { name: "domingo, 20 de dezembro" })).toBeInTheDocument();
   });
 
   it("recupera a lista depois de uma falha em vez de exibir agenda vazia", async () => {

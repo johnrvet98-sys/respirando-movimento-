@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { MessageCircle, Printer } from "lucide-react";
 import { Card, Field, NativeSelect } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { imprimir, localEData } from "@/lib/print";
 import { unwrap, useSettings } from "@/lib/queries";
 
 type PacienteComprovante = Pick<PacienteRow, "id" | "nome" | "cpf" | "telefone" | "telefone_e164" | "consentimento_whatsapp_at">;
+const atendimentosPorPagina = 50;
 
 export function ComprovanteServico({ paciente }: { paciente: PacienteComprovante }) {
   const { data: clinica } = useSettings();
@@ -22,13 +23,23 @@ export function ComprovanteServico({ paciente }: { paciente: PacienteComprovante
   const [confirmado, confirmar] = useState(false);
   const [valor, setValor] = useState("");
   const [cpf, incluirCpf] = useState(false);
-  const realizados = useQuery({
+  const mensagemValorId = useId();
+  const realizados = useInfiniteQuery({
     queryKey: ["atendimentos-comprovante", paciente.id],
-    queryFn: () => unwrap(supabase.from("agendamentos").select("id, inicio, servicos(nome, valor)")
-      .eq("paciente_id", paciente.id).eq("status", "compareceu").order("inicio", { ascending: false }).limit(50)),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam: inicio, signal }) => {
+      const itens = await unwrap(supabase.from("agendamentos").select("id, inicio, servicos(nome, valor)")
+        .eq("paciente_id", paciente.id).eq("status", "compareceu")
+        .order("inicio", { ascending: false }).order("id", { ascending: false })
+        .range(inicio, inicio + atendimentosPorPagina).abortSignal(signal));
+      return { itens: itens.slice(0, atendimentosPorPagina), temMais: itens.length > atendimentosPorPagina };
+    },
+    getNextPageParam: (pagina, _paginas, inicio) => pagina.temMais ? inicio + atendimentosPorPagina : undefined,
   });
+  const atendimentos = realizados.data?.pages.flatMap((pagina) => pagina.itens) ?? [];
   const nomeClinica = clinica?.nome ?? "Respirando Movimento";
   const valorNumerico = valorDoServico(valor);
+  const valorInvalido = !!valor.trim() && (valorNumerico === null || valorNumerico <= 0);
   const hoje = todayISO();
   const dadosValidos = !!servico.trim() && !!data && data <= hoje
     && !!dataPagamento && dataPagamento <= hoje && valorNumerico !== null && valorNumerico > 0;
@@ -43,7 +54,7 @@ export function ComprovanteServico({ paciente }: { paciente: PacienteComprovante
   function escolherAtendimento(novoId: string) {
     setId(novoId);
     confirmar(false);
-    const atendimento = realizados.data?.find((item) => item.id === novoId);
+    const atendimento = atendimentos.find((item) => item.id === novoId);
     setServico(atendimento?.servicos?.nome ?? "");
     setData(atendimento ? todayISO(new Date(atendimento.inicio)) : todayISO());
     setValor(atendimento?.servicos?.valor != null ? String(atendimento.servicos.valor).replace(".", ",") : "");
@@ -66,17 +77,27 @@ export function ComprovanteServico({ paciente }: { paciente: PacienteComprovante
         <Field label="Atendimento realizado">
           <NativeSelect value={id} onChange={(e) => escolherAtendimento(e.target.value)}>
             <option value="">Preencher manualmente</option>
-            {(realizados.data ?? []).map((item) => (
+            {atendimentos.map((item) => (
               <option key={item.id} value={item.id}>{fmtDateTime(item.inicio)} · {item.servicos?.nome ?? "Atendimento"}</option>
             ))}
           </NativeSelect>
         </Field>
         {realizados.isPending && <p role="status" className="text-sm text-muted-foreground">Consultando atendimentos…</p>}
-        {realizados.isError && (
+        {realizados.isError && !realizados.isFetchNextPageError && (
           <div className="flex flex-wrap items-center gap-2 text-sm" role="alert">
             Não foi possível consultar os atendimentos.
-            <Button type="button" variant="outline" size="sm" onClick={() => void realizados.refetch()}>Tentar novamente</Button>
+            <Button type="button" variant="outline" size="sm" disabled={realizados.isFetching} onClick={() => void realizados.refetch()}>
+              Tentar novamente
+            </Button>
           </div>
+        )}
+        {realizados.isFetchNextPageError && (
+          <p role="alert" className="text-sm text-destructive">Não foi possível carregar mais atendimentos.</p>
+        )}
+        {realizados.hasNextPage && (
+          <Button type="button" variant="outline" size="sm" disabled={realizados.isFetching} onClick={() => void realizados.fetchNextPage()}>
+            {realizados.isFetchingNextPage ? "Carregando…" : realizados.isFetchNextPageError ? "Tentar carregar mais" : "Carregar atendimentos anteriores"}
+          </Button>
         )}
         <Field label="Serviço realizado">
           <Input value={servico} onChange={(e) => { setServico(e.target.value); confirmar(false); }} maxLength={180} />
@@ -88,9 +109,24 @@ export function ComprovanteServico({ paciente }: { paciente: PacienteComprovante
           <Field label="Data do pagamento">
             <Input type="date" value={dataPagamento} onChange={(e) => { setDataPagamento(e.target.value); confirmar(false); }} max={hoje} />
           </Field>
-          <Field label="Valor recebido (R$)">
-            <Input inputMode="decimal" value={valor} onChange={(e) => { setValor(e.target.value); confirmar(false); }} placeholder="0,00" maxLength={16} />
-          </Field>
+          <div className="space-y-1.5">
+            <Field label="Valor recebido (R$)">
+              <Input
+                inputMode="decimal"
+                value={valor}
+                onChange={(e) => { setValor(e.target.value); confirmar(false); }}
+                placeholder="0,00"
+                maxLength={24}
+                aria-invalid={valorInvalido || undefined}
+                aria-describedby={valorInvalido ? mensagemValorId : undefined}
+              />
+            </Field>
+            {valorInvalido && (
+              <span id={mensagemValorId} className="block text-xs text-destructive">
+                {valorNumerico === null ? "Informe um valor como 1.250,50." : "Informe um valor maior que zero."}
+              </span>
+            )}
+          </div>
         </div>
         {id && <p className="text-sm text-muted-foreground">O valor sugerido vem do cadastro do serviço. Ajuste para o valor recebido.</p>}
         <label className="flex items-center gap-2 text-sm">

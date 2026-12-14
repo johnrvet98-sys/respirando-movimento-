@@ -5,10 +5,14 @@ import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 describe("comprovante de serviço", () => {
   it("aceita centavos e rejeita valores incompletos ou negativos", () => {
     expect(valorDoServico("1.250,50")).toBe(1250.5);
+    expect(valorDoServico("R$\u00A01.250,50")).toBe(1250.5);
+    expect(valorDoServico("1.250")).toBe(1250);
     expect(valorDoServico("89.90")).toBe(89.9);
     expect(valorDoServico("0")).toBe(0);
     expect(valorDoServico("")).toBeNull();
     expect(valorDoServico("-100")).toBeNull();
+    expect(valorDoServico("R$ -1.250,50")).toBeNull();
+    expect(valorDoServico("R$ 1.25.50")).toBeNull();
     expect(valorDoServico("70,555")).toBeNull();
   });
 
