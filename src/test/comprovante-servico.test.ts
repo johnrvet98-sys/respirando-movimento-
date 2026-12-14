@@ -13,10 +13,14 @@ describe("comprovante de serviço", () => {
   });
 
   it("protege o HTML impresso e só inclui o CPF no documento", () => {
-    const dados = { paciente: "<Paciente fictício>", cpf: "000.000.000-00", servico: "Pilates & avaliação", valor: 100, data: "2026-12-12" };
+    const dados = { paciente: "<Paciente fictício>", cpf: "000.000.000-00", servico: "Pilates & avaliação", valor: 100, data: "2026-12-12", dataPagamento: "2026-12-13" };
     expect(htmlComprovante(dados)).toContain("&lt;Paciente fictício&gt;");
     expect(htmlComprovante(dados)).toContain("Pilates &amp; avaliação");
     expect(htmlComprovante(dados)).toContain(dados.cpf);
+    expect(htmlComprovante(dados)).toContain("Confirmamos o recebimento");
+    expect(htmlComprovante(dados)).toContain("Data do pagamento");
+    expect(htmlComprovante(dados)).toContain("13/12/2026");
+    expect(mensagemComprovante("Clínica", dados)).toContain("Recibo de serviço");
     expect(mensagemComprovante("Clínica", dados)).toContain("12/12/2026");
     expect(mensagemComprovante("Clínica", dados)).not.toContain(dados.cpf);
   });
