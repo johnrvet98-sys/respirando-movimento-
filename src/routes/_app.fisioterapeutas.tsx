@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, Eye, KeyRound, Pencil, Plus, Power, ShieldCheck, Stethoscope, Trash2, UserPlus, X } from "lucide-react";
+import { Camera, Check, Eye, KeyRound, Pencil, Plus, Power, ShieldCheck, Stethoscope, Trash2, UserPlus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AppRole, ProfissionalRow, SolicitacaoAcessoRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais } from "@/lib/queries";
@@ -16,7 +16,15 @@ import {
   excluirFisioterapeuta,
 } from "@/lib/fisioterapeutas.functions";
 import { Card, Field, Modal, NativeSelect, PageHeader, Pill } from "@/components/kit";
-import { FotoAssinatura, FotoProfissional } from "@/components/ProfissionalFotos";
+import {
+  EditorFotoProfissional,
+  enviarFotoProfissional,
+  FotoAssinatura,
+  FotoProfissional,
+  SeletorFotoProfissional,
+  type FotoPendente,
+  vincularFotoProfissional,
+} from "@/components/ProfissionalFotos";
 import { CamposProfissional, linhaProfissional, soDigitos, type FormProfissional as Form } from "@/components/ProfissionalCampos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +47,7 @@ type ModalState =
   | { modo: "novo" }
   | { modo: "editar"; prof: ProfissionalRow }
   | { modo: "ver"; prof: ProfissionalRow }
+  | { modo: "foto"; prof: ProfissionalRow }
   | { modo: "login"; prof: ProfissionalRow }
   | { modo: "senha"; prof: ProfissionalRow }
   | { modo: "excluir"; prof: ProfissionalRow }
@@ -55,6 +64,7 @@ function FisioterapeutasPage() {
 
   const lista = profs.filter((p) => verInativos || p.ativo);
   const papeisDe = (uid: string | null) => (papeis.data ?? []).filter((r) => r.user_id === uid).map((r) => r.role);
+  const podeEditar = (p: ProfissionalRow) => me.isAdmin || (me.userId !== null && p.user_id === me.userId);
 
   async function alternarAtivo(p: ProfissionalRow) {
     try {
@@ -118,8 +128,13 @@ function FisioterapeutasPage() {
                   </div>
                   <div className="mt-3 flex flex-wrap gap-1 border-t pt-2">
                     <Button size="sm" variant="ghost" onClick={() => setModal({ modo: "ver", prof: p })}><Eye /> Perfil</Button>
-                    {(me.isAdmin || p.user_id === me.userId) && (
-                      <Button size="sm" variant="ghost" onClick={() => setModal({ modo: "editar", prof: p })}><Pencil /> Editar</Button>
+                    {podeEditar(p) && (
+                      <>
+                        <Button size="sm" variant="ghost" onClick={() => setModal({ modo: "editar", prof: p })}><Pencil /> Editar</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setModal({ modo: "foto", prof: p })}>
+                          <Camera /> {p.foto_path ? "Trocar foto" : "Adicionar foto"}
+                        </Button>
+                      </>
                     )}
                     {me.isAdmin && (
                       <>
@@ -149,6 +164,11 @@ function FisioterapeutasPage() {
       {modal?.modo === "novo" && <EditarModal onClose={() => setModal(null)} />}
       {modal?.modo === "editar" && <EditarModal prof={modal.prof} onClose={() => setModal(null)} />}
       {modal?.modo === "ver" && <PerfilModal prof={modal.prof} papeis={papeisDe(modal.prof.user_id)} onClose={() => setModal(null)} />}
+      {modal?.modo === "foto" && podeEditar(modal.prof) && (
+        <Modal open onClose={() => setModal(null)} title={`Foto de perfil · ${modal.prof.nome}`}>
+          <EditorFotoProfissional prof={modal.prof} size={64} />
+        </Modal>
+      )}
       {modal?.modo === "login" && <LoginModal prof={modal.prof} onClose={() => setModal(null)} />}
       {modal?.modo === "senha" && <SenhaModal prof={modal.prof} onClose={() => setModal(null)} />}
       {modal?.modo === "excluir" && <ExcluirModal prof={modal.prof} onClose={() => setModal(null)} />}
@@ -400,41 +420,59 @@ function EditarModal({ prof, onClose }: { prof?: ProfissionalRow; onClose: () =>
   const [login, setLogin] = useState({ criar: false, email: "", senha: "", nivel: "profissional" as AppRole });
   const [novoH, setNovoH] = useState({ dia: "1", inicio: "08:00", fim: "18:00" });
   const [busy, setBusy] = useState(false);
+  const [foto, setFoto] = useState<File | null>(null);
+  const [fotoPendente, setFotoPendente] = useState<FotoPendente | null>(null);
   const set = (p: Form) => setF((x) => ({ ...x, ...p }));
 
   async function salvar() {
     if (!f.nome?.trim()) return void toast.error("Informe o nome");
     if (login.criar && (!login.email || login.senha.length < 8)) return void toast.error("Para criar o login, informe e-mail e senha com 8+ caracteres");
     setBusy(true);
-    const row = { ...linhaProfissional(f), ...(me.isAdmin ? { cor: f.cor || "#0784CC" } : {}) };
-    const res = id
-      ? await supabase.from("profissionais").update(row).eq("id", id).select("id").single()
-      : await supabase.from("profissionais").insert(row).select("id").single();
-    if (res.error) {
-      setBusy(false);
-      return void toast.error(errMsg(res.error));
-    }
-    const novoId = res.data.id;
-    if (login.criar) {
-      try {
-        await criarLoginFisioterapeuta({ data: { profissionalId: novoId, email: login.email, senha: login.senha, nivel: login.nivel } });
-        toast.success("Login criado — a pessoa já pode entrar com esse e-mail e senha");
-        void qc.invalidateQueries({ queryKey: ["papeis"] });
-      } catch (e) {
-        toast.error(`Cadastro salvo, mas o login não: ${errMsg(e)}`);
+    try {
+      const row = { ...linhaProfissional(f), ...(me.isAdmin ? { cor: f.cor || "#0784CC" } : {}) };
+      const res = id
+        ? await supabase.from("profissionais").update(row).eq("id", id).select("id").single()
+        : await supabase.from("profissionais").insert(row).select("id").single();
+      if (res.error) throw res.error;
+
+      const novoId = res.data.id;
+      let fotoPath = f.foto_path ?? null;
+      if (!id && foto) {
+        let path: string | null = null;
+        try {
+          path = await enviarFotoProfissional(novoId, foto);
+          await vincularFotoProfissional(novoId, path);
+          fotoPath = path;
+        } catch (error) {
+          setFotoPendente({ arquivo: foto, path, mensagem: `O cadastro foi salvo. Falha ao salvar a foto. ${errMsg(error)}` });
+        }
       }
+
+      if (login.criar) {
+        try {
+          await criarLoginFisioterapeuta({ data: { profissionalId: novoId, email: login.email, senha: login.senha, nivel: login.nivel } });
+          toast.success("Login criado — a pessoa já pode entrar com esse e-mail e senha");
+          void qc.invalidateQueries({ queryKey: ["papeis"] });
+        } catch (e) {
+          toast.error(`Cadastro salvo, mas o login não: ${errMsg(e)}`);
+        }
+      }
+      void qc.invalidateQueries({ queryKey: ["profissionais"] });
+      if (!id) {
+        setId(novoId);
+        setF((x) => ({ ...x, id: novoId, foto_path: fotoPath }));
+        setFoto(null);
+        setLogin({ ...login, criar: false });
+        toast.success("Fisioterapeuta cadastrado");
+        return;
+      }
+      toast.success("Cadastro salvo");
+      onClose();
+    } catch (error) {
+      toast.error(errMsg(error));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
-    void qc.invalidateQueries({ queryKey: ["profissionais"] });
-    if (!id) {
-      setId(novoId);
-      setF((x) => ({ ...x, id: novoId }));
-      setLogin({ ...login, criar: false });
-      toast.success("Fisioterapeuta cadastrado. Agora adicione foto, assinatura e horários.");
-      return;
-    }
-    toast.success("Cadastro salvo");
-    onClose();
   }
 
   async function addHorario() {
@@ -445,9 +483,13 @@ function EditarModal({ prof, onClose }: { prof?: ProfissionalRow; onClose: () =>
   }
 
   return (
-    <Modal open onClose={onClose} title={id ? `Editar — ${f.nome ?? ""}` : "Novo fisioterapeuta"} wide>
+    <Modal open onClose={() => { if (!busy) onClose(); }} title={id ? `Editar — ${f.nome ?? ""}` : "Novo fisioterapeuta"} wide>
       <div className="space-y-4">
-        {id && <FotoAssinatura prof={{ ...(f as ProfissionalRow), id }} onChange={set} />}
+        {id ? (
+          <FotoAssinatura prof={{ ...(f as ProfissionalRow), id }} onChange={set} fotoPendente={fotoPendente} />
+        ) : (
+          <SeletorFotoProfissional arquivo={foto} onChange={setFoto} disabled={busy} />
+        )}
         <CamposProfissional f={f} set={set} admin={me.isAdmin} />
 
         {!id && me.isAdmin && (
@@ -495,8 +537,8 @@ function EditarModal({ prof, onClose }: { prof?: ProfissionalRow; onClose: () =>
         )}
 
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>{id && !prof ? "Concluir" : "Cancelar"}</Button>
-          <Button disabled={busy} onClick={() => void salvar()}>Salvar</Button>
+          <Button variant="ghost" disabled={busy} onClick={onClose}>{id && !prof ? "Concluir" : "Cancelar"}</Button>
+          <Button disabled={busy} onClick={() => void salvar()}>{busy ? "Salvando…" : "Salvar"}</Button>
         </div>
       </div>
     </Modal>

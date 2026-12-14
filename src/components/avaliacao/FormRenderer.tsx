@@ -1,6 +1,7 @@
 import { useId, type AriaAttributes } from "react";
 import type { Campo, Respostas, Secao } from "@/lib/avaliacao";
-import { respostaTexto } from "@/lib/avaliacao";
+import { observacaoId, respostaTexto } from "@/lib/avaliacao";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -88,22 +89,40 @@ function CampoInput({ c, v, onChange, id, a11y }: CampoInputProps) {
         </div>
       );
     }
-    case "escala_0_10":
+    case "escala_0_10": {
+      const nota = typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 10 ? v : null;
       return (
-        <div {...grupo} className="flex flex-wrap gap-1 rounded-md">
-          {Array.from({ length: 11 }, (_, n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => onChange(v === n ? null : n)}
-              aria-pressed={v === n}
-              className={`${botao} w-11 p-0 text-center`}
-            >
-              {n}
-            </button>
-          ))}
+        <div className="max-w-md rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary">
+              {nota === null ? "Sem resposta" : `${nota}/10`}
+            </span>
+            {nota === null
+              ? <Button type="button" variant="outline" size="sm" onClick={() => onChange(0)}>Marcar 0</Button>
+              : <Button type="button" variant="ghost" size="sm" onClick={() => onChange(null)}>Limpar resposta</Button>}
+          </div>
+          <input
+            id={id}
+            {...a11y}
+            type="range"
+            min={0}
+            max={10}
+            step={1}
+            value={nota ?? 0}
+            aria-valuetext={nota === null ? "Sem resposta" : `${nota} de 10`}
+            onChange={(e) => onChange(e.currentTarget.valueAsNumber)}
+            onClick={(e) => { if (nota === null) onChange(e.currentTarget.valueAsNumber); }}
+            onKeyDown={(e) => {
+              if (nota === null && (e.key === "Home" || e.key === "ArrowLeft" || e.key === "ArrowDown")) onChange(0);
+            }}
+            className="block h-11 w-full cursor-pointer accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          />
+          <div aria-hidden="true" className="flex justify-between text-xs tabular-nums text-muted-foreground">
+            <span>0</span><span>5</span><span>10</span>
+          </div>
         </div>
       );
+    }
   }
 }
 
@@ -128,6 +147,7 @@ export function FormRenderer({
             {s.campos.map((c) => {
               const id = `${base}-${s.id}-${c.id}`;
               const texto = c.tipo === "texto" || c.tipo === "texto_longo" || c.tipo === "numero" || c.tipo === "data";
+              const observacao = c.observacao ? respostas[observacaoId(c.id)] : undefined;
               const invalido = invalidos?.has(c.id) ?? false;
               const rotulo = (
                 <>
@@ -137,8 +157,8 @@ export function FormRenderer({
               );
               const descricao = [c.ajuda && `${id}-ajuda`, invalido && `${id}-erro`].filter(Boolean).join(" ");
               return (
-                <div key={c.id} className="space-y-2">
-                  {texto
+                <div key={c.id} data-campo-id={c.id} className="space-y-2">
+                  {texto || c.tipo === "escala_0_10"
                     ? <label id={`${id}-rotulo`} htmlFor={id} className="block text-sm font-medium">{rotulo}</label>
                     : <div id={`${id}-rotulo`} className="text-sm font-medium">{rotulo}</div>}
                   {c.ajuda && <p id={`${id}-ajuda`} className="text-sm text-muted-foreground">{c.ajuda}</p>}
@@ -155,6 +175,21 @@ export function FormRenderer({
                     onChange={(v) => onChange({ ...respostas, [c.id]: v })}
                   />
                   {invalido && <p id={`${id}-erro`} className="text-sm font-medium text-destructive">Preencha este campo obrigatório.</p>}
+                  {c.observacao && (
+                    <div className="space-y-1.5">
+                      <label id={`${id}-observacao-rotulo`} htmlFor={`${id}-observacao`} className="block text-sm font-medium">
+                        Observação (opcional)
+                      </label>
+                      <Textarea
+                        id={`${id}-observacao`}
+                        aria-labelledby={`${id}-observacao-rotulo ${id}-rotulo`}
+                        rows={2}
+                        maxLength={5000}
+                        value={typeof observacao === "string" ? observacao : ""}
+                        onChange={(e) => onChange({ ...respostas, [observacaoId(c.id)]: e.target.value })}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -172,12 +207,20 @@ export function AvaliacaoLeitura({ secoes, respostas }: { secoes: Secao[]; respo
         <section key={s.id}>
           <h3 className="mb-2 border-b pb-1 text-sm font-semibold uppercase tracking-wide text-primary">{s.titulo}</h3>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-            {s.campos.map((c) => (
-              <div key={c.id} className={c.tipo === "texto_longo" ? "sm:col-span-2" : ""}>
-                <dt className="text-xs text-muted-foreground">{c.rotulo}</dt>
-                <dd className="whitespace-pre-wrap text-sm">{respostaTexto(c, respostas[c.id])}</dd>
-              </div>
-            ))}
+            {s.campos.map((c) => {
+              const observacao = c.observacao ? respostas[observacaoId(c.id)] : undefined;
+              return (
+                <div key={c.id} className={c.tipo === "texto_longo" ? "sm:col-span-2" : ""}>
+                  <dt className="text-xs text-muted-foreground">{c.rotulo}</dt>
+                  <dd className="whitespace-pre-wrap break-words text-sm">
+                    {respostaTexto(c, respostas[c.id])}
+                    {typeof observacao === "string" && observacao.trim() && (
+                      <p className="mt-1"><span className="font-medium">Observação</span><br />{observacao}</p>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </section>
       ))}

@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Dumbbell, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { EditorPergunta } from "@/components/avaliacao/EditorPergunta";
+import { AvaliacaoLeitura, FormRenderer } from "@/components/avaliacao/FormRenderer";
 import { ControlePortalExercicios } from "@/components/PortalExerciciosClinica";
 import { ExportarRegistro } from "@/components/ExportarRegistro";
 import { Card, Empty, Field, NativeSelect } from "@/components/kit";
@@ -10,9 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { AssistenteRegistroRow, Json, PacienteRow } from "@/integrations/supabase/types";
+import { observacaoId, type Campo } from "@/lib/avaliacao";
+import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
 import { normalizarBusca } from "@/lib/assistente-clinico";
 import { fmtDateTime } from "@/lib/format";
-import { dadosPrescricao, lerPrescricao, validarPlano, type ExercicioPrescrito } from "@/lib/prescricao-exercicios";
+import { dadosPrescricao, lerPrescricao, secoesDoExercicio, validarPlano, type ExercicioPrescrito } from "@/lib/prescricao-exercicios";
 import { useMe } from "@/lib/session";
 import { unwrap } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -40,6 +44,75 @@ function campoFicha(conteudo: Json, nome: string) {
   return typeof valor === "string" ? valor.trim() : "";
 }
 
+function PerguntasExercicio({ item, indice, onChange }: {
+  item: ExercicioPrescrito;
+  indice: number;
+  onChange: (dados: Partial<ExercicioPrescrito>) => void;
+}) {
+  const [focoPergunta, setFocoPergunta] = useState<string | null>(null);
+  const perguntas = item.perguntas ?? [];
+  const respostas = item.respostas ?? {};
+  const completas = perguntas.filter((pergunta) => problemaPergunta(pergunta) === null).map(limparPergunta);
+
+  function adicionar() {
+    const pergunta: Campo = { id: crypto.randomUUID(), rotulo: "", tipo: "texto" };
+    onChange({ perguntas: [...perguntas, pergunta] });
+    setFocoPergunta(pergunta.id);
+  }
+
+  function editar(original: Campo, editada: Campo) {
+    const atualizadas = { ...respostas };
+    if (original.tipo !== editada.tipo) delete atualizadas[original.id];
+    if (!editada.observacao) delete atualizadas[observacaoId(original.id)];
+    onChange({
+      perguntas: perguntas.map((pergunta) => pergunta.id === original.id ? editada : pergunta),
+      respostas: atualizadas,
+    });
+  }
+
+  function remover(id: string) {
+    const restantes = { ...respostas };
+    delete restantes[id];
+    delete restantes[observacaoId(id)];
+    onChange({ perguntas: perguntas.filter((pergunta) => pergunta.id !== id), respostas: restantes });
+  }
+
+  return (
+    <section className="space-y-3 rounded-lg border p-3" aria-label={`Perguntas do exercício ${indice + 1}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold">Perguntas do exercício</h4>
+        <Button type="button" size="sm" variant="outline" onClick={adicionar}>
+          <Plus aria-hidden="true" /> Adicionar pergunta
+        </Button>
+      </div>
+      {perguntas.map((pergunta, ordem) => (
+        <div key={pergunta.id} className="space-y-3 rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-2">
+            <h5 className="text-sm font-medium">Pergunta {ordem + 1}</h5>
+            <Button type="button" size="sm" variant="ghost" aria-label={`Remover pergunta ${ordem + 1}`} onClick={() => remover(pergunta.id)}>
+              Remover
+            </Button>
+          </div>
+          <EditorPergunta
+            pergunta={pergunta}
+            onChange={(editada) => editar(pergunta, editada)}
+            focarEnunciado={focoPergunta === pergunta.id}
+          />
+        </div>
+      ))}
+      {completas.length > 0 && (
+        <details className="rounded-lg bg-muted/40 p-3">
+          <summary className="cursor-pointer text-sm font-semibold">Preencher respostas internas</summary>
+          <p className="mt-2 text-sm text-muted-foreground">Você pode salvar as perguntas em branco. Ao registrar respostas, preencha as perguntas obrigatórias.</p>
+          <div className="mt-3">
+            <FormRenderer secoes={secoesDoExercicio(completas)} respostas={respostas} onChange={(valores) => onChange({ respostas: valores })} />
+          </div>
+        </details>
+      )}
+    </section>
+  );
+}
+
 export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: string; paciente?: PacienteRow }) {
   const me = useMe();
   const qc = useQueryClient();
@@ -47,6 +120,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
   const salvando = useRef(false);
   const [titulo, setTitulo] = useState(tituloPadrao);
   const [itens, setItens] = useState<ExercicioPrescrito[]>([]);
+  const [focoExercicio, setFocoExercicio] = useState<string | null>(null);
   const [origem, setOrigem] = useState<AssistenteRegistroRow | null>(null);
   const [escolha, setEscolha] = useState("");
   const [regiao, setRegiao] = useState("");
@@ -93,8 +167,9 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
   function adicionar(personalizado: boolean) {
     if (!personalizado && (!escolhida || biblioteca.isError)) return;
     const ficha = personalizado ? undefined : escolhida;
+    const id = crypto.randomUUID();
     setItens((atual) => [...atual, {
-      id: crypto.randomUUID(),
+      id,
       bibliotecaId: ficha?.id ?? null,
       nome: ficha?.titulo ?? "",
       regiao: ficha?.regiao ?? "",
@@ -105,6 +180,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
       carga: "",
       orientacoes: ficha ? campoFicha(ficha.conteudo, "Execução") : "",
     }]);
+    if (personalizado) setFocoExercicio(id);
     setEscolha("");
   }
 
@@ -117,6 +193,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
     setOrigem(registro);
     setTitulo(registro.titulo);
     setItens(plano.itens?.map((item) => ({ ...item })) ?? []);
+    setFocoExercicio(null);
     editor.current?.focus();
   }
 
@@ -124,6 +201,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
     setOrigem(null);
     setTitulo(tituloPadrao);
     setItens([]);
+    setFocoExercicio(null);
   }
 
   async function salvar() {
@@ -160,7 +238,9 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
       if (error) throw error;
       toast.success(origem ? "Nova versão registrada no prontuário." : "Plano registrado no prontuário.");
       limparEditor();
-      await qc.invalidateQueries({ queryKey: ["assistente-registros", pacienteId] });
+      const historicoAtual = { queryKey: ["assistente-registros", pacienteId] };
+      await qc.cancelQueries(historicoAtual);
+      await qc.invalidateQueries(historicoAtual);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível salvar o plano.");
     } finally {
@@ -279,18 +359,18 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
             {itens.map((item, indice) => (
               <div key={item.id} className="space-y-3 rounded-xl border p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="font-semibold">Exercício {indice + 1}</h3>
+                  <h3 className="min-w-0 break-words font-semibold">{item.nome.trim() || `Exercício ${indice + 1}`}</h3>
                   <Button type="button" variant="ghost" onClick={() => setItens((atual) => atual.filter((outro) => outro.id !== item.id))}>Remover</Button>
                 </div>
                 {item.bibliotecaId && biblioteca.isSuccess && !fichas.some((ficha) => ficha.id === item.bibliotecaId) && (
                   <p role="alert" className="text-sm text-muted-foreground">Exercício indisponível na biblioteca revisada. Remova-o desta versão antes de salvar.</p>
                 )}
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Nome">
-                    <Input disabled={!!item.bibliotecaId} value={item.nome} onChange={(event) => editar(item.id, { nome: event.target.value })} />
+                  <Field label="Nome do exercício">
+                    <Input autoFocus={focoExercicio === item.id} disabled={!!item.bibliotecaId} value={item.nome} onChange={(event) => editar(item.id, { nome: event.target.value })} />
                   </Field>
-                  <Field label="Região">
-                    <Input disabled={!!item.bibliotecaId} value={item.regiao} onChange={(event) => editar(item.id, { regiao: event.target.value })} />
+                  <Field label="Região trabalhada">
+                    <Input placeholder="Ex.: Ombro direito" disabled={!!item.bibliotecaId} value={item.regiao} onChange={(event) => editar(item.id, { regiao: event.target.value })} />
                   </Field>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -305,6 +385,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
                     <Textarea value={item[campo] ?? ""} onChange={(event) => editar(item.id, { [campo]: event.target.value })} />
                   </Field>
                 ))}
+                <PerguntasExercicio item={item} indice={indice} onChange={(dados) => editar(item.id, dados)} />
               </div>
             ))}
 
@@ -331,6 +412,12 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
                 <div className="space-y-3 border-t p-3 text-sm">
                   {anterior && <p className="text-muted-foreground">Versão baseada no registro de {fmtDateTime(anterior.registro.created_at)}.</p>}
                   <p className="whitespace-pre-wrap">{plano.texto}</p>
+                  {plano.itens?.map((item) => item.perguntas?.length ? (
+                    <div key={item.id} className="rounded-lg border p-3">
+                      <h3 className="mb-2 break-words font-medium">{item.nome}</h3>
+                      <AvaliacaoLeitura secoes={secoesDoExercicio(item.perguntas)} respostas={item.respostas ?? {}} />
+                    </div>
+                  ) : null)}
                   <Button type="button" variant="outline" disabled={busy} onClick={() => iniciarVersao(registro, plano)}>Criar nova versão</Button>
                   {!!plano.itens?.length && <ControlePortalExercicios pacienteId={pacienteId} planoId={registro.id} />}
                   {paciente && <ExportarRegistro registro={registro} paciente={paciente} />}
