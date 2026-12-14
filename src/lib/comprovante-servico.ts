@@ -2,8 +2,8 @@ import { fmtDate, fmtMoney } from "@/lib/format";
 import { esc } from "@/lib/print";
 
 export function valorDoServico(entrada: string): number | null {
-  const texto = entrada.trim();
-  const formatoBR = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(texto)
+  const texto = entrada.trim().replace(/^R\$\s*/i, "");
+  const formatoBR = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(texto)
     ? texto.replace(/\./g, "").replace(",", ".")
     : texto.replace(",", ".");
   if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(formatoBR)) return null;

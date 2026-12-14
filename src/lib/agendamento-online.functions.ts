@@ -3,7 +3,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-const Data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Data = z.string().date().refine((data) => data >= "0001-01-01");
+
+function normalizarNome(nome: string) {
+  return nome.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").trim().replace(/\s+/g, " ");
+}
+
+function compatibilidadePaciente<T extends { nome: string; data_nascimento: string | null }>(
+  pacientes: T[],
+  nome: string,
+  nascimento: string | undefined,
+) {
+  const peloNome = pacientes.filter((paciente) => normalizarNome(paciente.nome) === nome);
+  if (!nascimento) return peloNome;
+  const nascidosNaData = peloNome.filter((paciente) => paciente.data_nascimento === nascimento);
+  return nascidosNaData.length ? nascidosNaData : peloNome.filter((paciente) => !paciente.data_nascimento);
+}
 
 export const dadosAgendamentoOnline = createServerFn({ method: "GET" }).handler(async () => {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
@@ -95,18 +110,20 @@ export const solicitarAgendamento = createServerFn({ method: "POST" })
         nome: z.string().trim().min(3).max(120),
         telefone: z.string().trim().min(8).max(30),
         email: z.string().trim().email().max(160).optional().or(z.literal("")),
-        nascimento: Data.optional().or(z.literal("")),
+        nascimento: z.string().max(10).optional(),
         observacoes: z.string().trim().max(500).optional(),
         consentimento: z.boolean(),
       })
       .parse(d),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { normalizePhoneBR, todayISO } = await import("@/lib/format");
 
     const tel = normalizePhoneBR(data.telefone);
     if (!tel) return { ok: false as const, error: "Celular inválido. Use DDD + número." };
+    if (data.nascimento && (!Data.safeParse(data.nascimento).success || data.nascimento > todayISO())) {
+      return { ok: false as const, error: "Informe uma data de nascimento válida." };
+    }
 
     // O horário ainda precisa estar livre para esse profissional.
     const dia = todayISO(new Date(data.inicio));
@@ -114,15 +131,37 @@ export const solicitarAgendamento = createServerFn({ method: "POST" })
     const slot = livres.slots.find((s) => s.inicio === new Date(data.inicio).toISOString() && s.profissional_id === data.profissionalId);
     if (!livres.servico || !slot) return { ok: false as const, conflito: true, error: "Esse horário acabou de ser ocupado. Escolha outro." };
 
-    // Evita abuso: no máximo 3 pedidos pendentes por celular.
-    const pacienteExistente = await db.from("pacientes").select("id, consentimento_whatsapp_at").eq("telefone_e164", tel).order("created_at").limit(1).maybeSingle();
-    if (pacienteExistente.error) return { ok: false as const, error: "Não foi possível consultar seus dados. Tente novamente." };
-    let pac = pacienteExistente.data;
-    if (pac) {
-      const { count, error } = await db.from("agendamentos").select("id", { count: "exact", head: true }).eq("paciente_id", pac.id).eq("status", "solicitado");
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const { data: cadastros, error: erroCadastros } = await db.from("pacientes")
+      .select("id, nome, data_nascimento, consentimento_whatsapp_at")
+      .eq("telefone_e164", tel);
+    if (erroCadastros) return { ok: false as const, error: "Não foi possível consultar seus dados. Tente novamente." };
+
+    const possiveis = compatibilidadePaciente(cadastros, normalizarNome(data.nome), data.nascimento);
+    if (possiveis.length > 1) {
+      return {
+        ok: false as const,
+        error: data.nascimento
+          ? "Fale com a clínica para identificar seu cadastro."
+          : "Informe sua data de nascimento para identificar seu cadastro.",
+      };
+    }
+
+    // O limite é do telefone informado, inclusive quando ele é compartilhado.
+    if (cadastros.length) {
+      const { count, error } = await db.from("agendamentos").select("id, pacientes!inner(id)", { count: "exact", head: true })
+        .eq("pacientes.telefone_e164", tel).eq("status", "solicitado");
       if (error) return { ok: false as const, error: "Não foi possível consultar seus pedidos. Tente novamente." };
       if ((count ?? 0) >= 3) return { ok: false as const, error: "Você já tem pedidos aguardando confirmação. A clínica vai entrar em contato." };
-      if (data.consentimento && !pac.consentimento_whatsapp_at) await db.from("pacientes").update({ consentimento_whatsapp_at: new Date().toISOString() }).eq("id", pac.id);
+    }
+
+    const paciente = possiveis[0];
+    let pacienteId: string;
+    if (paciente) {
+      pacienteId = paciente.id;
+      if (data.consentimento && !paciente.consentimento_whatsapp_at) {
+        await db.from("pacientes").update({ consentimento_whatsapp_at: new Date().toISOString() }).eq("id", paciente.id);
+      }
     } else {
       const { data: novo, error } = await db
         .from("pacientes")
@@ -135,15 +174,15 @@ export const solicitarAgendamento = createServerFn({ method: "POST" })
           origem: "site",
           consentimento_whatsapp_at: data.consentimento ? new Date().toISOString() : null,
         })
-        .select("id, consentimento_whatsapp_at")
+        .select("id")
         .single();
       if (error || !novo) return { ok: false as const, error: "Não foi possível registrar seus dados. Tente novamente." };
-      pac = novo;
+      pacienteId = novo.id;
     }
 
     const fim = new Date(new Date(data.inicio).getTime() + livres.servico.duracao_min * 60_000).toISOString();
     const { error } = await db.from("agendamentos").insert({
-      paciente_id: pac.id,
+      paciente_id: pacienteId,
       profissional_id: data.profissionalId,
       servico_id: data.servicoId,
       inicio: new Date(data.inicio).toISOString(),
