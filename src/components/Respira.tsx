@@ -28,13 +28,14 @@ const TAM = 58;
 const MARGEM = 16;
 const CHAVE_CANTO = "respira-canto";
 
-function ler<T>(k: string, padrao: T): T {
+function lerCanto(): Canto {
   try {
-    const v = localStorage.getItem(k);
-    return v ? (JSON.parse(v) as T) : padrao;
+    const valor: unknown = JSON.parse(localStorage.getItem(CHAVE_CANTO) ?? "null");
+    if (valor === "tl" || valor === "tr" || valor === "bl" || valor === "br") return valor;
   } catch {
-    return padrao;
+    // Preferência antiga ou indisponível.
   }
+  return "br";
 }
 function gravar(k: string, v: unknown) {
   try {
@@ -51,6 +52,24 @@ function posicaoDoCanto(c: Canto) {
   return { x: c.endsWith("l") ? MARGEM : w - TAM - MARGEM, y: c.startsWith("t") ? MARGEM + 64 : baixo };
 }
 
+function medirPainel(canto: Canto) {
+  const viewport = window.visualViewport;
+  const alturaVisivel = viewport?.height ?? window.innerHeight;
+  const topoVisivel = (viewport?.offsetTop ?? 0) + 8;
+  const fimVisivel = topoVisivel + alturaVisivel - 16;
+  const ancora = posicaoDoCanto(canto).y;
+  const abaixoDaBolha = canto.startsWith("t");
+  let topo = abaixoDaBolha ? Math.max(topoVisivel, ancora + TAM + 10) : topoVisivel;
+  let fim = abaixoDaBolha ? fimVisivel : Math.min(fimVisivel, ancora - 6);
+  const compacto = fim - topo < 180;
+  if (compacto) {
+    topo = topoVisivel;
+    fim = fimVisivel;
+  }
+  const height = Math.max(0, Math.min(fim - topo, 600, compacto ? alturaVisivel : alturaVisivel * 0.78));
+  return { top: abaixoDaBolha ? topo : fim - height, height };
+}
+
 const SUGESTOES = ["O que você consegue fazer?", "Resumo do dia", "Agenda de hoje", "Horários livres amanhã", "Abra o CRM"];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,7 +84,7 @@ export function Respira() {
 function RespiraBolha() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [canto, setCanto] = useState<Canto>(() => (typeof window === "undefined" ? "br" : ler<Canto>(CHAVE_CANTO, "br")));
+  const [canto, setCanto] = useState(lerCanto);
   const painelId = useId();
   const gatilho = useRef<HTMLButtonElement>(null);
   const focoPainel = useRef<HTMLDivElement>(null);
@@ -76,10 +95,12 @@ function RespiraBolha() {
   const [arrastando, setArrastando] = useState(false);
   const inicioToque = useRef<{ px: number; py: number; x: number; y: number; moveu: boolean } | null>(null);
   const [aberto, setAberto] = useState(false);
+  const [medidas, setMedidas] = useState<{ top: number; height: number } | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
+  const [erroVoz, setErroVoz] = useState("");
   const rec = useRef<Reconhecedor>(null);
   const fim = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -92,6 +113,21 @@ function RespiraBolha() {
     window.addEventListener("resize", ajustar);
     return () => window.removeEventListener("resize", ajustar);
   }, [canto]);
+
+  useEffect(() => {
+    if (!aberto) return;
+    const ajustar = () => setMedidas(medirPainel(canto));
+    const viewport = window.visualViewport;
+    ajustar();
+    window.addEventListener("resize", ajustar);
+    viewport?.addEventListener("resize", ajustar);
+    viewport?.addEventListener("scroll", ajustar);
+    return () => {
+      window.removeEventListener("resize", ajustar);
+      viewport?.removeEventListener("resize", ajustar);
+      viewport?.removeEventListener("scroll", ajustar);
+    };
+  }, [aberto, canto]);
 
   useEffect(() => {
     if (aberto) focoPainel.current?.focus();
@@ -154,24 +190,40 @@ function RespiraBolha() {
     }
     const R = (window as Reconhecedor).SpeechRecognition || (window as Reconhecedor).webkitSpeechRecognition;
     if (!R) return;
+    setErroVoz("");
     const r = new R();
     r.lang = "pt-BR";
     r.interimResults = true;
     r.continuous = false;
     const base = texto ? `${texto.trim()} ` : "";
     r.onresult = (ev: Reconhecedor) => {
+      if (rec.current !== r) return;
       let t = "";
       for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
       setTexto(base + t);
     };
     r.onend = () => {
+      if (rec.current !== r) return;
+      rec.current = null;
       setOuvindo(false);
       campo.current?.focus();
     };
-    r.onerror = () => setOuvindo(false);
+    function falha() {
+      if (rec.current !== r) return;
+      rec.current = null;
+      setOuvindo(false);
+      setErroVoz("Microfone indisponível. Você pode digitar a mensagem.");
+    }
+    r.onerror = (evento: { error: string }) => {
+      if (evento.error !== "aborted" && evento.error !== "no-speech") falha();
+    };
     rec.current = r;
-    setOuvindo(true);
-    r.start();
+    try {
+      r.start();
+      setOuvindo(true);
+    } catch {
+      falha();
+    }
   }
 
   // ---- conversa ----
@@ -180,6 +232,7 @@ function RespiraBolha() {
     if (!t || enviando.current) return;
     enviando.current = true;
     rec.current?.stop();
+    setErroVoz("");
     const nova: Msg[] = [...msgs, { role: "user", content: t }];
     setMsgs(nova);
     setTexto("");
@@ -228,7 +281,6 @@ function RespiraBolha() {
   }
 
   if (!pos) return null;
-  const painelEmBaixo = canto.startsWith("b");
   const painelDireita = canto.endsWith("r");
 
   return (
@@ -241,6 +293,7 @@ function RespiraBolha() {
         aria-controls={aberto ? painelId : undefined}
         onClick={(event) => {
           if (event.detail > 0 && arrastou.current) return;
+          if (!aberto) setMedidas(medirPainel(canto));
           setAberto((anterior) => !anterior);
         }}
         onPointerDown={onDown}
@@ -249,12 +302,12 @@ function RespiraBolha() {
         onPointerCancel={cancelarArrasto}
         onLostPointerCapture={cancelarArrasto}
         style={{ left: pos.x, top: pos.y, width: TAM, height: TAM, touchAction: "none" }}
-        className={`fixed z-[60] flex select-none items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white/70 print:hidden ${
+        className={`fixed flex select-none items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white/70 motion-reduce:transition-none print:hidden ${aberto ? "z-[58]" : "z-[60]"} ${
           arrastando ? "scale-110 cursor-grabbing" : "cursor-pointer transition-all duration-300 ease-out hover:scale-105"
         }`}
       >
         <span className="absolute inset-0 rounded-full" style={{ background: "linear-gradient(135deg, #0784CC 0%, #8DBA1E 100%)" }} />
-        {!aberto && <span className="absolute inset-0 animate-ping rounded-full bg-rm-blue/20 [animation-duration:3s]" />}
+        {!aberto && <span className="absolute inset-0 animate-ping rounded-full bg-rm-blue/20 [animation-duration:3s] motion-reduce:animate-none" />}
         <span className="relative flex flex-col items-center leading-none">
           {aberto ? <X className="h-6 w-6" /> : <Sparkles className="h-5 w-5" />}
           {!aberto && <span className="mt-0.5 text-[9px] font-bold tracking-wide">Respira</span>}
@@ -275,28 +328,27 @@ function RespiraBolha() {
               fechar();
             }
           }}
-          className={`fixed z-[59] flex flex-col overflow-hidden border bg-card shadow-2xl print:hidden
-            inset-x-2 max-h-[78vh] rounded-2xl sm:inset-x-auto sm:w-[380px] sm:max-h-[600px]
-            ${painelEmBaixo ? "bottom-[88px]" : "top-[148px]"} ${painelDireita ? "sm:right-4" : "sm:left-4"}`}
-          style={{ height: "min(600px, 78vh)" }}
+          className={`fixed inset-x-2 z-[59] flex flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl sm:inset-x-auto sm:w-[380px] print:hidden
+            ${painelDireita ? "sm:right-4" : "sm:left-4"}`}
+          style={medidas ?? undefined}
         >
-          <div className="flex items-center gap-2 px-4 py-3 text-white" style={{ background: "linear-gradient(135deg, #0784CC 0%, #069 60%, #8DBA1E 140%)" }}>
-            <Sparkles className="h-5 w-5" />
+          <div className="flex shrink-0 items-center gap-2 px-3 py-2 text-white" style={{ background: "linear-gradient(135deg, #0784CC 0%, #069 60%, #8DBA1E 140%)" }}>
+            <Sparkles className="h-5 w-5 shrink-0" />
             <div className="flex-1 leading-tight">
               <div className="font-semibold">Respira</div>
               <div className="text-[11px] opacity-85">Assistente da clínica · agenda e pacientes</div>
             </div>
             {msgs.length > 0 && (
-              <button type="button" disabled={pensando || acoesEmCurso.current.size > 0} onClick={() => setMsgs([])} className="rounded-md p-1.5 hover:bg-white/15 disabled:opacity-50" aria-label="Limpar conversa" title="Limpar conversa">
+              <button type="button" disabled={pensando || acoesEmCurso.current.size > 0} onClick={() => setMsgs([])} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15 disabled:opacity-50" aria-label="Limpar conversa" title="Limpar conversa">
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={fechar} className="rounded-md p-1.5 hover:bg-white/15" aria-label="Fechar">
+            <button type="button" onClick={fechar} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15" aria-label="Fechar">
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div role="log" aria-label="Conversa com a Respira" className="flex-1 space-y-3 overflow-y-auto bg-muted/30 p-3">
+          <div role="log" aria-label="Conversa com a Respira" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-muted/30 p-3">
             {msgs.length === 0 && (
               <div className="space-y-3 pt-2 text-sm">
                 <p className="text-muted-foreground">
@@ -313,7 +365,7 @@ function RespiraBolha() {
             )}
             {msgs.map((m, i) => (
               <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <div className="max-w-[88%] space-y-2">
+                <div className="min-w-0 max-w-[88%] space-y-2 [overflow-wrap:anywhere]">
                   <div
                     className={`whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
                       m.role === "user" ? "rounded-br-sm bg-rm-blue text-white" : m.erro ? "rounded-bl-sm bg-danger-soft text-destructive" : "rounded-bl-sm bg-card shadow-sm"
@@ -388,7 +440,7 @@ function RespiraBolha() {
                       ) : !a.estado || a.estado === "erro" ? (
                         <>
                           {a.estado === "erro" && <div className="mt-1 text-xs text-destructive">{a.info}</div>}
-                          <div className="mt-2 flex gap-2">
+                          <div className="mt-2 flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => void confirmar(i, a)}
@@ -423,8 +475,9 @@ function RespiraBolha() {
             <div ref={fim} />
           </div>
 
+          {erroVoz && <p role="status" className="shrink-0 px-3 py-1 text-xs text-muted-foreground">{erroVoz}</p>}
           <form
-            className="flex items-end gap-2 border-t bg-card p-2"
+            className="flex shrink-0 items-end gap-2 border-t bg-card p-2"
             onSubmit={(e) => {
               e.preventDefault();
               void enviar();
@@ -435,6 +488,7 @@ function RespiraBolha() {
                 type="button"
                 onClick={alternarVoz}
                 aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
+                aria-pressed={ouvindo}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ouvindo ? "animate-pulse bg-destructive text-white" : "bg-rm-blue-soft text-rm-blue"}`}
               >
                 {ouvindo ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
@@ -447,13 +501,13 @@ function RespiraBolha() {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void enviar();
                 }
               }}
               placeholder={ouvindo ? "Ouvindo…" : "Peça algo à Respira"}
-              className="max-h-28 min-h-10 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-rm-blue sm:text-sm"
+              className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-rm-blue sm:text-sm"
             />
             <button
               type="submit"

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Respira } from "@/components/Respira";
 
@@ -26,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
@@ -41,6 +42,47 @@ it("abre pelo botão e devolve o foco ao fechar com Escape", () => {
   fireEvent.keyDown(painel, { key: "Escape" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: /Abrir a Respira/ })).toHaveFocus();
+});
+
+it("mantém o painel visível quando a tela é baixa e o teclado reduz a área útil", () => {
+  localStorage.setItem("respira-canto", JSON.stringify("tr"));
+  vi.stubGlobal("innerHeight", 350);
+  const viewport = Object.assign(new EventTarget(), { height: 350, offsetTop: 0 });
+  vi.stubGlobal("visualViewport", viewport);
+  render(<Respira />);
+  abrir();
+  const painel = screen.getByRole("dialog", { name: "Respira" });
+  expect(parseFloat(painel.style.top) + parseFloat(painel.style.height)).toBeLessThan(350);
+
+  act(() => {
+    viewport.height = 140;
+    viewport.offsetTop = 50;
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  expect(parseFloat(painel.style.top)).toBeGreaterThanOrEqual(50);
+  expect(parseFloat(painel.style.top) + parseFloat(painel.style.height)).toBeLessThan(190);
+});
+
+it("abre a Respira mesmo com uma preferência de posição inválida", () => {
+  localStorage.setItem("respira-canto", JSON.stringify(null));
+  render(<Respira />);
+  abrir();
+  expect(screen.getByRole("dialog", { name: "Respira" })).toBeInTheDocument();
+});
+
+it("mantém a mensagem digitada ao falhar a abertura do microfone", () => {
+  class MicrofoneBloqueado {
+    start() { throw new Error("Microfone bloqueado"); }
+  }
+  vi.stubGlobal("SpeechRecognition", MicrofoneBloqueado);
+  render(<Respira />);
+  abrir();
+  const mensagem = screen.getByRole("textbox", { name: "Mensagem para a Respira" });
+  fireEvent.change(mensagem, { target: { value: "Agenda de hoje" } });
+  fireEvent.click(screen.getByRole("button", { name: "Falar" }));
+  expect(mensagem).toHaveValue("Agenda de hoje");
+  expect(screen.getByRole("status")).toHaveTextContent("Microfone indisponível");
+  expect(screen.getByRole("button", { name: "Enviar" })).toBeEnabled();
 });
 
 it("isola a conversa quando troca a conta e ignora o cache antigo do navegador", async () => {

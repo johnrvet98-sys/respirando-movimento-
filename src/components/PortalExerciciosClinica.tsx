@@ -18,7 +18,7 @@ export function ControlePortalExercicios({ pacienteId, planoId }: { pacienteId: 
   const campoLink = useRef<HTMLInputElement>(null);
   const acesso = consulta.data?.find((item) => item.plano_id === planoId);
   const ativo = acesso && !acesso.revogado_em && Date.parse(acesso.expira_em) > Date.now();
-  const url = link && ativo && consulta.isSuccess && Date.parse(link.validade) === Date.parse(acesso.expira_em)
+  const url = !busy && link && ativo && consulta.isSuccess && Date.parse(link.validade) === Date.parse(acesso.expira_em)
     ? link.url
     : "";
 
@@ -29,15 +29,15 @@ export function ControlePortalExercicios({ pacienteId, planoId }: { pacienteId: 
       : "Gerar um novo link e encerrar o acesso pelo link anterior?")) return;
     emOperacao.current = true;
     setBusy(true);
-    setLink(null);
     try {
       const resultado = await gerenciarPortal({ data: { pacienteId, planoId, operacao } });
-      if (resultado) setLink({ url: `${window.location.origin}/portal#${resultado.token}`, validade: resultado.validade });
-      await qc.invalidateQueries({ queryKey: chave });
+      setLink(resultado ? { url: `${window.location.origin}/portal#${resultado.token}`, validade: resultado.validade } : null);
       toast.success(resultado ? "Link do paciente gerado." : "Acesso encerrado.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível gerenciar o acesso.");
     } finally {
+      await qc.cancelQueries({ queryKey: chave, exact: true });
+      await qc.invalidateQueries({ queryKey: chave, exact: true });
       emOperacao.current = false;
       setBusy(false);
     }

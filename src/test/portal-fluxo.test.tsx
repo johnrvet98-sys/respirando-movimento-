@@ -194,3 +194,26 @@ it("seleciona o link para cópia manual quando o navegador bloqueia a área de t
   });
   expect(copiar).toHaveBeenCalledWith(esperado);
 });
+
+it("preserva o link gerado quando uma troca falha e o acesso original continua ativo", async () => {
+  const validade = new Date(Date.now() + 14 * 86_400_000).toISOString();
+  listarAcessos.mockResolvedValueOnce([]).mockResolvedValue([
+    { plano_id: "plano", expira_em: validade, revogado_em: null },
+  ]);
+  gerenciar.mockResolvedValueOnce({ token: primeiro, validade }).mockRejectedValueOnce(new Error("Falha de conexão"));
+  const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ControlePortalExercicios pacienteId="paciente" planoId="plano" />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Liberar no portal" }));
+    expect(await screen.findByRole("textbox", { name: "Link individual do paciente" })).toHaveValue(`${window.location.origin}/portal#${primeiro}`);
+    fireEvent.click(screen.getByRole("button", { name: "Gerar novo link" }));
+    await waitFor(() => expect(listarAcessos).toHaveBeenCalledTimes(3));
+    expect(await screen.findByRole("textbox", { name: "Link individual do paciente" })).toHaveValue(`${window.location.origin}/portal#${primeiro}`);
+  } finally {
+    confirmar.mockRestore();
+  }
+});

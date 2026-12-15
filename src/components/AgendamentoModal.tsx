@@ -54,7 +54,7 @@ export function draftFromRow(
 export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft | null; onClose: () => void }) {
   const qc = useQueryClient();
   const me = useMe();
-  const { data: profs = [] } = useProfissionais();
+  const { data: profs = [] } = useProfissionais(!draft?.id);
   const { data: servicos = [] } = useServicos();
   const { data: settings } = useSettings();
   const [d, setD] = useState<AgendamentoDraft>({});
@@ -192,8 +192,8 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
             <Field label="Profissional" className="col-span-2">
               <NativeSelect value={d.profissional_id ?? ""} onChange={(e) => set({ profissional_id: e.target.value })}>
                 <option value="">Selecione…</option>
-                {profs.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nome}{p.especialidade ? ` — ${p.especialidade}` : ""}</option>
+                {profs.filter((p) => p.ativo || p.id === draft?.profissional_id).map((p) => (
+                  <option key={p.id} value={p.id}>{p.nome}{p.especialidade ? ` — ${p.especialidade}` : ""}{!p.ativo ? " (inativo)" : ""}</option>
                 ))}
               </NativeSelect>
             </Field>
@@ -206,8 +206,8 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
                 }}
               >
                 <option value="">—</option>
-                {servicos.filter((s) => s.ativo).map((s) => (
-                  <option key={s.id} value={s.id}>{s.nome} ({s.duracao_min} min)</option>
+                {servicos.filter((s) => s.ativo || s.id === draft?.servico_id).map((s) => (
+                  <option key={s.id} value={s.id}>{s.nome} ({s.duracao_min} min){!s.ativo ? " (inativo)" : ""}</option>
                 ))}
               </NativeSelect>
             </Field>
@@ -262,19 +262,26 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
 export function LinkAgendamentoOnline() {
   const link = typeof window !== "undefined" ? `${window.location.origin}/agendar` : "/agendar";
   const texto = `Olá! Para agendar seu horário na Respirando Movimento, é só escolher o dia e a hora por este link: ${link}`;
+
+  async function copiarLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      toast.success("Link de agendamento copiado");
+    } catch {
+      toast.error("Não foi possível copiar. Selecione o endereço para copiar manualmente.");
+    }
+  }
+
   return (
     <div className="rounded-xl border border-dashed border-rm-blue/30 bg-rm-blue-soft/40 p-3">
       <div className="text-xs font-semibold text-rm-blue-deep">Prefere que o paciente agende sozinho?</div>
-      <div className="mt-1 truncate font-mono text-xs text-muted-foreground">{link}</div>
+      <Input readOnly aria-label="Endereço para agendamento" value={link} onFocus={(e) => e.currentTarget.select()} className="mt-1 h-8 font-mono text-sm text-muted-foreground" />
       <div className="mt-2 flex flex-wrap gap-2">
         <Button
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => {
-            void navigator.clipboard.writeText(link);
-            toast.success("Link de agendamento copiado");
-          }}
+          onClick={() => void copiarLink()}
         >
           <Copy /> Copiar link
         </Button>

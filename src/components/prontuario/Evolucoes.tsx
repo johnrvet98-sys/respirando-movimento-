@@ -19,6 +19,8 @@ import { GraficosEvolucao } from "@/components/prontuario/GraficosEvolucao";
 type AnexoPendente = { arquivo: File; enviado?: Awaited<ReturnType<typeof enviarArquivo>> };
 type Form = {
   id?: string;
+  versao: string;
+  conflito?: boolean;
   gravado?: boolean;
   data: string;
   profissional_id: string;
@@ -55,10 +57,10 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   const profNome = (id: string | null) => profs.find((p) => p.id === id)?.nome ?? "—";
 
   function abrirNova() {
-    setF({ data: todayISO(), profissional_id: me.profissional?.id ?? "", agendamento_id: "", conduta: "", dor_eva: null, arquivos: [] });
+    setF({ versao: "", data: todayISO(), profissional_id: me.profissional?.id ?? "", agendamento_id: "", conduta: "", dor_eva: null, arquivos: [] });
   }
   function abrirEdicao(e: EvolucaoRow) {
-    setF({ id: e.id, data: e.data, profissional_id: e.profissional_id ?? "", agendamento_id: e.agendamento_id ?? "", conduta: e.conduta, dor_eva: e.dor_eva, arquivos: [] });
+    setF({ id: e.id, versao: e.updated_at, data: e.data, profissional_id: e.profissional_id ?? "", agendamento_id: e.agendamento_id ?? "", conduta: e.conduta, dor_eva: e.dor_eva, arquivos: [] });
   }
 
   function fecharEditor() {
@@ -66,7 +68,8 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   }
 
   async function salvar() {
-    if (!f || gravando.current) return;
+    if (!f || gravando.current || f.conflito) return;
+    if (!f.data) return void toast.error("Informe a data da evolução");
     if (!f.conduta.trim()) return void toast.error("Descreva a conduta realizada");
     gravando.current = true;
     setBusy(true);
@@ -84,10 +87,14 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
           dor_eva: f.dor_eva,
         };
         const res = evolucaoId
-          ? await supabase.from("evolucoes").update(row).eq("id", evolucaoId).eq("paciente_id", pacienteId).select("id").single()
+          ? await supabase.from("evolucoes").update(row).eq("id", evolucaoId).eq("paciente_id", pacienteId).eq("updated_at", f.versao).is("deleted_at", null).select("id").maybeSingle()
           : await supabase.from("evolucoes").insert({ ...row, created_by: me.userId }).select("id").single();
         if (res.error) throw res.error;
-        if (!res.data) throw new Error("Não foi possível salvar a evolução.");
+        if (!res.data) {
+          setF((atual) => atual && { ...atual, conflito: true });
+          void qc.invalidateQueries({ queryKey: ["evolucoes", pacienteId] });
+          return;
+        }
         const idGravado = res.data.id;
         evolucaoId = idGravado;
         registroGravado = true;
@@ -138,9 +145,18 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
 
   async function excluir(e: EvolucaoRow) {
     if (!confirm("Excluir esta evolução? Ela fica guardada no histórico do prontuário.")) return;
-    const { error } = await supabase.from("evolucoes").update({ deleted_at: new Date().toISOString(), deleted_by: me.userId }).eq("id", e.id);
-    if (error) return void toast.error(errMsg(error));
-    void qc.invalidateQueries({ queryKey: ["evolucoes", pacienteId] });
+    try {
+      const { data, error } = await supabase.from("evolucoes")
+        .update({ deleted_at: new Date().toISOString(), deleted_by: me.userId })
+        .eq("id", e.id).eq("paciente_id", pacienteId).eq("updated_at", e.updated_at).is("deleted_at", null)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) toast.error("A evolução mudou ou já foi excluída. Confira a lista atualizada.");
+      else toast.success("Evolução excluída.");
+      void qc.invalidateQueries({ queryKey: ["evolucoes", pacienteId] });
+    } catch (error) {
+      toast.error(errMsg(error));
+    }
   }
 
   function imprimirHistorico() {
@@ -202,7 +218,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
                       {me.isAdmin && <Button size="icon" variant="ghost" className="text-destructive" onClick={() => void excluir(e)} aria-label="Excluir"><Trash2 /></Button>}
                     </div>
                   </div>
-                  <p className="mt-2 whitespace-pre-wrap text-sm">{e.conduta}</p>
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm">{e.conduta}</p>
                   {me.isClinico && (
                     <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setAssinaturaId(e.id)}>
                       <Signature aria-hidden="true" /> Assinaturas do paciente
@@ -211,8 +227,8 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
                   {fotos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {fotos.map((a) => (
-                        <button key={a.id} onClick={() => void abrirArquivo(a.path)} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:bg-muted">
-                          <Paperclip className="h-3 w-3" /> {a.nome}
+                        <button key={a.id} type="button" onClick={() => void abrirArquivo(a.path)} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border px-2 py-1 text-left text-xs hover:bg-muted">
+                          <Paperclip aria-hidden="true" className="h-3 w-3 shrink-0" /> <span className="min-w-0 break-words">{a.nome}</span>
                         </button>
                       ))}
                     </div>
@@ -237,7 +253,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
         >
           <div className="space-y-2 text-sm">
             <p>Profissional · {profNome(evolucaoAssinada.profissional_id)}{evolucaoAssinada.dor_eva != null && ` · EVA ${evolucaoAssinada.dor_eva}/10`}</p>
-            <p className="whitespace-pre-wrap">{evolucaoAssinada.conduta}</p>
+            <p className="whitespace-pre-wrap break-words">{evolucaoAssinada.conduta}</p>
           </div>
         </AssinaturasDoRegistro>
       )}
@@ -267,7 +283,7 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
               <Field label="Dor ao final (EVA)" className="sm:col-span-2">
                 <div className="flex flex-wrap gap-1">
                   {Array.from({ length: 11 }, (_, n) => (
-                    <button key={n} type="button" onClick={() => setF({ ...f, dor_eva: f.dor_eva === n ? null : n })} className={`h-8 w-8 rounded-md border text-sm ${f.dor_eva === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{n}</button>
+                    <button key={n} type="button" aria-pressed={f.dor_eva === n} onClick={() => setF({ ...f, dor_eva: f.dor_eva === n ? null : n })} className={`size-10 rounded-md border text-sm ${f.dor_eva === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{n}</button>
                   ))}
                 </div>
               </Field>
@@ -288,9 +304,10 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
                 A evolução foi salva. {f.arquivos.length === 1 ? "Há 1 anexo pendente." : `Há ${f.arquivos.length} anexos pendentes.`}
               </p>
             )}
-            <div className="flex justify-end gap-2">
+            {f.conflito && <p role="alert" className="text-sm text-destructive">A evolução mudou ou foi excluída. Copie o conteúdo em edição, feche e consulte a lista atualizada.</p>}
+            <div className="flex flex-wrap justify-end gap-2">
               <Button variant="ghost" disabled={busy} onClick={fecharEditor}>{f.gravado ? "Fechar" : "Cancelar"}</Button>
-              <Button disabled={busy} onClick={() => void salvar()}>
+              <Button disabled={busy || f.conflito} onClick={() => void salvar()}>
                 {busy ? "Salvando…" : f.gravado ? "Reenviar anexos pendentes" : "Salvar evolução"}
               </Button>
             </div>

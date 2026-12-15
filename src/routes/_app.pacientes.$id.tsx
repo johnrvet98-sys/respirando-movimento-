@@ -1,14 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 import { ArrowLeft, ArrowUp, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useModelos, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
 import { abaDisponivel, lerBuscaPaciente, type PainelClinico } from "@/lib/navegacao-paciente";
 import { parseEstrutura } from "@/lib/avaliacao";
-import { errMsg, fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
+import { fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
 import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
 import { ComprovanteServico } from "@/components/ComprovanteServico";
 import { FotoPerfilPaciente } from "@/components/FotoPerfilPaciente";
@@ -39,28 +38,56 @@ const registrosProntuario = [
 
 function PacienteDetalhe() {
   const { id } = Route.useParams();
+  return <CadastroPaciente key={id} id={id} />;
+}
+
+function FalhaCarregamento({ mensagem, carregando, tentar }: {
+  mensagem: string;
+  carregando: boolean;
+  tentar: () => void;
+}) {
+  return (
+    <Card className="flex flex-wrap items-center gap-3">
+      <p role="alert" className="text-sm">{mensagem}</p>
+      <Button type="button" size="sm" variant="outline" disabled={carregando} onClick={tentar}>Tentar novamente</Button>
+    </Card>
+  );
+}
+
+function CadastroPaciente({ id }: { id: string }) {
   const destino = Route.useSearch();
   const me = useMe();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const inicioSecao = useRef<HTMLDivElement>(null);
   const gradeTopicos = useRef<HTMLDivElement>(null);
   const { data: profs = [] } = useProfissionais(false);
-  const { data: modelos = [] } = useModelos();
+  const consultaModelos = useModelos();
+  const modelos = consultaModelos.data ?? [];
   const [editar, setEditar] = useState(false);
   const [draft, setDraft] = useState<AgendamentoDraft | null>(null);
   const [enviarFicha, setEnviarFicha] = useState(false);
   const [novaAv, setNovaAv] = useState(false);
   const [modeloId, setModeloId] = useState("");
+  const [criando, setCriando] = useState(false);
+  const [erroCriacao, setErroCriacao] = useState("");
+  const criandoAvaliacao = useRef(false);
+  const modeloSelecionado = modelos.find((m) => m.id === modeloId) ?? modelos[0];
+  const aba = abaDisponivel(destino, me.isClinico);
 
-  const pac = useQuery({ queryKey: ["paciente", id], queryFn: () => unwrap(supabase.from("pacientes").select("*").eq("id", id).single()) });
+  const pac = useQuery({
+    queryKey: ["paciente", id],
+    queryFn: ({ signal }) => unwrap(supabase.from("pacientes").select("*").eq("id", id).abortSignal(signal).maybeSingle()),
+  });
   const agenda = useQuery({
     queryKey: ["paciente-agenda", id],
-    queryFn: () =>
-      unwrap(supabase.from("agendamentos").select("*, servicos(nome), pacientes(nome, telefone, telefone_e164)").eq("paciente_id", id).order("inicio", { ascending: false })),
+    queryFn: ({ signal }) =>
+      unwrap(supabase.from("agendamentos").select("*, servicos(nome), pacientes(nome, telefone, telefone_e164)").eq("paciente_id", id).order("inicio", { ascending: false }).abortSignal(signal)),
   });
   const avs = useQuery({
     queryKey: ["paciente-avaliacoes", id],
-    queryFn: () => unwrap(supabase.from("avaliacoes").select("id, modelo_nome, data, status, origem, profissional_id, created_at").eq("paciente_id", id).order("data", { ascending: false })),
+    enabled: aba === "avaliacoes",
+    queryFn: ({ signal }) => unwrap(supabase.from("avaliacoes").select("id, modelo_nome, data, status, origem, profissional_id, created_at").eq("paciente_id", id).order("data", { ascending: false }).abortSignal(signal)),
   });
 
   const p = pac.data;
@@ -77,11 +104,13 @@ function PacienteDetalhe() {
   if (!p) return <Empty>Paciente não encontrado.</Empty>;
 
   const profNome = (pid: string | null) => profs.find((x) => x.id === pid)?.nome ?? "—";
-  const proximos = (agenda.data ?? []).filter((a) => new Date(a.inicio) > new Date() && a.status !== "cancelado").reverse();
+  const anos = idade(p.data_nascimento);
+  const agora = Date.now();
+  const proximos = (agenda.data ?? []).filter((a) => Date.parse(a.inicio) > agora && a.status !== "cancelado").reverse();
+  const historico = (agenda.data ?? []).filter((a) => Date.parse(a.inicio) <= agora || a.status === "cancelado");
   const sessoes = (agenda.data ?? []).filter((a) => a.status === "compareceu").length;
   const faltas = (agenda.data ?? []).filter((a) => a.status === "faltou").length;
   const wa = waLink(p.telefone_e164 ?? p.telefone);
-  const aba = abaDisponivel(destino, me.isClinico);
   const abaLista = aba === "avaliacoes" || aba === "evolucoes" || aba === "documentos" ? aba : undefined;
   const painel = aba === "assistente" ? destino.painel ?? "mapa" : "mapa";
 
@@ -109,22 +138,33 @@ function PacienteDetalhe() {
   }
 
   async function criarAvaliacao() {
-    const m = modelos.find((x) => x.id === (modeloId || modelos[0]?.id));
-    if (!m) return;
-    const { data, error } = await supabase
-      .from("avaliacoes")
-      .insert({
+    const modelo = modeloSelecionado;
+    if (!modelo || criandoAvaliacao.current) return;
+    criandoAvaliacao.current = true;
+    setCriando(true);
+    setErroCriacao("");
+    try {
+      const { data, error } = await supabase.from("avaliacoes").insert({
         paciente_id: id,
-        modelo_id: m.id,
-        modelo_nome: m.nome,
-        modelo_snapshot: parseEstrutura(m.estrutura) as never,
+        modelo_id: modelo.id,
+        modelo_nome: modelo.nome,
+        modelo_snapshot: parseEstrutura(modelo.estrutura) as never,
         profissional_id: me.profissional?.id ?? null,
         created_by: me.userId,
-      })
-      .select("id")
-      .single();
-    if (error || !data) return void toast.error(errMsg(error));
-    void navigate({ to: "/avaliacao/$id", params: { id: data.id } });
+      }).select("id").single();
+      if (error || !data) {
+        setErroCriacao("Não foi possível iniciar a avaliação. Tente novamente.");
+        return;
+      }
+      setNovaAv(false);
+      void qc.invalidateQueries({ queryKey: ["paciente-avaliacoes", id] });
+      void navigate({ to: "/avaliacao/$id", params: { id: data.id } });
+    } catch {
+      setErroCriacao("Não foi possível iniciar a avaliação. Tente novamente.");
+    } finally {
+      criandoAvaliacao.current = false;
+      setCriando(false);
+    }
   }
 
   return (
@@ -135,17 +175,17 @@ function PacienteDetalhe() {
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+          <div className="min-w-0 [overflow-wrap:anywhere]">
             {me.isClinico && <FotoPerfilPaciente key={p.id} pacienteId={p.id} nome={p.nome} />}
             <h1 className="text-2xl font-semibold">{p.nome}</h1>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>{formatPhone(p.telefone_e164 ?? p.telefone)}</span>
-              {p.data_nascimento && <span>{idade(p.data_nascimento)} anos ({fmtDate(p.data_nascimento)})</span>}
+              {p.data_nascimento && anos !== null && anos >= 0 && <span>{anos} anos ({fmtDate(p.data_nascimento)})</span>}
               {p.email && <span>{p.email}</span>}
               <span>Resp.: {profNome(p.profissional_responsavel_id)}</span>
             </div>
-            <div className="mt-2 flex gap-2">
-              <Pill className="bg-success-soft text-success">{sessoes} sessões</Pill>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {agenda.data && <Pill className="bg-success-soft text-success">{sessoes} {sessoes === 1 ? "sessão" : "sessões"}</Pill>}
               {faltas > 0 && <Pill className="bg-warning-soft text-warning">{faltas} faltas</Pill>}
               {!p.consentimento_whatsapp_at && <Pill className="bg-muted text-muted-foreground">sem autorização de WhatsApp</Pill>}
             </div>
@@ -155,7 +195,11 @@ function PacienteDetalhe() {
             <Button size="sm" onClick={() => setDraft({ paciente: { id: p.id, nome: p.nome, telefone: p.telefone_e164 ?? p.telefone } })}>
               <CalendarPlus /> Agendar
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setNovaAv(true)}><ClipboardList /> Nova avaliação</Button>
+            <Button size="sm" variant="outline" onClick={() => {
+              setModeloId("");
+              setErroCriacao("");
+              setNovaAv(true);
+            }}><ClipboardList /> Nova avaliação</Button>
             <Button size="sm" variant="outline" onClick={() => setEnviarFicha(true)}><Link2 /> Enviar ficha</Button>
             {wa && (
               <a href={wa} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-sm font-medium text-white">
@@ -218,14 +262,18 @@ function PacienteDetalhe() {
         <TabsContent value="financeiro" className="mt-4"><PacienteFinanceiro paciente={p} /></TabsContent>
 
         <TabsContent value="avaliacoes" className="mt-4">
-          {(avs.data ?? []).length === 0 ? (
+          {avs.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">Carregando avaliações…</p>
+          ) : avs.isError && !avs.data ? (
+            <FalhaCarregamento mensagem="Não foi possível carregar as avaliações." carregando={avs.isFetching} tentar={() => void avs.refetch()} />
+          ) : (avs.data ?? []).length === 0 ? (
             <Empty>Nenhuma avaliação ainda. Use “Nova avaliação” ou “Enviar ficha” para o paciente preencher pelo celular.</Empty>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {(avs.data ?? []).map((a) => (
                 <Link key={a.id} to="/avaliacao/$id" params={{ id: a.id }} className="card-elegant p-4 hover:ring-1 hover:ring-primary">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium">{a.modelo_nome}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{a.modelo_nome}</span>
                     <Pill className={a.status === "finalizada" ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}>
                       {a.status === "finalizada" ? "Finalizada" : "Rascunho"}
                     </Pill>
@@ -244,22 +292,26 @@ function PacienteDetalhe() {
             <Card className="mb-4">
               <h3 className="mb-2 text-sm font-semibold">Próximos</h3>
               {proximos.map((a) => (
-                <button key={a.id} onClick={() => setDraft(draftFromRow(a))} className="flex w-full items-center justify-between py-1.5 text-left text-sm hover:text-primary">
+                <button key={a.id} type="button" onClick={() => setDraft(draftFromRow(a))} className="flex w-full flex-wrap items-center justify-between gap-1 py-1.5 text-left text-sm [overflow-wrap:anywhere] hover:text-primary">
                   <span>{fmtDate(a.inicio)} {fmtTime(a.inicio)} · {a.servicos?.nome ?? "Atendimento"} · {profNome(a.profissional_id)}</span>
                   <Pill className={STATUS_AGENDAMENTO[a.status]?.cls ?? ""}>{STATUS_AGENDAMENTO[a.status]?.label}</Pill>
                 </button>
               ))}
             </Card>
           )}
-          <Card>
+          {agenda.isPending ? (
+            <p role="status" className="text-sm text-muted-foreground">Carregando agendamentos…</p>
+          ) : agenda.isError && !agenda.data ? (
+            <FalhaCarregamento mensagem="Não foi possível carregar os agendamentos." carregando={agenda.isFetching} tentar={() => void agenda.refetch()} />
+          ) : <Card>
             <h3 className="mb-2 text-sm font-semibold">Histórico</h3>
-            {(agenda.data ?? []).length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sem agendamentos.</p>
+            {historico.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{proximos.length > 0 ? "Sem atendimentos anteriores." : "Sem agendamentos."}</p>
             ) : (
               <ul className="divide-y text-sm">
-                {(agenda.data ?? []).map((a) => (
-                  <li key={a.id} className="flex items-center justify-between py-2">
-                    <button className="text-left hover:text-primary" onClick={() => setDraft(draftFromRow(a))}>
+                {historico.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-1 py-2">
+                    <button type="button" className="min-w-0 text-left [overflow-wrap:anywhere] hover:text-primary" onClick={() => setDraft(draftFromRow(a))}>
                       {fmtDateTime(a.inicio)} · {a.servicos?.nome ?? "Atendimento"} · {profNome(a.profissional_id)}
                     </button>
                     <Pill className={STATUS_AGENDAMENTO[a.status]?.cls ?? ""}>{STATUS_AGENDAMENTO[a.status]?.label}</Pill>
@@ -267,12 +319,12 @@ function PacienteDetalhe() {
                 ))}
               </ul>
             )}
-          </Card>
+          </Card>}
         </TabsContent>
 
         <TabsContent value="dados" className="mt-4">
           <Card>
-            <dl className="grid gap-4 text-sm sm:grid-cols-2">
+            <dl className="grid gap-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2">
               {[
                 ["CPF", p.cpf], ["Sexo", p.sexo], ["Profissão", p.profissao], ["Endereço", p.endereco],
                 ["Contato de emergência", p.contato_emergencia], ["Origem", p.origem],
@@ -304,17 +356,24 @@ function PacienteDetalhe() {
         onClose={() => setEnviarFicha(false)}
         destino={{ pacienteId: p.id, nome: p.nome, telefone: p.telefone_e164 ?? p.telefone }}
       />
-      <Modal open={novaAv} onClose={() => setNovaAv(false)} title="Nova avaliação">
-        <div className="space-y-4">
-          <Field label="Ficha">
-            <NativeSelect value={modeloId} onChange={(e) => setModeloId(e.target.value)}>
-              {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
-            </NativeSelect>
-          </Field>
-          <div className="flex justify-end">
-            <Button onClick={() => void criarAvaliacao()} disabled={modelos.length === 0}>Começar</Button>
-          </div>
-        </div>
+      <Modal open={novaAv} onClose={() => { if (!criandoAvaliacao.current) setNovaAv(false); }} title="Nova avaliação">
+        {consultaModelos.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Carregando modelos…</p>
+        ) : consultaModelos.isError && !consultaModelos.data ? (
+          <FalhaCarregamento mensagem="Não foi possível carregar os modelos de avaliação." carregando={consultaModelos.isFetching} tentar={() => void consultaModelos.refetch()} />
+        ) : modeloSelecionado ? (
+          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void criarAvaliacao(); }}>
+            <Field label="Ficha">
+              <NativeSelect disabled={criando} value={modeloSelecionado.id} onChange={(e) => setModeloId(e.target.value)}>
+                {modelos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+              </NativeSelect>
+            </Field>
+            {erroCriacao && <p role="alert" className="text-sm text-destructive">{erroCriacao}</p>}
+            <div className="flex justify-end">
+              <Button type="submit" disabled={criando}>{criando ? "Iniciando…" : "Começar"}</Button>
+            </div>
+          </form>
+        ) : <Empty>Nenhum modelo de avaliação ativo.</Empty>}
       </Modal>
     </div>
   );

@@ -156,7 +156,7 @@ export function RegistroUnico({
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {row && (
             <>
               <Button size="sm" variant="ghost" onClick={() => setHistorico(true)}><History /> Histórico</Button>
@@ -183,7 +183,7 @@ export function RegistroUnico({
             .map((c) => (
               <div key={c.key} className={c.largo || c.tipo === "texto_longo" ? "sm:col-span-2" : ""}>
                 <dt className="text-xs text-muted-foreground">{c.label}</dt>
-                <dd className="whitespace-pre-wrap text-sm">{textoValor(c, row[c.key])}</dd>
+                <dd className="whitespace-pre-wrap break-words text-sm">{textoValor(c, row[c.key])}</dd>
               </div>
             ))}
         </dl>
@@ -227,7 +227,7 @@ export function RegistroUnico({
                         type="button"
                         aria-pressed={f[c.key] === n}
                         onClick={() => setF((atual) => ({ ...atual, [c.key]: atual[c.key] === n ? null : n }))}
-                        className={`h-8 w-8 rounded-md border text-sm ${f[c.key] === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                        className={`size-10 rounded-md border text-sm ${f[c.key] === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
                       >
                         {n}
                       </button>
@@ -265,7 +265,7 @@ export function RegistroUnico({
                   <div className="mb-2 text-xs text-muted-foreground">Versão substituída em {fmtDateTime(v.created_at)}</div>
                   <dl className="grid gap-2 text-sm sm:grid-cols-2">
                     {campos.filter((c) => d[c.key] != null && d[c.key] !== "").map((c) => (
-                      <div key={c.key}><dt className="text-xs text-muted-foreground">{c.label}</dt><dd className="whitespace-pre-wrap">{textoValor(c, d[c.key])}</dd></div>
+                      <div key={c.key} className="min-w-0"><dt className="text-xs text-muted-foreground">{c.label}</dt><dd className="whitespace-pre-wrap break-words">{textoValor(c, d[c.key])}</dd></div>
                     ))}
                   </dl>
                 </div>
