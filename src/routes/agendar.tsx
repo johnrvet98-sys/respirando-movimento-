@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CalendarCheck2, CheckCircle2, Clock } from "lucide-react";
+import { ArrowLeft, CalendarCheck2, CheckCircle2, ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { dadosAgendamentoOnline, horariosDisponiveis, solicitarAgendamento } from "@/lib/agendamento-online.functions";
 import { addDaysISO, fmtDate, fmtMoney, fmtTime, todayISO, weekdayLabel } from "@/lib/format";
 import { Field } from "@/components/kit";
@@ -21,6 +21,7 @@ export const Route = createFileRoute("/agendar")({
 });
 
 const dadosIniciais = { nome: "", telefone: "", email: "", nascimento: "", observacoes: "", consentimento: false };
+const diasPorPagina = 7;
 
 type Slot = { inicio: string; profissional_id: string; profissional_nome: string };
 type Disponibilidade = { chave: string; slots: Slot[] } | { chave: string; erro: true };
@@ -71,6 +72,7 @@ function Agendar() {
   const [servicoId, setServicoId] = useState("");
   const [profId, setProfId] = useState<string>("qualquer");
   const [data, setData] = useState("");
+  const [paginaDias, setPaginaDias] = useState(0);
   const [disponibilidade, setDisponibilidade] = useState<Disponibilidade | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [dados, setDados] = useState(dadosIniciais);
@@ -78,11 +80,18 @@ function Agendar() {
   const [erroEnvio, setErroEnvio] = useState("");
   const [conflito, setConflito] = useState("");
   const bloqueio = useRef(false);
+  const tituloHorarios = useRef<HTMLHeadingElement>(null);
+  const tituloDados = useRef<HTMLHeadingElement>(null);
+  const tituloSucesso = useRef<HTMLHeadingElement>(null);
   const [recarregar, setRecarregar] = useState(0);
   const [feito, setFeito] = useState<{ profissional: string; servico: string } | null>(null);
 
   const servico = info.servicos.find((s) => s.id === servicoId);
-  const dias = Array.from({ length: Math.min(info.diasMax, 21) }, (_, i) => addDaysISO(todayISO(), i));
+  const hoje = todayISO();
+  const ultimaPaginaDias = Math.floor(Math.max(0, info.diasMax) / diasPorPagina);
+  const paginaAtual = Math.min(paginaDias, ultimaPaginaDias);
+  const primeiroDia = paginaAtual * diasPorPagina;
+  const dias = Array.from({ length: Math.min(diasPorPagina, info.diasMax - primeiroDia + 1) }, (_, i) => addDaysISO(hoje, primeiroDia + i));
 
   const chave = `${servicoId}:${profId}:${data}:${recarregar}`;
   const resultado = disponibilidade?.chave === chave ? disponibilidade : null;
@@ -95,6 +104,12 @@ function Agendar() {
       .catch(() => { if (vivo) setDisponibilidade({ chave, erro: true }); });
     return () => { vivo = false; };
   }, [servicoId, profId, data, chave]);
+
+  useEffect(() => {
+    if (feito) tituloSucesso.current?.focus();
+    else if (slot) tituloDados.current?.focus();
+    else if (conflito) tituloHorarios.current?.focus();
+  }, [feito, slot, conflito]);
 
   function limparHorario() {
     setSlot(null);
@@ -112,6 +127,7 @@ function Agendar() {
     limparHorario();
     setFeito(null);
     setData("");
+    setPaginaDias(0);
     setDisponibilidade(null);
     setDados(dadosIniciais);
   }
@@ -167,7 +183,7 @@ function Agendar() {
       <Moldura>
         <div className="card-elegant mt-4 p-5 text-center sm:p-8">
           <CheckCircle2 className="mx-auto h-12 w-12 text-rm-green" />
-          <h1 className="mt-3 text-xl">Pedido enviado!</h1>
+          <h1 ref={tituloSucesso} tabIndex={-1} className="mt-3 text-xl">Pedido enviado!</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {feito.servico} com {feito.profissional}, {fmtDate(slot.inicio)} às {fmtTime(slot.inicio)}.
             <br />{dados.consentimento
@@ -228,16 +244,28 @@ function Agendar() {
                   </button>
                 ))}
               </div>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              {ultimaPaginaDias > 0 && (
+                <div className="mb-2 flex justify-between gap-2" role="group" aria-label="Navegar pelas datas">
+                  <Button type="button" size="sm" variant="ghost" className="min-h-11 px-2" disabled={paginaAtual === 0} onClick={() => setPaginaDias(paginaAtual - 1)}>
+                    <ChevronLeft aria-hidden="true" /> Dias anteriores
+                  </Button>
+                  <Button type="button" size="sm" variant="ghost" className="min-h-11 px-2" disabled={paginaAtual === ultimaPaginaDias} onClick={() => setPaginaDias(paginaAtual + 1)}>
+                    Próximos dias <ChevronRight aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-7" role="group" aria-label="Dias disponíveis para consulta">
                 {dias.map((d) => {
-                  const [sem, dm] = weekdayLabel(d).split(", ");
+                  const rotulo = weekdayLabel(d);
+                  const [sem, dm] = rotulo.split(", ");
                   return (
                     <button
                       key={d}
                       type="button"
+                      aria-label={rotulo}
                       aria-pressed={data === d}
                       onClick={() => { if (data !== d) mudarFiltro(() => setData(d)); }}
-                      className={`flex min-w-16 flex-col items-center rounded-xl border px-3 py-2 text-sm ${data === d ? "border-rm-blue bg-rm-blue text-white" : "hover:bg-muted"}`}
+                      className={`flex min-w-0 flex-col items-center rounded-xl border px-1 py-2 text-sm ${data === d ? "border-rm-blue bg-rm-blue text-white" : "hover:bg-muted"}`}
                     >
                       <span className="text-[11px] uppercase opacity-80">{sem?.replace(".", "")}</span>
                       <span className="font-semibold">{dm}</span>
@@ -250,7 +278,7 @@ function Agendar() {
 
           {servico && data && (
             <section className="card-elegant p-4 sm:p-5">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-rm-gray">3. Horário</h2>
+              <h2 ref={tituloHorarios} tabIndex={-1} className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-rm-gray">3. Horário</h2>
               {conflito && <p role="alert" className="mb-3 text-sm font-medium text-destructive">{conflito}</p>}
               {resultado === null ? (
                 <p role="status" className="text-sm text-muted-foreground">Buscando horários…</p>
@@ -282,7 +310,7 @@ function Agendar() {
 
           {slot && (
             <section className="card-elegant p-4 sm:p-5">
-              <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-rm-gray">4. Seus dados</h2>
+              <h2 ref={tituloDados} tabIndex={-1} className="mb-3 text-sm font-semibold uppercase tracking-[0.12em] text-rm-gray">4. Seus dados</h2>
               <div className="mb-3 rounded-lg bg-rm-blue-soft/60 px-3 py-2 text-sm">
                 <CalendarCheck2 className="mr-1 inline h-4 w-4 text-rm-blue" />
                 {servico?.nome} · {fmtDate(slot.inicio)} às {fmtTime(slot.inicio)} · {slot.profissional_nome}
@@ -298,7 +326,7 @@ function Agendar() {
                   <Input type="email" autoComplete="email" maxLength={160} value={dados.email} onChange={(e) => setDados({ ...dados, email: e.target.value })} />
                 </Field>
                 <Field label="Data de nascimento (opcional)">
-                  <Input type="date" autoComplete="bday" value={dados.nascimento} onChange={(e) => setDados({ ...dados, nascimento: e.target.value })} />
+                  <Input type="date" autoComplete="bday" min="0001-01-01" max={hoje} value={dados.nascimento} onChange={(e) => setDados({ ...dados, nascimento: e.target.value })} />
                 </Field>
                 <Field label="Observações (opcional)">
                   <Textarea rows={2} maxLength={500} value={dados.observacoes} onChange={(e) => setDados({ ...dados, observacoes: e.target.value })} />
@@ -309,7 +337,7 @@ function Agendar() {
                 </label>
                 {erroEnvio && <p role="alert" className="text-sm text-destructive">{erroEnvio}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="ghost" onClick={limparHorario}><ArrowLeft aria-hidden="true" /> Trocar horário</Button>
+                  <Button type="button" variant="ghost" onClick={() => { limparHorario(); tituloHorarios.current?.focus(); }}><ArrowLeft aria-hidden="true" /> Trocar horário</Button>
                   <Button className="flex-1" size="lg" type="submit">{enviando ? "Enviando…" : "Solicitar horário"}</Button>
                 </div>
               </div>

@@ -40,7 +40,7 @@ function Portal() {
 
   return (
     <main className="silk-surface min-h-screen px-4 py-6 sm:py-10">
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div className="mx-auto max-w-2xl space-y-5 [overflow-wrap:anywhere]">
         <header className="flex items-center gap-3 px-1">
           <img src="/logo.png" alt="" className="size-14 object-contain" />
           <p className="font-display text-lg font-bold">Respirando Movimento</p>
@@ -148,7 +148,7 @@ function SessaoPortal({ token, plano }: { token: string; plano: Plano }) {
 
   return (
     <>
-      <Card className="space-y-3">
+      <Card className="min-w-0 space-y-3">
         <h1 ref={titulo} tabIndex={-1} className="flex items-center gap-2 text-xl font-semibold">
           <Dumbbell aria-hidden="true" className="shrink-0 text-primary" /> Seu plano de exercícios
         </h1>
@@ -169,7 +169,7 @@ function SessaoPortal({ token, plano }: { token: string; plano: Plano }) {
         )}
       </Card>
       <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void enviar(); }}>
-        <fieldset disabled={estado !== "editando"} className="space-y-4">
+        <fieldset disabled={estado !== "editando"} className="min-w-0 space-y-4">
           {plano.itens.map((item) => {
             const marcado = concluidos.includes(item.id);
             return (
@@ -187,14 +187,14 @@ function SessaoPortal({ token, plano }: { token: string; plano: Plano }) {
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium">
                   <input
                     type="checkbox"
-                    className="size-5 accent-primary"
+                      className="size-5 shrink-0 accent-primary"
                     checked={marcado}
                     onChange={(event) => {
                       const marcadoAgora = event.target.checked;
                       setConcluidos((atuais) => marcadoAgora ? [...atuais, item.id] : atuais.filter((id) => id !== item.id));
                     }}
                   />
-                  Concluí {item.nome}
+                  <span className="min-w-0">Concluí {item.nome}</span>
                 </label>
               </Card>
             );

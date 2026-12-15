@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { carregarFichaPublica, enviarFichaPublica, tokenFichaPublica } from "@/lib/ficha-publica.functions";
-import { parseEstrutura, respostaVazia, type Respostas } from "@/lib/avaliacao";
+import { parseEstrutura, respostaVazia, sanitizarRespostas, type Respostas, type Secao } from "@/lib/avaliacao";
 import { FormRenderer } from "@/components/avaliacao/FormRenderer";
 import { Button } from "@/components/ui/button";
 
@@ -10,6 +10,7 @@ export const Route = createFileRoute("/ficha/$token")({
   loader: ({ params }) => tokenFichaPublica.safeParse(params.token).success
     ? carregarFichaPublica({ data: { token: params.token } }).catch(() => ({ status: "erro" as const }))
     : { status: "invalido" as const },
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({ meta: [
     { title: "Ficha — Respirando Movimento" },
     { name: "robots", content: "noindex, nofollow" },
@@ -19,6 +20,19 @@ export const Route = createFileRoute("/ficha/$token")({
 });
 
 type Ficha = Extract<Awaited<ReturnType<typeof carregarFichaPublica>>, { status: "ok" }>;
+
+function manterRespostasCompativeis(anteriores: Secao[], atuais: Secao[], respostas: Respostas) {
+  const porId = new Map(anteriores.flatMap(({ campos }) => campos.map((campo) => [campo.id, campo] as const)));
+  const compativeis = atuais.map((secao) => ({
+    ...secao,
+    campos: secao.campos.filter((campo) => {
+      const anterior = porId.get(campo.id);
+      return anterior?.tipo === campo.tipo && anterior.rotulo === campo.rotulo && anterior.ajuda === campo.ajuda
+        && JSON.stringify(anterior.opcoes ?? []) === JSON.stringify(campo.opcoes ?? []);
+    }),
+  }));
+  return sanitizarRespostas(compativeis, respostas);
+}
 
 function Moldura({ children }: { children: React.ReactNode }) {
   return (
@@ -76,6 +90,7 @@ function FichaPublica() {
 }
 
 function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
+  const [fichaRevisada, setFichaRevisada] = useState<Ficha | null>(null);
   const [respostas, setRespostas] = useState<Respostas>({});
   const [tentativas, setTentativas] = useState(0);
   const [erro, setErro] = useState("");
@@ -85,10 +100,13 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
   const bloqueio = useRef(false);
   const formulario = useRef<HTMLFormElement>(null);
   const confirmado = useRef<HTMLHeadingElement>(null);
-  const secoes = useMemo(() => parseEstrutura(info.modelo.estrutura), [info.modelo.estrutura]);
+  const avisoRevisao = useRef<HTMLParagraphElement>(null);
+  const ficha = fichaRevisada ?? info;
+  const secoes = useMemo(() => parseEstrutura(ficha.modelo.estrutura), [ficha.modelo.estrutura]);
   const necessarios = secoes.flatMap((s) => s.campos.filter((c) => c.obrigatorio));
   const faltando = necessarios.filter((c) => respostaVazia(respostas[c.id]));
   const preenchidos = necessarios.length - faltando.length;
+  const respostasPendentes = !ok && Object.values(respostas).some((valor) => !respostaVazia(valor));
 
   useEffect(() => {
     if (tentativas) formulario.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
@@ -98,6 +116,20 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
     if (ok) confirmado.current?.focus();
   }, [ok]);
 
+  useEffect(() => {
+    if (fichaRevisada) avisoRevisao.current?.focus();
+  }, [fichaRevisada]);
+
+  useEffect(() => {
+    if (!respostasPendentes) return;
+    const proteger = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener("beforeunload", proteger);
+    return () => window.removeEventListener("beforeunload", proteger);
+  }, [respostasPendentes]);
+
   async function conferirEnvio() {
     try {
       const situacao = await carregarFichaPublica({ data: { token } });
@@ -105,7 +137,15 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
         setOk(true);
       } else if (situacao.status === "ok") {
         setPendente(false);
-        setErro("A ficha ainda não chegou à clínica. Suas respostas continuam preenchidas. Tente enviar de novo.");
+        if (situacao.modelo?.versao && situacao.modelo.versao !== ficha.modelo.versao) {
+          const secoesAtuais = parseEstrutura(situacao.modelo.estrutura);
+          setRespostas((atuais) => manterRespostasCompativeis(secoes, secoesAtuais, atuais));
+          setTentativas(0);
+          setFichaRevisada(situacao);
+          setErro("");
+        } else {
+          setErro("A ficha ainda não chegou à clínica. Suas respostas continuam preenchidas. Tente enviar de novo.");
+        }
       } else if (situacao.status === "processando") {
         setErro("A ficha ainda está sendo processada. Confira o envio novamente em instantes.");
       } else {
@@ -132,10 +172,10 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
       }
       try {
         const resultado = await enviarFichaPublica({
-          data: { token, respostas, ...(info.modelo.versao ? { versaoModelo: info.modelo.versao } : {}) },
+          data: { token, respostas, ...(ficha.modelo.versao ? { versaoModelo: ficha.modelo.versao } : {}) },
         });
         if (resultado.ok) setOk(true);
-        else if (resultado.conferir) {
+        else if (resultado.conferir || resultado.modeloAlterado) {
           setPendente(true);
           await conferirEnvio();
         } else setErro(resultado.error);
@@ -161,19 +201,24 @@ function FormularioFicha({ token, info }: { token: string; info: Ficha }) {
 
   return (
     <Moldura>
-      <section className="card-elegant space-y-2 p-4 sm:p-5">
-        <h1 className="text-xl font-semibold">{info.modelo.nome}</h1>
+      <section className="card-elegant space-y-2 p-4 [overflow-wrap:anywhere] sm:p-5">
+        <h1 className="text-xl font-semibold">{ficha.modelo.nome}</h1>
         <p className="text-sm text-muted-foreground">
-          {info.nome ? `Olá, ${info.nome.split(" ")[0]}! ` : ""}
-          {info.modelo.descricao ?? `Preencha antes do seu atendimento na ${info.clinica}.`}
+          {ficha.nome ? `Olá, ${ficha.nome.split(" ")[0]}! ` : ""}
+          {ficha.modelo.descricao ?? `Preencha antes do seu atendimento na ${ficha.clinica}.`}
         </p>
         {necessarios.length > 0 && <p className="text-sm font-medium" role="status">
           {preenchidos} de {necessarios.length} {necessarios.length === 1 ? "campo obrigatório preenchido" : "campos obrigatórios preenchidos"}
         </p>}
       </section>
+      {fichaRevisada && (
+        <p ref={avisoRevisao} tabIndex={-1} role="status" className="rounded-lg border bg-primary-soft p-4 text-sm">
+          A clínica atualizou a ficha durante o preenchimento. Mantivemos as respostas das perguntas que continuaram iguais. Revise a ficha antes de enviar.
+        </p>
+      )}
       <form ref={formulario} onSubmit={(event) => { event.preventDefault(); void enviar(); }} noValidate>
-        <fieldset disabled={enviando} className="space-y-4">
-          <fieldset className="min-w-0 space-y-4" disabled={pendente}>
+        <fieldset disabled={enviando} className="min-w-0 space-y-4">
+          <fieldset className="min-w-0 space-y-4 [overflow-wrap:anywhere]" disabled={pendente}>
             <FormRenderer
               secoes={secoes}
               respostas={respostas}

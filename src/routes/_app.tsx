@@ -108,18 +108,25 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function UserBlock() {
+function UserBlock({ onNavigate }: { onNavigate?: () => void }) {
   const me = useMe();
-  const [foto, setFoto] = useState<string | null>(null);
-  useEffect(() => {
-    void urlAssinada(me.profissional?.foto_path).then(setFoto);
-  }, [me.profissional?.foto_path]);
+  const caminhoFoto = me.profissional?.foto_path;
+  const [fotoComErro, setFotoComErro] = useState<string | null>(null);
+  const { data: foto } = useQuery({
+    queryKey: ["nav-foto", me.userId, caminhoFoto],
+    queryFn: () => urlAssinada(caminhoFoto),
+    enabled: Boolean(caminhoFoto),
+    staleTime: 4 * 60_000,
+    refetchInterval: 8 * 60_000,
+  });
   const iniciais = me.nome.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("");
   return (
     <div className="brand-divider px-4 py-3">
-      <Link to="/meu-perfil" className="flex items-center gap-3 rounded-lg hover:bg-rm-blue-soft/40" title="Meu perfil">
+      <Link to="/meu-perfil" onClick={onNavigate} className="flex items-center gap-3 rounded-lg hover:bg-rm-blue-soft/40" title="Meu perfil">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rm-blue/30 bg-white text-xs font-bold text-rm-blue">
-          {foto ? <img src={foto} alt="" className="h-full w-full object-cover" /> : iniciais || "?"}
+          {foto && foto !== fotoComErro ? (
+            <img src={foto} alt="" referrerPolicy="no-referrer" onError={() => setFotoComErro(foto)} className="h-full w-full object-cover" />
+          ) : iniciais || "?"}
         </div>
         <div className="min-w-0 leading-tight">
           <div className="truncate text-sm font-semibold text-rm-ink">{me.nome}</div>
@@ -189,11 +196,15 @@ function MenuMovel() {
       >
         <SheetTitle className="sr-only">Menu do aplicativo</SheetTitle>
         <div className="mr-9 shrink-0"><Brand /></div>
-        <div className="brand-divider min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
-          <NavList onNavigate={() => setOpen(false)} />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          <div className="flex min-h-full flex-col">
+            <div className="brand-divider flex-1 py-3">
+              <NavList onNavigate={() => setOpen(false)} />
+            </div>
+            <UserBlock onNavigate={() => setOpen(false)} />
+            <Rodape />
+          </div>
         </div>
-        <UserBlock />
-        <Rodape />
       </SheetContent>
     </Sheet>
   );
@@ -222,7 +233,7 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="isolate min-h-screen lg:flex">
       <a href="#conteudo-principal" className="sr-only z-[70] rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Ir para o conteúdo
       </a>

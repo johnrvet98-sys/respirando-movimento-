@@ -35,7 +35,7 @@ import {
   tempoCurto,
   TENTATIVAS_SUGERIR_PERDA,
 } from "@/lib/crm";
-import { Card, Field, Modal, NativeSelect, PageHeader, Pill, Stat } from "@/components/kit";
+import { Card, Empty, Field, Modal, NativeSelect, PageHeader, Pill, Stat } from "@/components/kit";
 import { Conversa } from "@/components/Conversa";
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
 import { AgendamentoModal, type AgendamentoDraft } from "@/components/AgendamentoModal";
@@ -54,8 +54,9 @@ function paraInput(iso: string | null | undefined): string {
   const p = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
   return p.replace(" ", "T");
 }
-function deInput(v: string): string {
-  return new Date(`${v}:00-03:00`).toISOString();
+function deInput(v: string): string | null {
+  const data = new Date(`${v}:00-03:00`);
+  return Number.isNaN(data.getTime()) ? null : data.toISOString();
 }
 
 function useMotivos() {
@@ -91,28 +92,45 @@ function MoverModal({ mov, onClose, onAgendar }: { mov: Movimento; onClose: () =
   const { lead, etapa } = mov;
 
   async function confirmar() {
+    if (busy) return;
     if (etapa.tipo === "perdido" && !motivo) return void toast.error("Escolha o motivo da perda");
     if (etapa.tipo === "aberta" && !acao.trim()) return void toast.error("Defina a próxima ação — todo lead aberto precisa de uma");
-    setBusy(true);
     const patch: Partial<LeadRow> = { etapa_id: etapa.id };
     if (etapa.tipo === "perdido") patch.motivo_perda = motivo;
     if (etapa.tipo === "aberta") {
+      const prazo = deInput(quando);
+      if (!prazo) return void toast.error("Informe a data e o horário da próxima ação.");
       patch.proxima_acao = acao.trim();
-      patch.proxima_acao_em = deInput(quando);
+      patch.proxima_acao_em = prazo;
     }
-    const { error } = await supabase.from("leads").update(patch).eq("id", lead.id);
-    if (!error && nota.trim()) await supabase.from("lead_atividades").insert({ lead_id: lead.id, tipo: "nota", descricao: nota.trim() });
-    setBusy(false);
-    if (error) return void toast.error(errMsg(error));
-    void qc.invalidateQueries({ queryKey: ["leads"] });
-    void qc.invalidateQueries({ queryKey: ["lead-atividades", lead.id] });
-    toast.success(`${lead.nome} → ${etapa.nome}`);
-    onClose();
+    setBusy(true);
+    try {
+      const { data, error } = await supabase.from("leads").update(patch).eq("id", lead.id)
+        .eq("etapa_id", lead.etapa_id).select("id").maybeSingle();
+      if (error) throw error;
+      void qc.invalidateQueries({ queryKey: ["leads"] });
+      if (!data) {
+        toast.error("O contato mudou de etapa. Abra o cartão novamente para continuar.");
+        onClose();
+        return;
+      }
+      if (nota.trim()) {
+        const registro = await supabase.from("lead_atividades").insert({ lead_id: lead.id, tipo: "nota", descricao: nota.trim() });
+        if (registro.error) toast.error("Etapa atualizada. A anotação não foi registrada.");
+        void qc.invalidateQueries({ queryKey: ["lead-atividades", lead.id] });
+      }
+      toast.success(`${lead.nome} → ${etapa.nome}`);
+      onClose();
+    } catch (error) {
+      toast.error(errMsg(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <Modal open onClose={onClose} title={`Mover ${firstName(lead.nome)} para “${etapa.nome}”`}>
-      <div className="space-y-4">
+    <Modal open onClose={() => { if (!busy) onClose(); }} title={`Mover ${firstName(lead.nome)} para “${etapa.nome}”`}>
+      <fieldset className="min-w-0 space-y-4" disabled={busy}>
         {etapa.descricao && <p className="rounded-lg bg-rm-blue-soft/50 p-3 text-xs text-rm-ink">{etapa.descricao}</p>}
 
         {etapa.chave === "avaliacao_agendada" && (
@@ -155,9 +173,9 @@ function MoverModal({ mov, onClose, onAgendar }: { mov: Movimento; onClose: () =
         </Field>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={busy} onClick={() => void confirmar()}>Confirmar</Button>
+          <Button disabled={busy} onClick={() => void confirmar()}>{busy ? "Salvando…" : "Confirmar"}</Button>
         </div>
-      </div>
+      </fieldset>
     </Modal>
   );
 }
@@ -165,7 +183,8 @@ function MoverModal({ mov, onClose, onAgendar }: { mov: Movimento; onClose: () =
 // ---------------------------------------------------------------------------
 function Crm() {
   const qc = useQueryClient();
-  const { data: etapas = [] } = useEtapas();
+  const etapasConsulta = useEtapas();
+  const etapas = etapasConsulta.data ?? [];
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [origem, setOrigem] = useState("todas");
@@ -185,10 +204,13 @@ function Crm() {
     return () => clearInterval(t);
   }, []);
 
-  const { data: leads = [] } = useQuery({
+  const leadsConsulta = useQuery({
     queryKey: ["leads"],
     queryFn: () => unwrap(supabase.from("leads").select("*").order("ultima_interacao_at", { ascending: false }).limit(2000)),
   });
+  const leads = leadsConsulta.data ?? [];
+  const falhaConsulta = etapasConsulta.isError || leadsConsulta.isError;
+  const carregando = etapasConsulta.isPending || leadsConsulta.isPending;
 
   useEffect(() => {
     const ch = supabase
@@ -256,7 +278,7 @@ function Crm() {
           <>
             <Button variant="outline" onClick={() => setAjuda(true)}><CircleHelp /> Como usar</Button>
             <Button variant="outline" onClick={() => setIndicadores(true)}><BarChart3 /> Indicadores</Button>
-            <Button onClick={() => setNovo(true)}><Plus /> Novo lead</Button>
+            <Button disabled={!etapas.length} onClick={() => setNovo(true)}><Plus /> Novo lead</Button>
           </>
         }
       />
@@ -274,6 +296,8 @@ function Crm() {
         {chips.map(([k, label, n, cls]) => (
           <button
             key={k}
+            type="button"
+            aria-pressed={filtro === k}
             onClick={() => setFiltro(k)}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm ${filtro === k ? "border-rm-blue bg-rm-blue text-white" : "bg-card hover:bg-muted"}`}
           >
@@ -283,9 +307,9 @@ function Crm() {
         ))}
         <div className="relative ml-auto w-full sm:w-56">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="pl-9" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <Input type="search" aria-label="Buscar por nome ou telefone" className="pl-9" placeholder="Buscar nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
-        <NativeSelect value={origem} onChange={(e) => setOrigem(e.target.value)} className="w-44">
+        <NativeSelect aria-label="Origem do contato" value={origem} onChange={(e) => setOrigem(e.target.value)} className="w-44">
           <option value="todas">Todas as origens</option>
           {Object.entries(ORIGENS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </NativeSelect>
@@ -294,7 +318,18 @@ function Crm() {
         </label>
       </div>
 
-      <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 lg:mx-0 lg:px-0">
+      {falhaConsulta && (
+        <Card className="mb-3 flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm">Não foi possível carregar todo o funil.</p>
+          <Button size="sm" variant="outline" disabled={etapasConsulta.isFetching || leadsConsulta.isFetching} onClick={() => {
+            void etapasConsulta.refetch();
+            void leadsConsulta.refetch();
+          }}>Tentar novamente</Button>
+        </Card>
+      )}
+      {carregando && <p role="status" className="mb-3 text-sm text-muted-foreground">Carregando contatos e etapas…</p>}
+      {!falhaConsulta && !carregando && !visiveis.length && <Empty>Nenhum contato corresponde aos filtros.</Empty>}
+      <section aria-label="Etapas do funil" tabIndex={etapas.length ? 0 : undefined} className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-4 focus-visible:outline-ring lg:mx-0 lg:px-0">
         {etapas.map((et) => {
           const doEt = visiveis.filter((l) => l.etapa_id === et.id);
           const valor = doEt.reduce((n, l) => n + (l.valor_estimado ?? 0), 0);
@@ -322,13 +357,13 @@ function Crm() {
               </div>
               <div className="min-h-24 space-y-2">
                 {doEt.map((l) => (
-                  <CardLead key={l.id} l={l} etapa={et} onOpen={() => setAbertoId(l.id)} onDrag={() => setArrastando(l.id)} />
+                  <CardLead key={l.id} l={l} etapa={et} onOpen={() => setAbertoId(l.id)} onDrag={() => setArrastando(l.id)} onDragEnd={() => setArrastando(null)} />
                 ))}
               </div>
             </div>
           );
         })}
-      </div>
+      </section>
 
       {lead && (
         <LeadModal
@@ -350,7 +385,7 @@ function Crm() {
 }
 
 // ---------------------------------------------------------------------------
-function CardLead({ l, etapa, onOpen, onDrag }: { l: LeadRow; etapa: CrmEtapaRow; onOpen: () => void; onDrag: () => void }) {
+function CardLead({ l, etapa, onOpen, onDrag, onDragEnd }: { l: LeadRow; etapa: CrmEtapaRow; onOpen: () => void; onDrag: () => void; onDragEnd: () => void }) {
   const espera = aguardandoResposta(l);
   const sit = situacaoAcao(l);
   const estaParado = parado(l, etapa);
@@ -359,10 +394,20 @@ function CardLead({ l, etapa, onOpen, onDrag }: { l: LeadRow; etapa: CrmEtapaRow
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir contato de ${l.nome}`}
       draggable
       onDragStart={onDrag}
+      onDragEnd={onDragEnd}
       onClick={onOpen}
-      className={`cursor-pointer rounded-xl border border-l-4 bg-card p-3 shadow-sm transition hover:ring-1 hover:ring-primary ${borda}`}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (!event.repeat) onOpen();
+        }
+      }}
+      className={`cursor-pointer rounded-xl border border-l-4 bg-card p-3 shadow-sm transition hover:ring-1 hover:ring-primary focus-visible:outline-2 focus-visible:outline-ring ${borda}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="truncate text-sm font-semibold">{l.nome}</div>
@@ -468,10 +513,12 @@ function LeadModal({
 
   async function salvarAcao(concluir: boolean) {
     if (!acao.texto.trim()) return void toast.error("Descreva a próxima ação");
+    const prazo = deInput(acao.quando);
+    if (!prazo) return void toast.error("Informe a data e o horário da próxima ação.");
     if (concluir && l.proxima_acao) {
       await supabase.from("lead_atividades").insert({ lead_id: l.id, tipo: "tarefa", descricao: `Concluído: ${l.proxima_acao}`, created_by: me.userId });
     }
-    const { error } = await supabase.from("leads").update({ proxima_acao: acao.texto.trim(), proxima_acao_em: deInput(acao.quando) }).eq("id", l.id);
+    const { error } = await supabase.from("leads").update({ proxima_acao: acao.texto.trim(), proxima_acao_em: prazo }).eq("id", l.id);
     if (error) return void toast.error(errMsg(error));
     toast.success(concluir ? "Ação concluída e próxima agendada" : "Próxima ação salva");
     refresh();

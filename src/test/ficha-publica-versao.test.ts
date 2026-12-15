@@ -39,12 +39,18 @@ describe("versão da ficha no envio público", () => {
     });
   });
 
-  it("pede para reabrir o link se o modelo foi editado após a leitura", async () => {
+  it("identifica alteração do modelo desde a leitura", async () => {
     const resultado = await enviarFichaPublica({
       data: { token, respostas: { dor: 0 }, versaoModelo: "2026-12-14T11:00:00Z" },
     });
-    expect(resultado).toEqual({ ok: false, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." });
+    expect(resultado).toMatchObject({ ok: false, modeloAlterado: true });
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+
+  it("identifica alteração do modelo entre a consulta e a gravação", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: "modelo_alterado", error: null });
+    expect(await enviarFichaPublica({ data: { token, respostas: { dor: 2 }, versaoModelo: versao } }))
+      .toMatchObject({ ok: false, modeloAlterado: true });
   });
 
   it("preserva zero e a observação na gravação atômica da versão atual", async () => {

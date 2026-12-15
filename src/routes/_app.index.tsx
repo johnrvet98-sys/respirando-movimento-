@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
-import { addDaysISO, fmtTime, formatPhone, localToISO, STATUS_AGENDAMENTO, todayISO } from "@/lib/format";
+import { addDaysISO, firstName, fmtTime, formatPhone, localToISO, STATUS_AGENDAMENTO, todayISO, TZ } from "@/lib/format";
 import { Card, Empty, PageHeader, Pill, Stat } from "@/components/kit";
 import { Button } from "@/components/ui/button";
 
@@ -11,7 +12,16 @@ export const Route = createFileRoute("/_app/")({ component: Dashboard });
 
 function Dashboard() {
   const me = useMe();
-  const hoje = todayISO();
+  const [hoje, setHoje] = useState(() => todayISO());
+  useEffect(() => {
+    const atualizar = () => setHoje(todayISO());
+    const relogio = window.setInterval(atualizar, 60_000);
+    window.addEventListener("focus", atualizar);
+    return () => {
+      window.clearInterval(relogio);
+      window.removeEventListener("focus", atualizar);
+    };
+  }, []);
   const { data: profs = [] } = useProfissionais(false);
 
   const agenda = useQuery({
@@ -20,7 +30,7 @@ function Dashboard() {
       unwrap(
         supabase
           .from("agendamentos")
-          .select("*, pacientes(nome, telefone), servicos(nome)")
+          .select("id, inicio, status, paciente_id, profissional_id, pacientes(nome), servicos(nome)")
           .gte("inicio", localToISO(hoje, "00:00"))
           .lt("inicio", localToISO(addDaysISO(hoje, 1), "00:00"))
           .neq("status", "cancelado")
@@ -62,8 +72,8 @@ function Dashboard() {
   return (
     <div>
       <PageHeader
-        title={`Olá, ${me.nome.split(" ")[0] || "bem-vindo"}!`}
-        subtitle={new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" })}
+        title={`Olá, ${firstName(me.nome) || "bem-vindo"}!`}
+        subtitle={new Date(localToISO(hoje, "12:00")).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ })}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -108,7 +118,7 @@ function Dashboard() {
           )}
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="font-semibold">Últimos contatos</h2>
             <Link to="/crm" className="text-sm text-primary hover:underline">Abrir funil</Link>
@@ -128,7 +138,7 @@ function Dashboard() {
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">{formatPhone(l.telefone_e164 ?? l.telefone)}</div>
+                    <div className="break-words text-xs text-muted-foreground">{formatPhone(l.telefone_e164 ?? l.telefone)}</div>
                   </div>
                   {l.crm_etapas?.nome && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">

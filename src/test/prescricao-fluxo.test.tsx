@@ -3,24 +3,28 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { PrescricaoExercicios } from "@/components/PrescricaoExercicios";
-import type { AssistenteRegistroRow } from "@/integrations/supabase/types";
+import type { AssistenteBibliotecaRow, AssistenteRegistroRow } from "@/integrations/supabase/types";
 import { observacaoId } from "@/lib/avaliacao";
-import { lerPrescricao } from "@/lib/prescricao-exercicios";
+import { chavePerguntasExercicio, lerPrescricao } from "@/lib/prescricao-exercicios";
 
 type Registro = Pick<AssistenteRegistroRow, "categoria" | "titulo" | "dados" | "paciente_id">;
 
-const { registros, inserir } = vi.hoisted(() => ({
+const { registros, fichas, inserir } = vi.hoisted(() => ({
   registros: [] as (Registro & { id: string; created_at: string })[],
+  fichas: [] as Pick<AssistenteBibliotecaRow, "id" | "titulo" | "regiao" | "estado" | "conteudo">[],
   inserir: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (tabela: string) => {
+      const filtros = new Map<string, string>();
+      const resultados = () => fichas.filter((ficha) => ficha.estado === filtros.get("estado"));
       const consulta = {
         select: () => consulta,
-        eq: () => consulta,
-        order: async () => ({ data: tabela === "assistente_registros" ? [...registros].reverse() : [], error: null }),
+        eq: (campo: string, valor: string) => { filtros.set(campo, valor); return consulta; },
+        order: async () => ({ data: tabela === "assistente_registros" ? [...registros].reverse() : resultados(), error: null }),
+        in: async (_campo: string, ids: string[]) => ({ data: resultados().filter((ficha) => ids.includes(ficha.id)), error: null }),
         insert: inserir,
       };
       return consulta;
@@ -33,6 +37,7 @@ vi.mock("@/components/PortalExerciciosClinica", () => ({ ControlePortalExercicio
 afterEach(() => {
   cleanup();
   registros.length = 0;
+  fichas.length = 0;
   vi.resetAllMocks();
   vi.unstubAllGlobals();
 });
@@ -101,3 +106,43 @@ it("cria um exercício com escala e observação e edita as perguntas em uma nov
   expect(novaVersao?.itens?.[0]?.respostas).toEqual({ [perguntaId]: false });
   expect(lerPrescricao(registros[0]?.dados ?? null)?.itens?.[0]).toEqual(perguntaInicial);
 }, 15_000);
+
+it("reaproveita na prescrição as perguntas da ficha aprovada sem levar notas nem rascunhos", async () => {
+  vi.stubGlobal("crypto", { randomUUID });
+  const pergunta = { id: "pausa", rotulo: "Precisou fazer uma pausa?", tipo: "sim_nao", observacao: true };
+  fichas.push(
+    {
+      id: "revisado", titulo: "Exercício revisado", regiao: "Joelho", estado: "validado",
+      conteudo: { "Execução": "Orientação registrada", [chavePerguntasExercicio]: [pergunta] },
+    },
+    {
+      id: "rascunho", titulo: "Exercício em rascunho", regiao: "Joelho", estado: "rascunho",
+      conteudo: { [chavePerguntasExercicio]: [pergunta] },
+    },
+  );
+  inserir.mockResolvedValue({ error: null });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <PrescricaoExercicios pacienteId="paciente" />
+    </QueryClientProvider>,
+  );
+
+  const filtro = screen.getByLabelText("Buscar por título ou objetivo");
+  expect(fireEvent.keyDown(filtro, { key: "Enter" })).toBe(false);
+  fireEvent.click(await screen.findByRole("button", { name: /Exercício revisado/ }));
+  expect(screen.queryByRole("button", { name: /Exercício em rascunho/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar ao plano" }));
+  expect(screen.getByLabelText("Enunciado da pergunta")).toHaveValue(pergunta.rotulo);
+  expect(screen.getByLabelText("Permitir observação")).toBeChecked();
+  fireEvent.change(screen.getByLabelText("Repetições"), { target: { value: "4" } });
+  fireEvent.change(screen.getByLabelText("Frequência"), { target: { value: "Na sessão" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar plano no paciente" }));
+
+  await waitFor(() => expect(inserir).toHaveBeenCalledTimes(1));
+  const registro = inserir.mock.calls[0]?.[0] as Registro;
+  expect(lerPrescricao(registro.dados)?.itens?.[0]).toMatchObject({
+    bibliotecaId: "revisado", perguntas: [pergunta],
+  });
+  expect(registro.dados).not.toHaveProperty("prescricao.itens.0.respostas");
+  expect(lerPrescricao(registro.dados)?.texto).not.toContain(pergunta.rotulo);
+});

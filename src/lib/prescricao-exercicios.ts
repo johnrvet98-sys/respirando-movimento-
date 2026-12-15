@@ -2,6 +2,8 @@ import type { Json } from "@/integrations/supabase/types";
 import { camposFaltando, parseEstrutura, respostaVazia, sanitizarRespostas, type Campo, type Respostas, type Secao } from "@/lib/avaliacao";
 import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
 
+export const chavePerguntasExercicio = "Perguntas do exercício";
+
 export type ExercicioPrescrito = {
   id: string;
   bibliotecaId: string | null;
@@ -22,6 +24,11 @@ export type ExercicioPrescrito = {
 
 export function secoesDoExercicio(perguntas: Campo[]): Secao[] {
   return [{ id: "perguntas", titulo: "Respostas internas", campos: perguntas }];
+}
+
+export function lerPerguntasDaBiblioteca(conteudo: Json): Campo[] {
+  if (!objeto(conteudo)) return [];
+  return lerCamposPerguntas(conteudo[chavePerguntasExercicio]);
 }
 
 export function validarPlano(titulo: string, itens: readonly ExercicioPrescrito[]): string | null {
@@ -100,9 +107,13 @@ function exercicioValido(valor: Json): valor is ExercicioPrescrito {
 }
 
 function lerExercicio(exercicio: ExercicioPrescrito): ExercicioPrescrito {
-  const campos = parseEstrutura([{ id: "perguntas", titulo: "Respostas internas", campos: exercicio.perguntas }])[0]?.campos ?? [];
+  const campos = lerCamposPerguntas(exercicio.perguntas);
   const { perguntas: _perguntas, respostas, ...dados } = exercicio;
   return prepararExercicio({ ...dados, perguntas: campos, ...(respostas ? { respostas } : {}) });
+}
+
+function lerCamposPerguntas(campos: unknown): Campo[] {
+  return parseEstrutura([{ id: "perguntas", titulo: "Respostas internas", campos }])[0]?.campos ?? [];
 }
 
 export function lerPrescricao(dados: Json) {

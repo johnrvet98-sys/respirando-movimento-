@@ -16,7 +16,7 @@ import { observacaoId, type Campo } from "@/lib/avaliacao";
 import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
 import { normalizarBusca } from "@/lib/assistente-clinico";
 import { fmtDateTime } from "@/lib/format";
-import { dadosPrescricao, lerPrescricao, secoesDoExercicio, validarPlano, type ExercicioPrescrito } from "@/lib/prescricao-exercicios";
+import { dadosPrescricao, lerPerguntasDaBiblioteca, lerPrescricao, secoesDoExercicio, validarPlano, type ExercicioPrescrito } from "@/lib/prescricao-exercicios";
 import { useMe } from "@/lib/session";
 import { unwrap } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -167,6 +167,8 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
   function adicionar(personalizado: boolean) {
     if (!personalizado && (!escolhida || biblioteca.isError)) return;
     const ficha = personalizado ? undefined : escolhida;
+    const perguntas = ficha ? lerPerguntasDaBiblioteca(ficha.conteudo)
+      .filter((pergunta) => !problemaPergunta(pergunta)).map(limparPergunta) : [];
     const id = crypto.randomUUID();
     setItens((atual) => [...atual, {
       id,
@@ -179,6 +181,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
       frequencia: "",
       carga: "",
       orientacoes: ficha ? campoFicha(ficha.conteudo, "Execução") : "",
+      ...(perguntas.length ? { perguntas } : {}),
     }]);
     if (personalizado) setFocoExercicio(id);
     setEscolha("");
@@ -301,7 +304,12 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Buscar por título ou objetivo">
-                  <Input type="search" value={busca} onChange={(event) => { setBusca(event.target.value); setEscolha(""); }} />
+                  <Input
+                    type="search"
+                    value={busca}
+                    onChange={(event) => { setBusca(event.target.value); setEscolha(""); }}
+                    onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+                  />
                 </Field>
                 <Field label="Nível">
                   <NativeSelect value={nivel} onChange={(event) => { setNivel(event.target.value); setEscolha(""); }}>
@@ -312,7 +320,14 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
               </div>
 
               {biblioteca.isLoading && <p role="status" className="text-sm text-muted-foreground">Carregando exercícios…</p>}
-              {biblioteca.isError && <p role="alert" className="text-sm text-muted-foreground">Biblioteca indisponível.</p>}
+              {biblioteca.isError && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-sm text-muted-foreground">Biblioteca indisponível.</p>
+                  <Button type="button" variant="outline" size="sm" disabled={biblioteca.isFetching} onClick={() => void biblioteca.refetch()}>
+                    Recarregar biblioteca
+                  </Button>
+                </div>
+              )}
               {biblioteca.isSuccess && !filtradas.length && (
                 <Empty>{fichas.length ? "Nenhum exercício para estes filtros." : "Nenhum exercício revisado disponível."}</Empty>
               )}
@@ -390,7 +405,7 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
             ))}
 
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || !itens.length}>{origem ? "Salvar nova versão" : "Salvar plano no paciente"}</Button>
+              <Button type="submit" disabled={busy || !itens.length}>{busy ? "Salvando…" : origem ? "Salvar nova versão" : "Salvar plano no paciente"}</Button>
               {origem && <Button type="button" variant="ghost" onClick={limparEditor}>Cancelar nova versão</Button>}
             </div>
           </fieldset>
@@ -400,18 +415,25 @@ export function PrescricaoExercicios({ pacienteId, paciente }: { pacienteId: str
       <Card className="space-y-3">
         <h2 className="font-semibold">Histórico de prescrições</h2>
         {historico.isLoading ? <p role="status" className="text-sm text-muted-foreground">Carregando prescrições…</p>
-          : historico.isError ? <Empty>Não foi possível carregar as prescrições.</Empty>
+          : historico.isError ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar as prescrições.</p>
+              <Button type="button" variant="outline" size="sm" disabled={historico.isFetching} onClick={() => void historico.refetch()}>
+                Recarregar prescrições
+              </Button>
+            </div>
+          )
           : !planos.length ? <Empty>Nenhuma prescrição registrada.</Empty>
           : planos.map(({ registro, plano }) => {
             const anterior = planos.find((item) => item.registro.id === plano.versaoAnteriorId);
             return (
               <details key={registro.id} className="rounded-lg border">
-                <summary className="cursor-pointer p-3 text-sm font-semibold">
+                <summary className="cursor-pointer break-words p-3 text-sm font-semibold">
                   {registro.titulo} <span className="font-normal text-muted-foreground">· {fmtDateTime(registro.created_at)}</span>
                 </summary>
                 <div className="space-y-3 border-t p-3 text-sm">
                   {anterior && <p className="text-muted-foreground">Versão baseada no registro de {fmtDateTime(anterior.registro.created_at)}.</p>}
-                  <p className="whitespace-pre-wrap">{plano.texto}</p>
+                  <p className="break-words whitespace-pre-wrap">{plano.texto}</p>
                   {plano.itens?.map((item) => item.perguntas?.length ? (
                     <div key={item.id} className="rounded-lg border p-3">
                       <h3 className="mb-2 break-words font-medium">{item.nome}</h3>

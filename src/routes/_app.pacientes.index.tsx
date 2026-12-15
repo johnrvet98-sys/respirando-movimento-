@@ -84,6 +84,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
   const data = consulta.data?.pacientes ?? [];
   const total = consulta.data?.total ?? 0;
   const carregando = aguardandoBusca || consulta.isPending;
+  const semResultadosPorErro = consulta.isError && !consulta.data;
   const primeiraPosicao = pagina * porPagina + 1;
   const ultimaPosicao = primeiraPosicao + data.length - 1;
 
@@ -118,7 +119,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
       )}
       <PageHeader
         title="Pacientes"
-        subtitle={carregando || consulta.isError
+        subtitle={carregando || semResultadosPorErro
           ? "Consulte os pacientes da clínica."
           : `${total} ${total === 1 ? "paciente" : "pacientes"}${termo ? " na busca" : ""}`}
         actions={
@@ -135,6 +136,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
           ref={campoBusca}
           aria-label="Buscar pacientes"
           autoComplete="off"
+          enterKeyHint="search"
           className="px-9"
           placeholder="Buscar por nome, telefone ou CPF"
           value={busca}
@@ -160,7 +162,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
 
       {carregando ? (
         <p role="status" className="py-6 text-sm text-muted-foreground">Carregando pacientes…</p>
-      ) : consulta.isError ? (
+      ) : semResultadosPorErro ? (
         <div className="card-elegant flex flex-wrap items-center gap-3 p-4">
           <p role="alert" className="text-sm">Não foi possível carregar os pacientes.</p>
           <Button type="button" variant="outline" size="sm" disabled={consulta.isFetching} onClick={() => void consulta.refetch()}>Tentar novamente</Button>
@@ -193,7 +195,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
                       to="/pacientes/$id" params={{ id: p.id }} search={search}
                       className="flex min-h-12 items-center justify-between gap-2 px-4 py-2 font-medium hover:text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                     >
-                      <span className="min-w-0 break-words">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         {p.nome}
                         <span className="block text-xs font-normal text-muted-foreground sm:hidden">
                           {formatPhone(p.telefone_e164 ?? p.telefone)}
@@ -223,7 +225,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
               onClick={() => alterarPagina(pagina - 1)}
             >Anterior</Button>
             <Button
-              type="button" variant="outline" size="sm" disabled={carregando || consulta.isError || !data.length || ultimaPosicao >= total}
+              type="button" variant="outline" size="sm" disabled={carregando || semResultadosPorErro || !data.length || ultimaPosicao >= total}
               onClick={() => alterarPagina(pagina + 1)}
             >Próxima</Button>
           </div>

@@ -10,6 +10,8 @@ const Token = z.object({ token: tokenFichaPublica });
 export const carregarFichaPublica = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => Token.parse(d))
   .handler(async ({ data }) => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "private, no-store");
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: link, error } = await db
       .from("avaliacao_links")
@@ -54,7 +56,7 @@ export const enviarFichaPublica = createServerFn({ method: "POST" })
     const modelo = link.avaliacao_modelos;
     if (!modelo?.ativo) return { ok: false as const, error: "Ficha não encontrada." };
     if (data.versaoModelo && data.versaoModelo !== modelo.updated_at) {
-      return { ok: false as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
+      return { ok: false as const, modeloAlterado: true as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
     }
 
     const secoes = parseEstrutura(modelo.estrutura);
@@ -77,7 +79,7 @@ export const enviarFichaPublica = createServerFn({ method: "POST" })
       case "processando":
         return { ok: false as const, conferir: true as const };
       case "modelo_alterado":
-        return { ok: false as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
+        return { ok: false as const, modeloAlterado: true as const, error: "A ficha foi atualizada. Reabra o link e revise a nova versão." };
       case "sem_paciente":
         return { ok: false as const, error: "Link sem paciente vinculado. Fale com a clínica." };
       case "indisponivel":

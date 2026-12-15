@@ -33,7 +33,7 @@ export function horariosLivres(opts: {
   const passo = opts.passo ?? 30;
   const dow = diaDaSemana(opts.data);
   const limite = opts.agora.getTime() + opts.antecedenciaMin * 60_000;
-  const out: Slot[] = [];
+  const unicos = new Map<string, Slot>();
   for (const j of opts.janelas.filter((x) => x.dia_semana === dow)) {
     const ini = minutos(j.inicio);
     const fim = minutos(j.fim);
@@ -44,8 +44,11 @@ export function horariosLivres(opts: {
       const colide = opts.ocupados.some(
         (o) => o.profissional_id === j.profissional_id && new Date(o.inicio).getTime() < e && new Date(o.fim).getTime() > s,
       );
-      if (!colide) out.push({ inicio: new Date(s).toISOString(), profissional_id: j.profissional_id });
+      if (!colide) {
+        const inicio = new Date(s).toISOString();
+        unicos.set(`${j.profissional_id}:${inicio}`, { inicio, profissional_id: j.profissional_id });
+      }
     }
   }
-  return out.sort((a, b) => a.inicio.localeCompare(b.inicio));
+  return [...unicos.values()].sort((a, b) => a.inicio.localeCompare(b.inicio));
 }

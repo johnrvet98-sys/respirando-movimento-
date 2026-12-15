@@ -25,8 +25,9 @@ import { CamposClinicosFicha } from "@/components/CamposClinicosFicha";
 import { TestesEspeciaisPaciente } from "@/components/TestesEspeciaisPaciente";
 import { EditorPergunta } from "@/components/avaliacao/EditorPergunta";
 import { FormRenderer } from "@/components/avaliacao/FormRenderer";
-import { novoId, parseEstrutura, TIPOS_CAMPO, type Campo, type Respostas } from "@/lib/avaliacao";
+import { novoId, TIPOS_CAMPO, type Campo, type Respostas } from "@/lib/avaliacao";
 import { limparPergunta, problemaPergunta } from "@/lib/editor-pergunta";
+import { chavePerguntasExercicio as chavePerguntas, lerPerguntasDaBiblioteca } from "@/lib/prescricao-exercicios";
 import type { AssistenteBibliotecaRow, Json, PacienteRow } from "@/integrations/supabase/types";
 
 export const categorias = ["Protocolos","Conduta clínica","Guias rápidos","Decisão clínica","Exercícios","Testes especiais","Escalas clínicas","Materiais para pacientes"] as const;
@@ -34,7 +35,6 @@ export type CategoriaClinica = (typeof categorias)[number];
 export const regioes = ["Coluna","Ombro","Cotovelo","Punho e mão","Quadril","Joelho","Tornozelo e pé","Fraturas","Geral"];
 const urlDaDemonstracao = "Referência da demonstração";
 const creditoDaDemonstracao = "Crédito e licença da demonstração";
-const chavePerguntas = "Perguntas do exercício";
 const categoriasComDemonstracao: readonly CategoriaClinica[] = [
   "Testes especiais", "Exercícios", "Materiais para pacientes",
 ];
@@ -67,10 +67,10 @@ function Campos({ categoria, dados, setDados }: {categoria:string;dados:Record<s
 function dadosDoRascunho(conteudo: Json, categoria: CategoriaClinica) {
   const dados = conteudo && typeof conteudo === "object" && !Array.isArray(conteudo) ? conteudo : {};
   if (categoria !== "Exercícios") return { dados: dados as Record<string, string> };
-  const { [chavePerguntas]: perguntas, ...campos } = dados;
+  const { [chavePerguntas]: _perguntas, ...campos } = dados;
   return {
     dados: campos as Record<string, string>,
-    perguntas: parseEstrutura([{ id: "exercicio", titulo: chavePerguntas, campos: perguntas }])[0]?.campos ?? [],
+    perguntas: lerPerguntasDaBiblioteca(conteudo),
   };
 }
 
@@ -379,12 +379,19 @@ export function BibliotecaClinica({
 
       {!topico && <section aria-labelledby="fichas-da-clinica" className="space-y-3">
         <h2 id="fichas-da-clinica" className="font-semibold">Fichas da clínica</h2>
-        {q.isError ? <Empty>Não foi possível carregar as fichas. Confira a migração do banco.</Empty>
+        {q.isError ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar as fichas da clínica.</p>
+            <Button type="button" variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>
+              Recarregar fichas
+            </Button>
+          </div>
+        )
           : q.isLoading ? <p role="status">Carregando…</p>
           : lista.length === 0 ? <Empty>Nenhuma ficha da clínica para estes filtros.</Empty>
           : lista.map((item) => (
             <details key={item.id} className="card-elegant">
-              <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+              <summary className="cursor-pointer break-words rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
                 {item.titulo}
                 <Pill className="ml-2 bg-muted text-muted-foreground">{item.estado} · {item.regiao}</Pill>
               </summary>
@@ -761,12 +768,19 @@ function HistoricoComplementar({ paciente }: { paciente: PacienteRow }) {
   return (
     <section className="space-y-3" aria-label="Histórico de registros complementares">
       <h2 className="font-semibold">Registros complementares</h2>
-      {q.isError ? <Empty>Não foi possível carregar os registros. Confira a migração.</Empty>
+      {q.isError ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="alert" className="text-sm text-muted-foreground">Não foi possível carregar os registros.</p>
+          <Button type="button" variant="outline" size="sm" disabled={q.isFetching} onClick={() => void q.refetch()}>
+            Recarregar registros
+          </Button>
+        </div>
+      )
         : q.isLoading ? <p role="status">Carregando…</p>
         : !q.data?.length ? <Empty>Sem registros complementares.</Empty>
         : q.data.map((registro) => (
           <details key={registro.id} className="card-elegant">
-            <summary className="cursor-pointer rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
+            <summary className="cursor-pointer break-words rounded-lg px-4 py-3 text-sm font-semibold focus-visible:outline-ring">
               {registro.titulo}
               <span className="ml-2 font-normal text-muted-foreground">
                 · {registro.categoria} · {new Date(registro.created_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}

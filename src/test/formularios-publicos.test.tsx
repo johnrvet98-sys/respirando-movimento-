@@ -1,5 +1,6 @@
 import { observacaoId } from "@/lib/avaliacao";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { addDaysISO, todayISO, weekdayLabel } from "@/lib/format";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Route as RotaAgendar } from "@/routes/agendar";
 import { Route as RotaFicha } from "@/routes/ficha.$token";
@@ -73,7 +74,7 @@ describe("agendamento público", () => {
     expect(consentimento).not.toBeChecked();
     fireEvent.click(consentimento);
     fireEvent.click(screen.getByRole("button", { name: "Solicitar horário" }));
-    expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toHaveFocus();
     expect(mocks.solicitar).toHaveBeenCalledWith({ data: expect.objectContaining({ consentimento: true }) });
 
     fireEvent.click(screen.getByRole("button", { name: "Agendar outro horário" }));
@@ -91,6 +92,27 @@ describe("agendamento público", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(await screen.findByText(/Não há horários livres nesse dia/)).toBeInTheDocument();
     expect(mocks.horarios.mock.calls[0]).toEqual(mocks.horarios.mock.calls[1]);
+  });
+
+  it("navega até a última data configurada, mesmo depois dos primeiros 21 dias", async () => {
+    const ultimaData = addDaysISO(todayISO(), 24);
+    vi.spyOn(RotaAgendar, "useLoaderData").mockReturnValue({ ...agendamento, diasMax: 24 });
+    mocks.horarios.mockResolvedValue([]);
+    render(<Agendar />);
+    fireEvent.click(screen.getByRole("button", { name: /Pilates/ }));
+
+    expect(screen.getByRole("button", { name: "Dias anteriores" })).toBeDisabled();
+    const proxima = screen.getByRole("button", { name: "Próximos dias" });
+    for (let i = 0; i < 3; i++) fireEvent.click(proxima);
+
+    expect(proxima).toBeDisabled();
+    const dias = within(screen.getByRole("group", { name: "Dias disponíveis para consulta" }));
+    expect(dias.getAllByRole("button")).toHaveLength(4);
+    fireEvent.click(dias.getByRole("button", { name: weekdayLabel(ultimaData) }));
+    expect(await screen.findByText(/Não há horários livres nesse dia/)).toBeInTheDocument();
+    expect(mocks.horarios).toHaveBeenCalledExactlyOnceWith({ data: {
+      servicoId: "servico", profissionalId: null, data: ultimaData,
+    } });
   });
 
   it("preserva horário e dados após uma falha e reconsulta somente diante de conflito", async () => {
@@ -131,6 +153,50 @@ function abrirFichaComNome() {
 }
 
 describe("ficha digital", () => {
+  it("revisa a versão nova no próprio link e reaproveita as respostas compatíveis", async () => {
+    const antiga = "2026-12-14T12:00:00+00:00";
+    const nova = "2026-12-14T13:00:00+00:00";
+    const nome = { id: "nome", rotulo: "Nome", tipo: "texto", obrigatorio: true };
+    const info = (versao: string, rotulo: string) => ({
+      status: "ok" as const, nome: null, clinica: "Respirando Movimento",
+      modelo: {
+        nome: "Ficha de teste", descricao: null, versao,
+        estrutura: [{ id: "info", titulo: "Informações", campos: [
+          nome, { id: "dor", rotulo, tipo: "texto", obrigatorio: true },
+        ] }],
+      },
+    });
+    vi.spyOn(RotaFicha, "useParams").mockReturnValue({ token });
+    vi.spyOn(RotaFicha, "useLoaderData").mockReturnValue(info(antiga, "Local do desconforto"));
+    mocks.enviarFicha.mockResolvedValueOnce({ ok: false, modeloAlterado: true }).mockResolvedValueOnce({ ok: true });
+    mocks.carregarFicha.mockResolvedValueOnce(info(nova, "Frequência do desconforto"));
+    render(<Ficha />);
+
+    const sair = () => {
+      const evento = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(evento);
+      return evento.defaultPrevented;
+    };
+    expect(sair()).toBe(false);
+    fireEvent.change(screen.getByRole("textbox", { name: "Nome" }), { target: { value: "Pessoa de Teste" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Local do desconforto" }), { target: { value: "Ombro" } });
+    expect(sair()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+
+    expect(await screen.findByText(/A clínica atualizou a ficha/)).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue("Pessoa de Teste");
+    const pergunta = screen.getByRole("textbox", { name: "Frequência do desconforto" });
+    expect(pergunta).toHaveValue("");
+    expect(mocks.enviarFicha).toHaveBeenCalledTimes(1);
+    fireEvent.change(pergunta, { target: { value: "À noite" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
+    expect(await screen.findByRole("heading", { name: "Ficha recebida" })).toBeInTheDocument();
+    expect(mocks.enviarFicha).toHaveBeenLastCalledWith({
+      data: { token, versaoModelo: nova, respostas: { nome: "Pessoa de Teste", dor: "À noite" } },
+    });
+    expect(sair()).toBe(false);
+  });
+
   it("exibe erros de validação e permite corrigir a resposta", async () => {
     mocks.enviarFicha.mockResolvedValue({ ok: false, error: "Revise o nome informado." });
     abrirFichaComNome();

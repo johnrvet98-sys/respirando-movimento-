@@ -69,6 +69,23 @@ describe("agendamento online", () => {
     });
     expect(s).toEqual([]);
   });
+
+  it("remove horários repetidos das janelas sobrepostas do mesmo profissional", () => {
+    const s = horariosLivres({
+      data: "2026-12-14", duracaoMin: 30,
+      janelas: [
+        ...janelas,
+        { profissional_id: "p1", dia_semana: 1, inicio: "09:00", fim: "10:30" },
+        { profissional_id: "p2", dia_semana: 1, inicio: "09:00", fim: "09:30" },
+      ],
+      ocupados: [], agora: new Date("2026-12-01T00:00:00Z"), antecedenciaMin: 0,
+    });
+    expect(s).toHaveLength(6);
+    expect(s.filter(({ inicio }) => inicio === "2026-12-14T12:00:00.000Z")).toEqual([
+      { inicio: "2026-12-14T12:00:00.000Z", profissional_id: "p1" },
+      { inicio: "2026-12-14T12:00:00.000Z", profissional_id: "p2" },
+    ]);
+  });
 });
 
 import { calcularIndicadores, parado, situacaoAcao } from "@/lib/crm";

@@ -83,3 +83,27 @@ it("indica a falha de consulta e permite refazer a busca de evoluções", () => 
   fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
   expect(mocks.refetch).toHaveBeenCalledTimes(1);
 });
+
+it("protege contra gravação em uma evolução atualizada ou excluída por outro usuário", async () => {
+  const versao = "2026-12-15T10:30:00.000Z";
+  mocks.consulta.mockReturnValue({ data: [{
+    id: "evolucao-existente", data: "2026-12-15", conduta: "Conduta anterior", updated_at: versao, dor_eva: null,
+  }], isSuccess: true });
+  const eq = vi.fn();
+  const is = vi.fn();
+  const select = vi.fn(() => ({ maybeSingle: async () => ({ data: null, error: null }) }));
+  eq.mockReturnValue({ eq, is });
+  is.mockReturnValue({ select });
+  mocks.update.mockReturnValue({ eq });
+  render(<Evolucoes pacienteId="paciente-teste" pacienteNome="Paciente de teste" />);
+  fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Conduta / evolução" }), { target: { value: "Conduta em edição" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar evolução" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("A evolução mudou ou foi excluída.");
+  expect(eq).toHaveBeenCalledWith("updated_at", versao);
+  expect(is).toHaveBeenCalledWith("deleted_at", null);
+  expect(screen.getByRole("textbox", { name: "Conduta / evolução" })).toHaveValue("Conduta em edição");
+  expect(screen.getByRole("button", { name: "Salvar evolução" })).toBeDisabled();
+  expect(mocks.enviar).not.toHaveBeenCalled();
+});
