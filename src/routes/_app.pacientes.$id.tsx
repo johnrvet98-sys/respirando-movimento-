@@ -11,6 +11,7 @@ import { parseEstrutura } from "@/lib/avaliacao";
 import { errMsg, fmtDate, fmtDateTime, fmtTime, formatPhone, idade, STATUS_AGENDAMENTO, waLink } from "@/lib/format";
 import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit";
 import { ComprovanteServico } from "@/components/ComprovanteServico";
+import { FotoPerfilPaciente } from "@/components/FotoPerfilPaciente";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
 import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/components/AgendamentoModal";
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
@@ -134,7 +135,8 @@ function PacienteDetalhe() {
 
       <Card className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
+            {me.isClinico && <FotoPerfilPaciente key={p.id} pacienteId={p.id} nome={p.nome} />}
             <h1 className="text-2xl font-semibold">{p.nome}</h1>
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>{formatPhone(p.telefone_e164 ?? p.telefone)}</span>
