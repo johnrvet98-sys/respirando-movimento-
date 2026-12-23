@@ -261,6 +261,17 @@ function textoRtf(s: string): string {
     .replace(/[{}]/g, "");
 }
 
+export type Aba = { aba: string; linhas: string[][] };
+
+/** Planilhas (xlsx, ods, csv) viram linhas e colunas, sem IA. null = não é planilha. */
+export async function lerPlanilha(file: File): Promise<Aba[] | null> {
+  const ext = extensao(file.name);
+  if (["xlsx", "xlsm"].includes(ext)) return planilhaXlsx(file);
+  if (ext === "ods") return planilhaOds(file);
+  if (["csv", "tsv"].includes(ext)) return [{ aba: "Planilha", linhas: csv(await file.text()) }];
+  return null;
+}
+
 /** Lê o arquivo e devolve as partes a enviar para a IA. */
 export async function prepararArquivo(file: File): Promise<ParteArquivo[]> {
   if (file.size > LIMITE_MB * 1024 * 1024) throw new Error(`Arquivo maior que ${LIMITE_MB} MB`);

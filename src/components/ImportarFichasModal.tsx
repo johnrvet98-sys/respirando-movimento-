@@ -5,7 +5,7 @@ import { CheckCircle2, FileUp, Loader2, Sparkles, TriangleAlert, UserCheck, User
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/session";
 import { errMsg, normalizePhoneBR, todayISO } from "@/lib/format";
-import { ACEITOS, prepararArquivo } from "@/lib/importar-arquivo";
+import { ACEITOS, lerPlanilha, prepararArquivo } from "@/lib/importar-arquivo";
 import { lerFichaComIA } from "@/lib/importacao.functions";
 import {
   encontrarModelo,
@@ -13,6 +13,7 @@ import {
   montarAvaliacao,
   montarNovoModelo,
   normalizar,
+  pacientesDaPlanilha,
   paraDataISO,
   parseEstrutura,
   type PacienteImportado,
@@ -45,6 +46,8 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
   const [leituras, setLeituras] = useState<Leitura[]>([]);
   const [itens, setItens] = useState<Item[]>([]);
   const [base, setBase] = useState<{ pacientes: PacienteDb[]; modelos: ModeloDb[] } | null>(null);
+  const [progresso, setProgresso] = useState("");
+  const [verTodos, setVerTodos] = useState(false);
   const [resumo, setResumo] = useState<{ novos: number; atualizados: number; avaliacoes: number; modelosNovos: string[]; erros: string[] } | null>(null);
 
   function fechar() {
@@ -72,6 +75,14 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
       const marcar = (l: Partial<Leitura>) => setLeituras((ls) => ls.map((x, j) => (j === i ? { ...x, ...l } : x)));
       marcar({ status: "lendo" });
       try {
+        // Planilha de cadastro (nome, CPF, telefone…): lida direto pelas colunas, sem IA.
+        const abas = await lerPlanilha(f).catch(() => null);
+        const daPlanilha = abas ? pacientesDaPlanilha(abas, f.name) : null;
+        if (daPlanilha) {
+          daPlanilha.forEach((p, j) => encontrados.push({ chave: `${i}-p-${j}`, arquivo: f, p, marcado: true }));
+          marcar({ status: daPlanilha.length ? "ok" : "erro", detalhe: daPlanilha.length ? `${daPlanilha.length} paciente(s) na planilha` : "planilha sem pacientes" });
+          continue;
+        }
         const partes = await prepararArquivo(f);
         let n = 0;
         for (const [k, parte] of partes.entries()) {
@@ -110,7 +121,44 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
     const modelos = [...base.modelos];
     const anexados = new Set<string>();
 
+    // Pacientes novos sem fichas: cadastro em lotes (rápido para planilhas grandes).
+    const simples: Item[] = [];
+    const restantes: Item[] = [];
     for (const it of itens.filter((x) => x.marcado)) {
+      const e164 = it.p.telefone ? normalizePhoneBR(it.p.telefone) : null;
+      const ja = encontrarPaciente({ ...it.p, data_nascimento: paraDataISO(it.p.data_nascimento) }, e164, pacientes);
+      if (!ja && it.p.avaliacoes.length === 0) simples.push(it);
+      else restantes.push(it);
+    }
+    for (let k = 0; k < simples.length; k += 100) {
+      setProgresso(`Cadastrando ${Math.min(k + 100, simples.length)} de ${simples.length}…`);
+      const lote = simples.slice(k, k + 100).map(({ p }) => ({
+        nome: p.nome.trim(),
+        cpf: p.cpf,
+        data_nascimento: paraDataISO(p.data_nascimento),
+        sexo: p.sexo,
+        telefone: p.telefone,
+        telefone_e164: p.telefone ? normalizePhoneBR(p.telefone) : null,
+        email: p.email?.toLowerCase() ?? null,
+        endereco: p.endereco,
+        profissao: p.profissao,
+        contato_emergencia: p.contato_emergencia,
+        observacoes: p.observacoes,
+        ativo: p.ativo ?? true,
+        origem: "importacao",
+        created_by: me.userId,
+      }));
+      const { data, error } = await supabase.from("pacientes").insert(lote).select("id, nome, cpf, telefone_e164, data_nascimento");
+      if (error) {
+        r.erros.push(`Lote ${k / 100 + 1}: ${errMsg(error)}`);
+        continue;
+      }
+      pacientes.push(...((data ?? []) as PacienteDb[]));
+      r.novos += data?.length ?? 0;
+    }
+
+    for (const [n, it] of restantes.entries()) {
+      setProgresso(`Salvando fichas ${n + 1} de ${restantes.length}…`);
       const p = it.p;
       try {
         const e164 = p.telefone ? normalizePhoneBR(p.telefone) : null;
@@ -127,6 +175,7 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
           profissao: p.profissao,
           contato_emergencia: p.contato_emergencia,
           observacoes: p.observacoes,
+          ...(p.ativo === false ? { ativo: false } : {}),
         };
         let existente = encontrarPaciente({ ...p, data_nascimento: nasc }, e164, pacientes);
         let pid: string;
@@ -156,6 +205,7 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
           r.novos++;
         }
 
+        if (!p.avaliacoes.length && /\.(xlsx|xlsm|ods|csv|tsv)$/i.test(it.arquivo.name)) continue;
         // Avaliações (pula as já importadas: mesma ficha na mesma data)
         const { data: jaTem } = await supabase.from("avaliacoes").select("modelo_nome, data").eq("paciente_id", pid);
         for (const av of p.avaliacoes) {
@@ -281,7 +331,7 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
             </button>
           </div>
           <ul className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
-            {itens.map((it) => {
+            {itens.slice(0, verTodos ? itens.length : 60).map((it) => {
               const e164 = it.p.telefone ? normalizePhoneBR(it.p.telefone) : null;
               const existe = encontrarPaciente({ ...it.p, data_nascimento: paraDataISO(it.p.data_nascimento) }, e164, base.pacientes);
               return (
@@ -319,6 +369,9 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
               );
             })}
           </ul>
+          {!verTodos && itens.length > 60 && (
+            <button className="text-xs font-medium text-primary hover:underline" onClick={() => setVerTodos(true)}>Mostrar todos os {itens.length}</button>
+          )}
           <div className="flex justify-end gap-2 border-t pt-3">
             <Button variant="ghost" onClick={fechar}>Cancelar</Button>
             <Button disabled={!marcados.length} onClick={() => void importar()}>Importar {marcados.length} paciente(s)</Button>
@@ -327,7 +380,7 @@ export function ImportarFichasModal({ open, onClose }: { open: boolean; onClose:
       )}
 
       {etapa === "salvando" && (
-        <div className="flex items-center gap-2 py-8 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> Cadastrando pacientes e fichas…</div>
+        <div className="flex items-center gap-2 py-8 text-sm"><Loader2 className="h-4 w-4 animate-spin" /> {progresso || "Cadastrando pacientes e fichas…"}</div>
       )}
 
       {etapa === "pronto" && resumo && (
