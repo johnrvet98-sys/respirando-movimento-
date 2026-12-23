@@ -158,3 +158,21 @@ describe("Respira: aulas em grupo, encaixe e próxima semana (vistoria 23/12)", 
     expect(ler("Agendar Maria às 17h")).toMatchObject({ tipo: "agendar", nome: "maria", hora: "17:00" });
   });
 });
+
+describe("Respira: ontem, anteontem e pagamentos com centavos", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-23", { servicos: [], profissionais: [] });
+  it.each([
+    ["Quem faltou ontem?", { tipo: "faltas", data: "2026-12-22", ate: "2026-12-22" }],
+    ["Faltas de anteontem", { tipo: "faltas", data: "2026-12-21", ate: "2026-12-21" }],
+    ["Quanto entrou ontem", { tipo: "fin_recebido", data: "2026-12-22", ate: "2026-12-22", rotulo: "ontem" }],
+    ["Agenda de ontem", { tipo: "agenda", data: "2026-12-22", ate: "2026-12-22", profissional: null }],
+    ["Recebi 150 da Alice no pix", { tipo: "pagamento", nome: "alice", valor: 150, forma: "pix" }],
+    ["Recebi R$ 80,50 do Joaquim em dinheiro", { tipo: "pagamento", nome: "joaquim", valor: 80.5, forma: "dinheiro" }],
+    ["Registrar pagamento Alice 120 dia 20/12 cartão", { tipo: "pagamento", nome: "alice", valor: 120, forma: "credito" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toEqual(esperado));
+
+  it("'hoje' e 'amanhã' continuam iguais", () => {
+    expect(ler("Agenda de hoje")).toMatchObject({ data: "2026-12-23" });
+    expect(ler("Agendar Joaquim amanhã às 15h")).toMatchObject({ tipo: "agendar", data: "2026-12-24", hora: "15:00" });
+  });
+});

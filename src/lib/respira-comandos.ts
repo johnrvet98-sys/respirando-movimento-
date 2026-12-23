@@ -149,6 +149,8 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
   if ((m = /\bdepois de amanha\b/.exec(t))) return { data: somaDias(hoje, 2), trecho: m[0] };
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
   if ((m = /\bhoje\b/.exec(t))) return { data: hoje, trecho: m[0] };
+  if ((m = /\banteontem\b/.exec(t))) return { data: somaDias(hoje, -2), trecho: m[0] };
+  if ((m = /\bontem\b/.exec(t))) return { data: somaDias(hoje, -1), trecho: m[0] };
   if ((m = /\b(?:(?:na |da )?semana que vem|(?:na |da )?proxima semana)\b/.exec(t))) return { data: somaDias(hoje, ((8 - dow(hoje)) % 7) || 7), trecho: m[0], semana: true };
   if ((m = /\b(essa|esta|nesta|nessa|da|na)? ?semana\b/.exec(t))) return { data: hoje, trecho: m[0], semana: true };
   if ((m = /\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t)) && m[1] && m[2]) {
@@ -211,7 +213,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha depois aula aulas turma grupo encaixar encaixe").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -327,6 +329,8 @@ export const EXEMPLOS = [
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
   "Quem não confirmou amanhã?",
+  "Quem faltou ontem?",
+  "Recebi 150 da Alice no pix",
   "Agendar Joaquim toda quarta às 15h pilates por 4 semanas",
   "Telefone da Alice Silva",
   "Aniversariantes da semana",
@@ -367,12 +371,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // Financeiro
-  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|\bpagou\b.*\d/.test(t)) {
-    const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/.exec(t.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
+  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
+    // valor lido do texto original para manter os centavos ("R$ 80,50")
+    const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
     return {
       tipo: "pagamento",
-      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|pagou|reais|real|r)\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
+      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
       valor: v?.[1] ? Number(v[1].replace(",", ".")) : null,
       forma,
     };
@@ -383,7 +388,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = data?.data ?? hoje;
-    return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
+    return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
 
   // CRM

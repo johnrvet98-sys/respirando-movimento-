@@ -211,8 +211,10 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .order("inicio");
       const lista = (data ?? []) as Ag[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
-      if (!lista.length) return { texto: `Nenhuma falta ${periodo}. 🎉`, sugestoes: [] };
-      return { texto: `Faltas ${periodo} (${lista.length}):\n${lista.map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}`, sugestoes: [] };
+      if (!lista.length) return { texto: `Nenhuma falta ${periodo}. 🎉`, sugestoes: i.data === i.ate ? ["Faltas da semana"] : [] };
+      // atalhos para ligar e remarcar quem faltou (só leitura: mostra o telefone)
+      const nomes = [...new Set(lista.map((a) => a.pacientes?.nome).filter((n): n is string => Boolean(n)))].slice(0, 3);
+      return { texto: `Faltas ${periodo} (${lista.length}):\n${lista.map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}`, sugestoes: nomes.map((n) => `Telefone de ${n}`) };
     }
 
     case "proximo_livre": {
