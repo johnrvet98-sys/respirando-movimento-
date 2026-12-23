@@ -192,7 +192,7 @@ export const solicitarAgendamento = createServerFn({ method: "POST" })
       observacoes: ["Pedido feito pelo agendamento online.", data.observacoes].filter(Boolean).join(" "),
     });
     if (error) {
-      const conflito = error.message.includes("agendamentos_sem_conflito");
+      const conflito = /agendamentos_(paciente_)?sem_conflito/.test(error.message);
       return { ok: false as const, conflito, error: conflito ? "Esse horário acabou de ser ocupado. Escolha outro." : "Não foi possível agendar. Tente novamente." };
     }
     return { ok: true as const, profissional: slot.profissional_nome, servico: livres.servico.nome };

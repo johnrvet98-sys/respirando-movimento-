@@ -76,6 +76,8 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
   const [fixo, setFixo] = useState(false);
   const [diasFixos, setDiasFixos] = useState<number[]>([]);
   const [ate, setAte] = useState("");
+  /** Profissional de cada dia da semana no horário fixo (ex.: terça um fisio, quinta outro). */
+  const [profPorDia, setProfPorDia] = useState<Record<number, string>>({});
   const gravando = useRef(false);
 
   useEffect(() => {
@@ -92,6 +94,7 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
       setFixo(false);
       setDiasFixos([]);
       setAte("");
+      setProfPorDia({});
     }
   }, [draft, me.profissional?.id]);
 
@@ -197,6 +200,7 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
         const inicio = localToISO(dia, d.hora!);
         const { error } = await supabase.from("agendamentos").insert({
           ...campos,
+          profissional_id: profPorDia[diaDaSemana(dia)] || campos.profissional_id,
           inicio,
           fim: new Date(Date.parse(inicio) + duracaoMs).toISOString(),
           serie_id,
@@ -340,6 +344,19 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
                       ))}
                     </div>
                   </div>
+                  {diasFixos.length > 1 && (
+                    <div className="space-y-1.5">
+                      <div className="text-xs text-muted-foreground">Profissional de cada dia (se for o mesmo, deixe como está)</div>
+                      {diasFixos.map((dia) => (
+                        <div key={dia} className="flex items-center gap-2">
+                          <span className="w-10 text-sm font-medium">{DIAS_SEMANA[dia]}</span>
+                          <NativeSelect value={profPorDia[dia] || d.profissional_id || ""} onChange={(e) => setProfPorDia((x) => ({ ...x, [dia]: e.target.value }))} className="flex-1">
+                            {profs.filter((p) => p.ativo).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                          </NativeSelect>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <Field label="Repetir até">
                     <Input type="date" value={ate} min={d.data} onChange={(e) => setAte(e.target.value)} />
                   </Field>

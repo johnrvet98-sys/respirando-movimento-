@@ -28,11 +28,12 @@ export const diaSemana = (iso: string) => new Intl.DateTimeFormat("pt-BR", { tim
 
 export type Entrada = Record<string, string | boolean | undefined>;
 
-async function temConflito(ctx: Ctx, profissionalId: string, inicio: string, fim: string, ignorar?: string) {
+/** Outros atendimentos no mesmo horário (por profissional ou por paciente). Aulas em grupo são permitidas. */
+async function temConflito(ctx: Ctx, profissionalId: string, inicio: string, fim: string, ignorar?: string, coluna: "profissional_id" | "paciente_id" = "profissional_id") {
   let q = ctx.supabase
     .from("agendamentos")
     .select("id, inicio, fim, pacientes(nome)")
-    .eq("profissional_id", profissionalId)
+    .eq(coluna, profissionalId)
     .neq("status", "cancelado")
     .lt("inicio", fim)
     .gt("fim", inicio);
@@ -129,9 +130,11 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
       const inicio = localToISO(data, hora.padStart(5, "0"));
       if (new Date(inicio).getTime() < Date.now() - 5 * 60000) return { erro: "Esse horário já passou" };
       const fim = new Date(new Date(inicio).getTime() + (serv.data?.duracao_min ?? DURACAO_PADRAO) * 60000).toISOString();
-      const c = await temConflito(ctx, prof.id, inicio, fim);
-      if (c) return { erro: `${prof.nome} já tem ${c.pacientes?.nome ?? "um atendimento"} às ${fmtTime(c.inicio)}. Sugira outro horário (use horarios_livres).` };
-      const nomePac = pac.data?.nome ?? `${novoNome} (paciente novo)`;
+      // O mesmo paciente não pode estar em dois lugares; vários pacientes com o mesmo profissional (grupo) pode.
+      const doPaciente = pac.data ? await temConflito(ctx, pac.data.id, inicio, fim, undefined, "paciente_id") : undefined;
+      if (doPaciente) return { erro: `${pac.data!.nome} já tem atendimento às ${fmtTime(doPaciente.inicio)} nesse dia.` };
+      const junto = await temConflito(ctx, prof.id, inicio, fim);
+      const nomePac = (pac.data?.nome ?? `${novoNome} (paciente novo)`) + (junto ? ` (junto com ${junto.pacientes?.nome ?? "outro paciente"})` : "");
       const acao: AcaoRespira = {
         id: crypto.randomUUID(),
         tipo: "agendar",
@@ -153,8 +156,9 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
       const profId = String(e["profissional_id"] ?? a.profissional_id);
       const inicio = localToISO(String(e["data"]), String(e["hora"]).padStart(5, "0"));
       const fim = new Date(new Date(inicio).getTime() + (new Date(a.fim).getTime() - new Date(a.inicio).getTime())).toISOString();
-      const c = await temConflito(ctx, profId, inicio, fim, a.id);
-      if (c) return { erro: `Conflito com ${c.pacientes?.nome ?? "outro atendimento"} às ${fmtTime(c.inicio)}.` };
+      const { data: ag } = await db.from("agendamentos").select("paciente_id").eq("id", a.id).maybeSingle();
+      const c = ag ? await temConflito(ctx, ag.paciente_id, inicio, fim, a.id, "paciente_id") : undefined;
+      if (c) return { erro: `${a.pacientes?.nome ?? "O paciente"} já tem outro atendimento às ${fmtTime(c.inicio)} nesse dia.` };
       const acao: AcaoRespira = {
         id: crypto.randomUUID(),
         tipo: "remarcar",

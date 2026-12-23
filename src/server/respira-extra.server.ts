@@ -266,12 +266,13 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const inicio = localToISO(dia, i.hora);
         if (new Date(inicio).getTime() < Date.now()) continue;
         const fim = new Date(new Date(inicio).getTime() + dur).toISOString();
-        const { data: c } = await db.from("agendamentos").select("id").eq("profissional_id", prof.id).neq("status", "cancelado").lt("inicio", fim).gt("fim", inicio).limit(1);
+        // Grupo é permitido: só pula se o próprio paciente já tiver algo nesse horário.
+        const { data: c } = pac ? await db.from("agendamentos").select("id").eq("paciente_id", pac.id).neq("status", "cancelado").lt("inicio", fim).gt("fim", inicio).limit(1) : { data: [] };
         if (c?.length) conflitos.push(ddmm(dia));
         else horarios.push({ inicio, fim });
       }
       const primeiroHorario = horarios[0];
-      if (!primeiroHorario) return { texto: `Todos esses horários já estão ocupados para ${primeiro(prof.nome)}. Tente outra hora.`, sugestoes: [] };
+      if (!primeiroHorario) return { texto: `O paciente já tem atendimento em todos esses horários. Tente outra hora.`, sugestoes: [] };
       acoes.push({
         id: novoId(),
         tipo: "agendar_serie",
@@ -282,7 +283,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         servico_id: servico?.id ?? null,
         horarios,
       });
-      return { texto: `${conflitos.length ? `Pulei ${conflitos.join(", ")} (horário ocupado). ` : ""}Confira e confirme no cartão abaixo:`, sugestoes: [] };
+      return { texto: `${conflitos.length ? `Pulei ${conflitos.join(", ")} (o paciente já tem atendimento nesse horário). ` : ""}Confira e confirme no cartão abaixo:`, sugestoes: [] };
     }
 
     // ------------------------------------------------------------ pedidos online
@@ -549,7 +550,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
 /** Executa as ações extras confirmadas no cartão. */
 export async function executarExtra(ctx: Ctx, a: AcaoRespira): Promise<string | null> {
   const db = ctx.supabase;
-  const conflito = (m: string) => (/agendamentos_sem_conflito/.test(m) ? "Algum horário acabou de ser ocupado." : m);
+  const conflito = (m: string) => (/agendamentos_(paciente_)?sem_conflito/.test(m) ? "O paciente já tinha atendimento em algum desses horários." : m);
   switch (a.tipo) {
     case "atualizar_telefone": {
       const { data, error } = await db.from("pacientes")

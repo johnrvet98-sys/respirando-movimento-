@@ -235,7 +235,7 @@ export const executarAcaoRespira = createServerFn({ method: "POST" })
     const db = ctx.supabase;
     const { data: staff } = await db.rpc("is_staff", { _user_id: ctx.userId });
     if (!staff) throw new Error("A Respira é para a equipe da clínica");
-    const conflito = (m: string) => (/agendamentos_sem_conflito/.test(m) ? "Esse horário acabou de ser ocupado. Peça outro à Respira." : m);
+    const conflito = (m: string) => (/agendamentos_(paciente_)?sem_conflito/.test(m) ? "Esse paciente já tem atendimento nesse horário. Peça outro à Respira." : m);
     if (a.tipo !== "agendar" && a.tipo !== "remarcar" && a.tipo !== "cancelar") {
       const { executarExtra } = await import("@/server/respira-extra.server");
       const msg = await executarExtra(ctx, { ...a, id: "", resumo: "" } as AcaoRespira);

@@ -125,6 +125,7 @@ export const STATUS_AGENDAMENTO: Record<string, { label: string; cls: string }> 
 export function errMsg(e: unknown): string {
   if (e && typeof e === "object" && "message" in e) {
     const m = String((e as { message: unknown }).message);
+    if (m.includes("agendamentos_paciente_sem_conflito")) return "Esse paciente já tem outro atendimento nesse horário.";
     if (m.includes("agendamentos_sem_conflito")) return "Esse profissional já tem um atendimento nesse horário.";
     if (m.includes("leads_telefone_unico")) return "Já existe um lead com esse telefone.";
     return m;
