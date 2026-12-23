@@ -11,7 +11,7 @@ export type Intencao =
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
-  | { tipo: "agenda"; data: string; ate: string; profissional: string | null }
+  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null }
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
@@ -149,6 +149,7 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
   if ((m = /\bdepois de amanha\b/.exec(t))) return { data: somaDias(hoje, 2), trecho: m[0] };
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
   if ((m = /\bhoje\b/.exec(t))) return { data: hoje, trecho: m[0] };
+  if ((m = /\b(?:(?:na |da )?semana que vem|(?:na |da )?proxima semana)\b/.exec(t))) return { data: somaDias(hoje, ((8 - dow(hoje)) % 7) || 7), trecho: m[0], semana: true };
   if ((m = /\b(essa|esta|nesta|nessa|da|na)? ?semana\b/.exec(t))) return { data: hoje, trecho: m[0], semana: true };
   if ((m = /\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t)) && m[1] && m[2]) {
     const ano = m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : hoje.slice(0, 4);
@@ -210,7 +211,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha depois").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha depois aula aulas turma grupo encaixar encaixe").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -265,10 +266,15 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const servico = acharNaLista(t, ctx.servicos);
   const profTrecho = /\bcom (?:a |o |dra |dr |fisio )?([a-z ]+?)(?= dia | as | na | no | hoje| amanha| para |$)/.exec(t);
   const profissional = profTrecho?.[1] ? acharNaLista(profTrecho[1], ctx.profissionais) : null;
+  // "agenda do Gabriel", "pacientes da Ana amanhã": profissional citado sem "com"
+  const profAgenda = profissional ?? acharNaLista(t, ctx.profissionais, "") ;
   const telefone = /(\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4})/.exec(texto)?.[1] ?? null;
   const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? norm(servico) : "", profTrecho && profissional ? `com ${profTrecho[1]}`.trim() : ""];
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
+  if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
+    return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda, hora: hora.hora };
+  }
   if (/\b(remarc\w*|reagend\w*|mud\w* (?:o |a )?horario|transfer\w*|passar)\b/.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
@@ -280,20 +286,20 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
   }
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
-    return { tipo: "livres", data: data?.data ?? hoje, profissional, servico };
+    return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes de\b|\bquem (?:vem|tem)\b/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
-    const ate = data?.semana ? somaDias(hoje, 6 - dow(hoje) || 6) : (data?.data ?? hoje);
-    return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional };
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes)\b|\bproximo paciente\b|\bquem e o proximo\b/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+    const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
+    return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
-  if (/\b(agend\w*|marc\w*)\b/.test(t) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
+  if (/\b(agend\w*|marc\w*|encaix\w*)\b/.test(t) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
     const novo = /\b(novo|nova) paciente\b|\bpaciente (novo|nova)\b/.test(t);
-    const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|novo paciente|nova paciente|paciente novo|paciente nova)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
+    const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|encaix\w*|novo paciente|nova paciente|paciente novo|paciente nova)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
     return { tipo: "agendar", nome, novo, data: data?.data ?? null, hora: hora?.hora ?? null, servico, profissional, telefone: novo ? telefone : null };
   }
   if (/\b(agenda|atendimentos|pacientes de|quem (?:vem|tem))\b/.test(t)) {
-    const ate = data?.semana ? somaDias(hoje, 6 - dow(hoje) || 6) : (data?.data ?? hoje);
-    return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional };
+    const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
+    return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
   if (/\b(quando|que horas|qual (?:o )?horario|em que (?:horario|dia)|horario d[aoe]|proxim\w* (?:sessao|consulta|atendimento)|esta agendad\w*|ta agendad\w*|esta marcad\w*)\b/.test(t)) {
     const nome = nomeLimpo(/\b(quando|que|horas|qual|horario|em|dia|proxim\w*|sessao|consulta|atendimento|esta|ta|agendad\w*|marcad\w*|vem|volta)\b/g);
@@ -313,6 +319,7 @@ export const EXEMPLOS = [
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Horários livres na sexta",
+  "Quem está às 17h hoje?",
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",

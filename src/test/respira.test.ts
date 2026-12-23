@@ -139,3 +139,22 @@ describe("execução no aplicativo", () => {
     expect(x.acoes).toHaveLength(0);
   });
 });
+
+describe("Respira: aulas em grupo, encaixe e próxima semana (vistoria 23/12)", () => {
+  const ctx = { servicos: ["Pilates", "Fisioterapia"], profissionais: ["Gabriel Souza", "Ana Paula"] };
+  const ler = (texto: string) => entenderComando(texto, "2026-12-23", ctx);
+  it.each([
+    ["Quem está agendado às 17h hoje", { tipo: "agenda", data: "2026-12-23", ate: "2026-12-23", profissional: null, hora: "17:00" }],
+    ["Turma das 8h amanhã", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: null, hora: "08:00" }],
+    ["Quem tem horário às 17h com o Gabriel", { tipo: "agenda", data: "2026-12-23", ate: "2026-12-23", profissional: "Gabriel Souza", hora: "17:00" }],
+    ["Agenda do Gabriel amanhã", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: "Gabriel Souza" }],
+    ["Agenda da semana que vem", { tipo: "agenda", data: "2026-12-28", ate: "2027-01-02", profissional: null }],
+    ["Quantos pacientes tem amanhã", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: null }],
+    ["Horários livres do Gabriel amanhã", { tipo: "livres", data: "2026-12-24", profissional: "Gabriel Souza", servico: null }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toEqual(esperado));
+
+  it("encaixar funciona como agendar e 'agendar Maria às 17h' continua sendo agendamento", () => {
+    expect(ler("Encaixar Pedro sexta 10h pilates")).toMatchObject({ tipo: "agendar", nome: "pedro", data: "2026-12-25", hora: "10:00", servico: "Pilates" });
+    expect(ler("Agendar Maria às 17h")).toMatchObject({ tipo: "agendar", nome: "maria", hora: "17:00" });
+  });
+});

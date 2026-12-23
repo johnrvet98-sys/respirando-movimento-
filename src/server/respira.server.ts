@@ -247,7 +247,13 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
       const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
       const quem = i.profissional ? ` de ${i.profissional.split(" ")[0]}` : "";
-      const lista = r.atendimentos ?? [];
+      const noHorario = (x: { hora: string }) => { const [ini = "", fim = ""] = x.hora.split("–"); return !i.hora || (ini <= i.hora && (fim ? i.hora < fim : ini === i.hora)); };
+      const lista = (r.atendimentos ?? []).filter(noHorario);
+      if (i.hora) {
+        const h = i.hora.replace(":00", "h").replace(":", "h");
+        if (!lista.length) return { texto: `Ninguém${quem} às ${h} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+        return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
+      }
       if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
       return { texto: `Agenda${quem} ${periodo} (${lista.length}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
     }
