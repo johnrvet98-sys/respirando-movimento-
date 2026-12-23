@@ -19,6 +19,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Respira } from "@/components/Respira";
+import { useAniversariantesHoje } from "@/components/AniversariantesCard";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useMe, ROLE_LABEL } from "@/lib/session";
 import { useSettings } from "@/lib/queries";
@@ -67,6 +68,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
       return count ?? 0;
     },
   });
+  const aniversarios = useAniversariantesHoje();
   const pendentes = useQuery({
     queryKey: ["nav-pendentes"],
     enabled: me.isStaff,
@@ -97,6 +99,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             <span className="flex-1">{item.label}</span>
             {item.to === "/solicitacoes" && (pendentes.data ?? 0) > 0 && (
               <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white">{pendentes.data}</span>
+            )}
+            {item.to === "/" && (aniversarios.data ?? 0) > 0 && (
+              <span className="rounded-full bg-rm-green-soft px-1.5 text-[11px] font-bold text-rm-green-deep" title="Aniversariantes hoje">🎂 {aniversarios.data}</span>
             )}
             {item.to === "/fisioterapeutas" && (acessos.data ?? 0) > 0 && (
               <span className="rounded-full bg-rm-green px-1.5 text-[11px] font-bold text-white" title="Solicitações de acesso">{acessos.data}</span>

@@ -7,6 +7,7 @@ import { useMe } from "@/lib/session";
 import { addDaysISO, firstName, fmtTime, formatPhone, localToISO, STATUS_AGENDAMENTO, todayISO, TZ } from "@/lib/format";
 import { Card, Empty, PageHeader, Pill, Stat } from "@/components/kit";
 import { Button } from "@/components/ui/button";
+import { AniversariantesCard } from "@/components/AniversariantesCard";
 
 export const Route = createFileRoute("/_app/")({ component: Dashboard });
 
@@ -118,6 +119,8 @@ function Dashboard() {
           )}
         </Card>
 
+        <div className="min-w-0 space-y-4">
+        <AniversariantesCard />
         <Card className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h2 className="font-semibold">Últimos contatos</h2>
@@ -151,6 +154,7 @@ function Dashboard() {
             </ul>
           )}
         </Card>
+        </div>
       </div>
     </div>
   );

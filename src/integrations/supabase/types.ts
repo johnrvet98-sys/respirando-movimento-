@@ -25,7 +25,7 @@ export type AppRole = "admin" | "profissional" | "recepcao" | "contabilidade";
 export type AgendamentoRow = {
   created_at: string; created_by: string | null; fim: string; id: string; inicio: string;
   observacoes: string | null; paciente_id: string; profissional_id: string; servico_id: string | null;
-  status: AgendamentoStatus; updated_at: string;
+  status: AgendamentoStatus; updated_at: string; serie_id: string | null;
 };
 export type AvaliacaoLinkRow = {
   avaliacao_id: string | null; created_at: string; created_by: string | null; expira_em: string; id: string;

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, MessageCircle } from "lucide-react";
+import { Copy, MessageCircle, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgendamentoRow, AgendamentoStatus } from "@/integrations/supabase/types";
 import { useProfissionais, useServicos, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
-import { errMsg, fmtDate, fmtTime, localToISO, renderTemplate, STATUS_AGENDAMENTO, todayISO, waLink, firstName } from "@/lib/format";
+import { addDaysISO, errMsg, fmtDate, fmtTime, localToISO, renderTemplate, STATUS_AGENDAMENTO, todayISO, waLink, firstName } from "@/lib/format";
 import { Field, Modal, NativeSelect } from "@/components/kit";
 import { PacientePicker } from "@/components/PacientePicker";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,19 @@ export type AgendamentoDraft = {
   observacoes?: string | null;
   atualizadoEm?: string;
   periodoOriginal?: { inicio: string; fim: string };
+  serieId?: string | null;
 };
+
+const DIAS_SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const diaDaSemana = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+
+/** Datas da série: a partir de `inicio`, nos dias da semana escolhidos, até `ate` (inclusive). */
+export function datasDaSerie(inicio: string, ate: string, dias: number[]): string[] {
+  const out: string[] = [];
+  for (let d = inicio; d <= ate && out.length < 200; d = addDaysISO(d, 1)) if (dias.includes(diaDaSemana(d))) out.push(d);
+  return out;
+}
 
 function toLocalParts(iso: string) {
   const d = new Date(iso);
@@ -48,6 +60,7 @@ export function draftFromRow(
     observacoes: a.observacoes,
     atualizadoEm: a.updated_at,
     periodoOriginal: { inicio: a.inicio, fim: a.fim },
+    serieId: a.serie_id ?? null,
   };
 }
 
@@ -60,6 +73,9 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
   const [d, setD] = useState<AgendamentoDraft>({});
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [fixo, setFixo] = useState(false);
+  const [diasFixos, setDiasFixos] = useState<number[]>([]);
+  const [ate, setAte] = useState("");
   const gravando = useRef(false);
 
   useEffect(() => {
@@ -73,6 +89,9 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
         profissional_id: me.profissional?.id ?? "",
         ...draft,
       });
+      setFixo(false);
+      setDiasFixos([]);
+      setAte("");
     }
   }, [draft, me.profissional?.id]);
 
@@ -153,10 +172,67 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
       status: d.status ?? "agendado",
       observacoes: d.observacoes || null,
     };
+    if (!d.id && fixo) return salvarSerie(campos);
     const operacao = d.id
       ? atualizarAgendamento(d.id, campos)
       : supabase.from("agendamentos").insert({ ...campos, created_by: me.userId }).select("id").single();
     await gravar(operacao, d.id ? "Agendamento atualizado" : "Agendamento criado");
+  }
+
+  async function salvarSerie(campos: { paciente_id: string; profissional_id: string; servico_id: string | null; inicio: string; fim: string; status: AgendamentoStatus; observacoes: string | null }) {
+    const dias = diasFixos.length ? diasFixos : [diaDaSemana(d.data!)];
+    const limite = ate || addDaysISO(d.data!, 182);
+    const datas = datasDaSerie(d.data!, limite, dias);
+    if (!datas.length) return setErro("Nenhuma data na série. Confira os dias e a data final.");
+    if (datas.length > 120) return setErro("Série muito longa (mais de 120 atendimentos). Escolha uma data final mais próxima.");
+    const duracaoMs = Date.parse(campos.fim) - Date.parse(campos.inicio);
+    const serie_id = crypto.randomUUID();
+    gravando.current = true;
+    setBusy(true);
+    setErro(null);
+    const pulados: string[] = [];
+    let criados = 0;
+    try {
+      for (const dia of datas) {
+        const inicio = localToISO(dia, d.hora!);
+        const { error } = await supabase.from("agendamentos").insert({
+          ...campos,
+          inicio,
+          fim: new Date(Date.parse(inicio) + duracaoMs).toISOString(),
+          serie_id,
+          created_by: me.userId,
+        });
+        if (error) pulados.push(br(dia).slice(0, 5));
+        else criados++;
+      }
+      atualizarConsultas();
+      if (!criados) return setErro(`Nenhum horário pôde ser agendado (todos ocupados: ${pulados.join(", ")}).`);
+      toast.success(`Horário fixo criado: ${criados} atendimento(s)${pulados.length ? `. Ocupados (não agendados): ${pulados.join(", ")}` : ""}`, { duration: pulados.length ? 10000 : 4000 });
+      onClose();
+    } finally {
+      gravando.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function cancelarProximosDaSerie() {
+    if (!d.serieId || !d.periodoOriginal || gravando.current) return;
+    if (!confirm("Cancelar este atendimento e todos os próximos deste horário fixo?")) return;
+    gravando.current = true;
+    setBusy(true);
+    const { data, error } = await supabase
+      .from("agendamentos")
+      .update({ status: "cancelado" })
+      .eq("serie_id", d.serieId)
+      .gte("inicio", d.periodoOriginal.inicio)
+      .in("status", ["agendado", "confirmado", "solicitado"])
+      .select("id");
+    gravando.current = false;
+    setBusy(false);
+    if (error) return setErro(errMsg(error));
+    toast.success(`${data?.length ?? 0} atendimento(s) do horário fixo cancelados`);
+    atualizarConsultas();
+    onClose();
   }
 
   async function mudarStatus(status: AgendamentoStatus) {
@@ -233,12 +309,66 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
             </Field>
           </div>
 
+          {!editando && (
+            <div className="rounded-xl border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={fixo}
+                  onChange={(e) => {
+                    setFixo(e.target.checked);
+                    if (e.target.checked && !diasFixos.length && d.data) setDiasFixos([diaDaSemana(d.data)]);
+                    if (e.target.checked && !ate && d.data) setAte(addDaysISO(d.data, 182));
+                  }}
+                />
+                <Repeat className="h-4 w-4 text-rm-blue" /> Horário fixo (repetir toda semana)
+              </label>
+              {fixo && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <div className="mb-1 text-xs text-muted-foreground">Dias da semana, no mesmo horário ({d.hora || "--:--"})</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DIAS_SEMANA.map((nome, i) => (
+                        <button
+                          key={nome}
+                          type="button"
+                          onClick={() => setDiasFixos((x) => (x.includes(i) ? x.filter((y) => y !== i) : [...x, i].sort()))}
+                          className={`rounded-full border px-3 py-1 text-sm ${diasFixos.includes(i) ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                        >
+                          {nome}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Field label="Repetir até">
+                    <Input type="date" value={ate} min={d.data} onChange={(e) => setAte(e.target.value)} />
+                  </Field>
+                  {d.data && d.hora && (
+                    <p className="text-xs text-muted-foreground">
+                      {(() => {
+                        const ds = datasDaSerie(d.data, ate || addDaysISO(d.data, 182), diasFixos.length ? diasFixos : [diaDaSemana(d.data)]);
+                        return ds.length
+                          ? `Serão criados ${ds.length} atendimentos, de ${br(ds[0])} a ${br(ds[ds.length - 1])}. Cada um entra na agenda e recebe o lembrete do WhatsApp normalmente. Dias já ocupados são pulados.`
+                          : "Nenhuma data com esses dias. Confira a data inicial e os dias marcados.";
+                      })()}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {editando && (
             <div className="flex flex-wrap gap-2 border-t pt-3">
               <Button type="button" size="sm" variant="outline" onClick={() => void mudarStatus("confirmado")}>Confirmar</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => void mudarStatus("compareceu")}>Compareceu</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => void mudarStatus("faltou")}>Faltou</Button>
               <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void mudarStatus("cancelado")}>Cancelar agendamento</Button>
+              {d.serieId && (
+                <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void cancelarProximosDaSerie()}>
+                  <Repeat /> Cancelar este e os próximos do horário fixo
+                </Button>
+              )}
               {!busy && wa && (
                 <a href={wa} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md bg-[#25D366] px-3 text-sm font-medium text-white">
                   <MessageCircle className="h-4 w-4" /> Lembrar no WhatsApp
