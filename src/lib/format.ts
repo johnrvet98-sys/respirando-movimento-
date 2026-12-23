@@ -13,6 +13,16 @@ export function normalizePhoneBR(raw: unknown): string | null {
   return digits;
 }
 
+/** As duas formas do mesmo celular no WhatsApp (com e sem o 9º dígito). */
+export function variantesTelefone(e164: string): string[] {
+  const m = /^55(\d{2})(\d{8,9})$/.exec(e164);
+  if (!m) return [e164];
+  const [, ddd, num] = m;
+  if (num.length === 9 && num.startsWith("9")) return [e164, `55${ddd}${num.slice(1)}`];
+  if (num.length === 8 && /^[6-9]/.test(num)) return [e164, `55${ddd}9${num}`];
+  return [e164];
+}
+
 /** (31) 98822-9875 */
 export function formatPhone(e164OrRaw: string | null | undefined): string {
   if (!e164OrRaw) return "—";

@@ -5,7 +5,7 @@ import { Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useSettings } from "@/lib/queries";
 import { enviarWhatsApp } from "@/lib/whatsapp.functions";
-import { errMsg, fmtDateTime } from "@/lib/format";
+import { errMsg, fmtDateTime, variantesTelefone } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -39,13 +39,13 @@ export function Conversa({
 
   const { data: msgs = [] } = useQuery({
     queryKey: key,
-    queryFn: () => unwrap(supabase.from("whatsapp_mensagens").select("*").eq("telefone_e164", telefone).order("created_at").limit(300)),
+    queryFn: () => unwrap(supabase.from("whatsapp_mensagens").select("*").in("telefone_e164", variantesTelefone(telefone)).order("created_at").limit(300)),
   });
 
   useEffect(() => {
     const ch = supabase
       .channel(`conversa-${telefone}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "whatsapp_mensagens", filter: `telefone_e164=eq.${telefone}` }, () => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "whatsapp_mensagens", filter: `telefone_e164=in.(${variantesTelefone(telefone).join(",")})` }, () => {
         void qc.invalidateQueries({ queryKey: ["conversa", telefone] });
       })
       .subscribe();

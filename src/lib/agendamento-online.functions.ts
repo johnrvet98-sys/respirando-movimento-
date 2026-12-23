@@ -1,3 +1,4 @@
+import { variantesTelefone } from "@/lib/format";
 // Agendamento online (página pública /agendar). Tudo validado no servidor com a chave de serviço.
 // O pedido entra como "solicitado" e só vira agendamento depois que a clínica aprova.
 import { createServerFn } from "@tanstack/react-start";
@@ -134,7 +135,7 @@ export const solicitarAgendamento = createServerFn({ method: "POST" })
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: cadastros, error: erroCadastros } = await db.from("pacientes")
       .select("id, nome, data_nascimento, consentimento_whatsapp_at")
-      .eq("telefone_e164", tel);
+      .in("telefone_e164", variantesTelefone(tel));
     if (erroCadastros) return { ok: false as const, error: "Não foi possível consultar seus dados. Tente novamente." };
 
     const possiveis = compatibilidadePaciente(cadastros, normalizarNome(data.nome), data.nascimento);
