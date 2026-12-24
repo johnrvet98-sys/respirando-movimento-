@@ -251,10 +251,19 @@ export function acharNaLista(t: string, nomes: string[], prefixo = ""): string |
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   for (const n of ordenados) if (norm(n) && new RegExp(`${esc(prefixo)}\\b${esc(norm(n))}\\b`).test(t)) return n;
   for (const n of ordenados) {
-    const primeiro = norm(n).split(" ").find((w) => w.length > 2 && !["dra", "dr", "fisio"].includes(w));
+    const primeiro = palavraChave(n);
     if (primeiro && new RegExp(`${prefixo}\\b${primeiro}\\b`).test(t)) return n;
   }
   return null;
+}
+
+// Palavras genéricas não identificam um serviço: "marcar consulta da Alice" não é "Consulta Reabilitação Vestibular"
+const GENERICAS_LISTA = ["dra", "dr", "fisio", "consulta", "sessao", "aula", "atendimento"];
+const palavraChave = (n: string) => norm(n).split(" ").find((w) => w.length > 2 && !GENERICAS_LISTA.includes(w));
+
+/** O pedaço do texto que casou com o item da lista (nome inteiro ou a palavra-chave), para tirá-lo do nome do paciente. */
+function trechoDaLista(t: string, item: string): string {
+  return new RegExp(`\\b${norm(item)}\\b`).test(t) ? norm(item) : (palavraChave(item) ?? norm(item));
 }
 
 const FORMAS: [RegExp, string][] = [
@@ -322,7 +331,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // "agenda do Gabriel", "pacientes da Ana amanhã": profissional citado sem "com"
   const profAgenda = profissional ?? acharNaLista(t, ctx.profissionais, "") ;
   const telefone = /(\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4})/.exec(texto)?.[1] ?? null;
-  const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? norm(servico) : "", profTrecho && profissional ? profTrecho[0].trim() : ""];
+  const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? trechoDaLista(t, servico) : "", profTrecho && profissional ? profTrecho[0].trim() : ""];
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
   if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
@@ -425,6 +434,8 @@ export const EXEMPLOS = [
   "Mensagens para responder",
   "Pagamentos pendentes",
   "Histórico da Alice",
+  "Escrever evolução da Alice",
+  "Endereço da Alice",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -577,11 +588,19 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:pela )?ultima\b/.test(t) && !/\bevoluc\w*/.test(t)) {
     return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|qual|teve|tem)\b/g) };
   }
+  // "escrever evolução da Alice", "nova evolução para o Joaquim": abre a aba Evoluções (nada é gravado);
+  // antes mostrava a última evolução de um paciente chamado "escrever alice"
+  const novaEvolucao = /^(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (novaEvolucao) {
+    const n = limparNome(novaEvolucao, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
+  }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
   // "histórico da Alice", "situação do Joaquim", "paciente Alice": também abrem a ficha
-  const fichaPergunta = /^(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
+  // "endereço da Alice", "e-mail do Joaquim", "CPF da Alice", "convênio da Alice": dados de cadastro, na ficha
+  const fichaPergunta = /^(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao|endereco|e ?mail|cpf|convenio|plano de saude)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
     ?? /^(?:a |o )?paciente (?!nov[oa]\b)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (fichaPergunta && !/\b(?:proxim\w*|primeir\w*|ultim\w*|agora|hoje|amanha|ontem|semana|mes|clinica|caixa|agenda|financeiro|avaliac\w*|evoluc\w*|sessao|consulta|pacientes|servicos?|pagamentos?|lead\w*)\b/.test(fichaPergunta) && !acharNaLista(fichaPergunta, ctx.profissionais)) {
     const n = limparNome(fichaPergunta, []);

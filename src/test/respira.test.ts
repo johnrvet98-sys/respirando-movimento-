@@ -589,3 +589,26 @@ describe("vistoria 24/12 12h: portal, horário marcado e horários do profission
     expect(ler("Quem tem horário marcado amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-25" });
   });
 });
+
+describe("vistoria 24/12 13h: serviços reais da clínica, evolução nova e dados de cadastro", () => {
+  const servicos = ["Acupuntura", "Avaliação fisioterapêutica", "Consulta Reabilitação Vestibular", "Pilates", "Reabilitação Vestibular", "Reavaliação", "Sessão de fisioterapia"];
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos, profissionais: ["Gabriel Souza"] });
+
+  it.each([
+    ["Marcar avaliação para Pedro amanhã 9h", { tipo: "agendar", nome: "pedro", servico: "Avaliação fisioterapêutica", hora: "09:00" }],
+    ["Marcar consulta da Alice amanhã 10h", { tipo: "agendar", nome: "alice", servico: null }],
+    ["Agendar Alice sexta 15h fisioterapia", { tipo: "agendar", nome: "alice", servico: "Sessão de fisioterapia" }],
+    ["Agendar reabilitação vestibular para Alice sexta 15h", { tipo: "agendar", nome: "alice", servico: "Reabilitação Vestibular" }],
+    ["Agendar reavaliação da Alice amanhã 8h", { tipo: "agendar", nome: "alice", servico: "Reavaliação" }],
+    ["Escrever evolução da Alice", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "alice" }],
+    ["Nova evolução para o Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["Registrar evolução do paciente Joaquim Vilela", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim vilela" }],
+    ["Última evolução da Ana", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["Endereço da Alice", { tipo: "abrir", nome: "alice" }],
+    ["E-mail do Joaquim", { tipo: "abrir", nome: "joaquim" }],
+    ["CPF da Alice Silva", { tipo: "abrir", nome: "alice silva" }],
+    ["Endereço da clínica", { tipo: "ajuda" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+});
