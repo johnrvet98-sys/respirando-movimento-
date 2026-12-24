@@ -666,3 +666,34 @@ describe("vistoria 24/12 15h: período no nome, quem marcou e conversa com pacie
     expect(ler(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 24/12 16h: evoluções pendentes, confirmar o dia, voltar ao início e cadastrar paciente", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Evoluções pendentes", { tipo: "evolucoes_pendentes", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Quem está sem evolução?", { tipo: "evolucoes_pendentes" }],
+    ["Evoluções pendentes do mês", { tipo: "evolucoes_pendentes", data: "2026-12-01", ate: "2026-12-24" }],
+    ["Escrever evolução da Alice", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "alice" }],
+    ["Última evolução da Alice", { tipo: "ultima_evolucao", nome: "alice" }],
+    ["Confirmar amanhã", { tipo: "nao_confirmados", data: "2026-12-25" }],
+    ["Confirmar todos de amanhã", { tipo: "nao_confirmados", data: "2026-12-25" }],
+    ["Confirmar a Alice amanhã", { tipo: "status", status: "confirmado", nome: "alice", data: "2026-12-25" }],
+    ["Voltar ao início", { tipo: "navegar", pagina: "inicio" }],
+    ["Página inicial", { tipo: "navegar", pagina: "inicio" }],
+    ["Ir pro CRM", { tipo: "navegar", pagina: "crm" }],
+    ["Voltar para a agenda", { tipo: "navegar", pagina: "agenda" }],
+    ["Cadastrar paciente Maria", { tipo: "cadastrar_paciente" }],
+    ["Novo cadastro", { tipo: "cadastrar_paciente" }],
+    ["Paciente novo Pedro amanhã às 10h", { tipo: "agendar", nome: "pedro", novo: true }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("cadastrar paciente não cria nada: só leva à lista de Pacientes", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "cadastrar_paciente" }, texto: "Cadastrar paciente", acoes, hoje: "2026-12-24", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.links?.[0]?.para).toBe("/pacientes");
+    expect(acoes).toHaveLength(0);
+  });
+});

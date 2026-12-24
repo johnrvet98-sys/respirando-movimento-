@@ -213,6 +213,46 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       };
     }
 
+    case "evolucoes_pendentes": {
+      // só leitura: atendimentos com presença no período que ainda não têm evolução (pelo atendimento ou pelo dia)
+      if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
+      const { data: ags } = await db
+        .from("agendamentos")
+        .select("id, inicio, paciente_id, pacientes(nome), profissionais(nome)")
+        .eq("status", "compareceu")
+        .gte("inicio", localToISO(i.data, "00:00"))
+        .lt("inicio", localToISO(i.ate, "23:59"))
+        .order("inicio");
+      const lista = (ags ?? []) as { id: string; inicio: string; paciente_id: string; pacientes: { nome: string } | null; profissionais: { nome: string } | null }[];
+      const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+      if (!lista.length) return { texto: `Nenhum atendimento com presença marcada ${periodo}.`, sugestoes: ["Quem chegou hoje?"] };
+      const { data: evs, error } = await db
+        .from("evolucoes")
+        .select("agendamento_id, paciente_id, data")
+        .in("paciente_id", [...new Set(lista.map((a) => a.paciente_id))])
+        .gte("data", i.data)
+        .lte("data", i.ate)
+        .is("deleted_at", null);
+      if (error) return { texto: "Só fisioterapeutas e administradores podem ver evoluções.", sugestoes: [] };
+      const porAtendimento = new Set((evs ?? []).map((e) => e.agendamento_id).filter(Boolean));
+      const porDia = new Set((evs ?? []).map((e) => `${e.paciente_id}|${e.data}`));
+      // dia local (America/Sao_Paulo, -03:00 fixo)
+      const diaLocal = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+      const pendentes = lista.filter((a) => !porAtendimento.has(a.id) && !porDia.has(`${a.paciente_id}|${diaLocal(a.inicio)}`));
+      if (!pendentes.length) return { texto: `Todas as evoluções ${periodo} estão em dia. 🎉`, sugestoes: [] };
+      const primeiros = [...new Map(pendentes.map((a) => [a.paciente_id, a])).values()].slice(0, 3);
+      return {
+        texto: `Atendimentos sem evolução ${periodo} (${pendentes.length}):\n${pendentes.slice(0, 30).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome ?? "?"}${a.profissionais?.nome ? ` – ${primeiro(a.profissionais.nome)}` : ""}`).join("\n")}${pendentes.length > 30 ? `\n• … e mais ${pendentes.length - 30}` : ""}`,
+        sugestoes: [],
+        links: primeiros.map((a) => ({ rotulo: `Evoluções de ${primeiro(a.pacientes?.nome)}`, url: `/pacientes/${a.paciente_id}?aba=evolucoes` })),
+      };
+    }
+    case "cadastrar_paciente":
+      return {
+        texto: "Ainda não crio cadastros por aqui. Abra Pacientes e toque em “Novo paciente” para cadastrar. Se for alguém que já quer marcar horário, posso preparar o agendamento: diga, por exemplo, “Paciente novo Pedro amanhã às 10h”.",
+        sugestoes: ["Paciente novo Pedro amanhã às 10h"],
+        links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
+      };
     case "faltas": {
       const { data } = await db
         .from("agendamentos")

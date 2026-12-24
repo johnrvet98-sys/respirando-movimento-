@@ -42,6 +42,8 @@ export type Intencao =
   | { tipo: "pagamento"; nome: string; valor: number | null; forma: string | null }
   | { tipo: "resumo"; data: string }
   | { tipo: "bloquear_agenda" }
+  | { tipo: "evolucoes_pendentes"; data: string; ate: string }
+  | { tipo: "cadastrar_paciente" }
   | { tipo: "agradecimento" }
   | { tipo: "ajuda" };
 
@@ -91,6 +93,18 @@ function comandoInterno(original: string, t: string): Intencao | null {
     || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
     || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)) {
     return { tipo: "bloquear_agenda" };
+  }
+
+  // "voltar ao início", "página inicial", "ir pro CRM", "voltar para a agenda": navegação (antes "não entendi")
+  if (/^(?:(?:a )?(?:pagina|tela) (?:inicial|principal)|painel inicial)$/.test(pedido)) return { tipo: "navegar", pagina: "inicio" };
+  const voltarPara = /^(?:voltar|volte|volta|ir|va|vai)(?: (?:para|pra|pro|ao|a|para o|para a|pra o|pra a|no|na))? (?:o |a |os )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|configuracoes|meu perfil)$/.exec(pedido)?.[1];
+  if (voltarPara) return { tipo: "navegar", pagina: voltarPara === "zap" ? "whatsapp" : voltarPara as PaginaRespira };
+  // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
+  // a Respira não cria cadastro sozinha
+  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)\b/.test(pedido)
+    || /^(?:novo|nova|fazer|faca|fazer um|abrir) cadastro\b/.test(pedido)
+    || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedido)) {
+    return { tipo: "cadastrar_paciente" };
   }
 
   if (ATUALIZAR_TELEFONE.test(pedido)) {
@@ -467,6 +481,10 @@ export const EXEMPLOS = [
   "Endereço da Alice",
   "Abrir conversa com a Alice",
   "Quem marcou pelo site?",
+  "Evoluções pendentes",
+  "Confirmar amanhã",
+  "Voltar ao início",
+  "Cadastrar paciente",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -635,6 +653,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const n = limparNome(novaEvolucao, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
   }
+  // "evoluções pendentes", "quem está sem evolução?", "evoluções atrasadas da semana": atendimentos com presença
+  // e sem evolução (só leitura). Antes procurava um paciente chamado "pendentes"/"quem sem".
+  if (/\bevoluc\w*/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
+    && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
+    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
+    return { tipo: "evolucoes_pendentes", ...p };
+  }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
@@ -687,6 +712,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const q = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:nao )?(confirmou|veio|chegou|compareceu|faltou|apareceu)\b/.exec(t);
     const n = q?.[1] && !/^(?:quem|quant)/.test(q[1]) ? limparNome(q[1], []) : "";
     if (n) return q?.[2] === "confirmou" ? { tipo: "consultar_paciente", nome: n } : { tipo: "ultima_visita", nome: n };
+  }
+  // "confirmar amanhã", "confirmar todos de amanhã": sem paciente, mostra quem falta confirmar no dia
+  // (antes abria o cartão de Confirmar pedindo "Qual paciente?")
+  if (/^(?:confirm(?:ar|e|a))\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t) && !nome(/\b(confirm\w*|tud[oa]|geral)\b/g)) {
+    return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
