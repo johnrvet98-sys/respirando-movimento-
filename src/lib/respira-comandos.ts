@@ -530,7 +530,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
   // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
   // que mostra quem recebe e quem fica de fora); antes não era entendido
-  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:(?:mostr\w*|ver|veja|liste|listar|quais (?:sao )?) )?(?:os )?lembretes?(?: d[eo]| para| pra|$)/.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)) {
+  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:os )?lembretes? (?:d[eo]|para|pra) /.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)) {
     return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
