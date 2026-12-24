@@ -43,6 +43,7 @@ export type Intencao =
   | { tipo: "resumo"; data: string }
   | { tipo: "bloquear_agenda" }
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
+  | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "cadastrar_paciente" }
   | { tipo: "agradecimento" }
   | { tipo: "ajuda" };
@@ -378,12 +379,13 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
     return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda, hora: hora.hora };
   }
-  if (/\b(remarc\w*|reagend\w*|mud\w* (?:o |a )?horario|transfer\w*|passar|passe)\b/.test(t)) {
+  // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
+  if (/\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|transfer\w*|passar|passe)\b/g, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -482,6 +484,7 @@ export const EXEMPLOS = [
   "Abrir conversa com a Alice",
   "Quem marcou pelo site?",
   "Evoluções pendentes",
+  "Pacientes novos este mês",
   "Confirmar amanhã",
   "Voltar ao início",
   "Cadastrar paciente",
@@ -542,6 +545,14 @@ function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrair
 function entenderExtra(original: string, t: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao | null {
   const data = extrairData(t, hoje);
   const nome = (re: RegExp) => limparNome(t.replace(re, " ").replace(/\s+/g, " "), [data?.trecho ?? ""]);
+
+  // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
+  // (só leitura; antes "não entendi"). Sem período: o mês atual.
+  if ((/\b(?:pacientes|alunos|alunas) nov[oa]s\b|\bnov[oa]s (?:pacientes|alunos|alunas|cadastros)\b|\bcadastros? (?:nov[oa]s?|recentes)\b|^quem (?:comecou|comecaram|se cadastrou|foi cadastrad[oa]|foram cadastrad[oa]s)\b|^quant[oa]s (?:pacientes )?(?:comecaram|se cadastraram|foram cadastrad[oa]s)\b/.test(t))
+    && !/\b(?:agend\w*|marc\w*|encaix\w*|cadastr(?:ar|e|a))\b/.test(t)) {
+    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: `${hoje.slice(0, 8)}01`, ate: hoje };
+    return { tipo: "pacientes_novos", ...p };
+  }
 
   // Resumo
   if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
@@ -700,7 +711,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "faltas", ...periodoPassado(t, hoje, data) };
   }
   // "quem chegou hoje?", "quantos vieram?": agenda do dia com quem já veio (só leitura; antes abria "marcar presença" do paciente "quem")
-  if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)) {
+  // "quem ainda não chegou?", "quem atendeu hoje?": também só leitura (antes abria "marcar presença" do paciente "quem nao")
+  if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja |ainda nao |ainda )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)
+    || /^quem (?:ja )?(?:atendeu|atenderam)\b/.test(t)) {
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: d, profissional: acharNaLista(t, ctx.profissionais) };
   }

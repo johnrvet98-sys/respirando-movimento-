@@ -437,6 +437,26 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar mensagem para ${p.nome}: Feliz aniversário, ${primeiro(p.nome)}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo pra você! 💙`),
       };
     }
+    case "pacientes_novos": {
+      // só leitura: pacientes cadastrados no período (dia local, -03:00)
+      const { data, error, count } = await db
+        .from("pacientes")
+        .select("id, nome, created_at", { count: "exact" })
+        .gte("created_at", localToISO(i.data, "00:00"))
+        .lt("created_at", localToISO(somaDiasIso(i.ate, 1), "00:00"))
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) return { texto: "Não consegui consultar os cadastros agora. Tente de novo em instantes.", sugestoes: [] };
+      const lista = (data ?? []) as { id: string; nome: string; created_at: string }[];
+      const total = count ?? lista.length;
+      const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+      if (!lista.length) return { texto: `Nenhum paciente novo cadastrado ${periodo}.`, sugestoes: ["Leads novos hoje"] };
+      return {
+        texto: `Pacientes novos ${periodo} (${total}):\n${lista.map((p) => `• ${fmtDate(p.created_at).slice(0, 5)} ${p.nome}`).join("\n")}${total > lista.length ? `\n• … e mais ${total - lista.length}` : ""}`,
+        sugestoes: [],
+        links: lista.slice(0, 3).map((p) => fichaLink(p)),
+      };
+    }
     case "inativos": {
       const corte = localToISO(somaDiasIso(hoje, -i.dias), "00:00");
       const [{ data: pacs }, { data: ags }] = await Promise.all([

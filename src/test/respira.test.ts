@@ -697,3 +697,37 @@ describe("vistoria 24/12 16h: evoluções pendentes, confirmar o dia, voltar ao 
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 17h: quem ainda não chegou, trocar horário e pacientes novos", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Quem ainda não chegou?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quem atendeu hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Alice chegou", { tipo: "status", status: "compareceu", nome: "alice" }],
+    ["Trocar horário da Alice", { tipo: "remarcar", nome: "alice", data: null, hora: null }],
+    ["Trocar o horário da Alice para sexta 10h", { tipo: "remarcar", nome: "alice", data: "2026-12-25", hora: "10:00" }],
+    ["Alterar a data do Joaquim para segunda", { tipo: "remarcar", nome: "joaquim", data: "2026-12-28" }],
+    ["Trocar telefone da Alice para 31999990000", { tipo: "atualizar_telefone", nome: "alice" }],
+    ["Pacientes novos este mês", { tipo: "pacientes_novos", data: "2026-12-01", ate: "2026-12-24" }],
+    ["Quem começou essa semana?", { tipo: "pacientes_novos", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Quantos pacientes se cadastraram mês passado?", { tipo: "pacientes_novos", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quem entrou em contato hoje?", { tipo: "crm_novos", data: "2026-12-24" }],
+    ["Novo paciente Pedro amanhã às 10h", { tipo: "agendar", nome: "pedro", novo: true }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("pacientes novos só lê e lista com link para a ficha", async () => {
+    const linhas = [{ id: "p1", nome: "Alice Souza", created_at: "2026-12-20T13:00:00Z" }];
+    const consulta: Record<string, unknown> = {};
+    for (const m of ["select", "gte", "lt", "order"]) consulta[m] = () => consulta;
+    consulta.limit = async () => ({ data: linhas, error: null });
+    const acoes: AcaoRespira[] = [];
+    const ctx = { supabase: { from: () => consulta }, userId: "u1" };
+    const r = await responderExtra({ ctx, i: { tipo: "pacientes_novos", data: "2026-12-01", ate: "2026-12-24" }, texto: "Pacientes novos", acoes, hoje: "2026-12-24", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("Alice Souza");
+    expect(r?.links?.[0]?.para).toBe("/pacientes/p1");
+    expect(acoes).toHaveLength(0);
+  });
+});
