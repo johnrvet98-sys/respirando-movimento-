@@ -13,3 +13,9 @@
 - Corrigido: "marcar presença da Alice" era entendido como AGENDAR (abria cartão de novo agendamento); agora marca comparecimento (com cartão de Confirmar).
 - Melhoria: botões de sugestão da Respira com área de toque maior no celular (mín. 36px) e contorno de foco visível para teclado.
 - Respira aprendeu: "marcar/dar/registrar presença de X [ontem]", "qual o whats da Alice", "pacientes que sumiram"/"quem sumiu há 2 meses", "o que tem pra hoje / amanhã / na sexta / essa semana / dia 28/12" (agenda). "O que tem no financeiro" continua sem virar agenda.
+
+## 23/12/2026 22:05
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 queda 500 às 21:21 com reconexão automática); fila sem falhas nem atrasos (214 lembretes futuros, próximo em 28/12); nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhum lead aguardando resposta (22 não lidas antigas, de 09/12); Supabase sem erros 5xx nem erros de banco na última hora; advisors iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "quantos agendamentos amanhã" era entendido como AGENDAR um paciente chamado "quantos" (abria cartão de novo agendamento); agora mostra a agenda. Vale também para "quantas consultas/aulas".
+- Melhoria: resposta de telefone da Respira mostra o botão "Ligar" também quando o paciente só tem telefone sem DDI; quem pede "ligar" vê "Ligar" primeiro (e, com nomes parecidos, as sugestões repetem "Ligar para …").
+- Respira aprendeu: "ligar/ligue/liga pra Alice" (telefone com botão Ligar), "como está o caixa hoje", "caixa do mês/da semana", "fechamento do caixa de ontem" (total recebido), "quantos agendamentos/consultas/aulas amanhã" (agenda).

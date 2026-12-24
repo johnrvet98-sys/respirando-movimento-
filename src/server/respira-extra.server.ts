@@ -316,12 +316,17 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
 
     // ------------------------------------------------------------ pacientes
     case "telefone": {
-      const p = await paciente(ctx, i.nome, texto, (n) => `Telefone de ${n}`);
+      const p = await paciente(ctx, i.nome, texto, (n) => (/^\s*(?:respira[, ]+)?lig/i.test(texto) ? `Ligar para ${n}` : `Telefone de ${n}`));
       if (ehResposta(p)) return p;
       const { data } = await db.from("pacientes").select("telefone, telefone_e164, email").eq("id", p.id).maybeSingle();
       const tel = data?.telefone_e164 ?? data?.telefone;
       const links: { rotulo: string; para?: string; url?: string }[] = [fichaLink(p)];
-      if (data?.telefone_e164) links.unshift({ rotulo: "Abrir no WhatsApp", url: `https://wa.me/${data.telefone_e164}` }, { rotulo: "Ligar", url: `tel:+${data.telefone_e164}` });
+      // Ligar funciona também com o telefone sem DDI; quem pediu "ligar" vê esse botão primeiro.
+      const digitos = (data?.telefone ?? "").replace(/\D/g, "");
+      const ligar = data?.telefone_e164 ? { rotulo: "Ligar", url: `tel:+${data.telefone_e164}` } : digitos.length >= 10 ? { rotulo: "Ligar", url: `tel:${digitos}` } : null;
+      const whats = data?.telefone_e164 ? { rotulo: "Abrir no WhatsApp", url: `https://wa.me/${data.telefone_e164}` } : null;
+      const pediuLigar = /^\s*(?:respira[, ]+)?(?:lig|telefon)/i.test(texto);
+      links.unshift(...[pediuLigar ? ligar : whats, pediuLigar ? whats : ligar].filter((l): l is { rotulo: string; url: string } => !!l));
       return { texto: tel ? `${p.nome}: ${formatPhone(tel)}${data?.email ? `\n${data.email}` : ""}` : `${p.nome} não tem telefone cadastrado.`, sugestoes: [], links };
     }
     case "abrir": {
