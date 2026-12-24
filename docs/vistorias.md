@@ -25,3 +25,9 @@
 - Corrigido: profissional chamada "Ana" era encontrada dentro de "semana" — "agenda da semana que vem" filtrava só a Ana (busca de nome agora respeita a palavra inteira). "Agendar Alice com o Gabriel/com a Ana" colocava o nome da profissional no nome do paciente ("alice gabriel"); agora sai certo.
 - Melhoria: a resposta do caixa de um dia ("caixa de hoje", "fechamento de ontem") agora lista quem pagou, com valor e forma (até 8 nomes), para conferir o caixa.
 - Respira aprendeu: "quem pagou hoje/ontem" (caixa do dia com nomes), "lista de devedores" (quem não pagou), "pacientes atendidos ontem" / "quem atendi hoje" (agenda do dia).
+
+## 24/12/2026 03h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 queda 500 às 02:51, reconectou em 2s); fila sem falhas nem atrasos; nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhuma mensagem recebida nas últimas 2h; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "quem está agendado hoje" abria cartão de AGENDAR um paciente chamado "quem"; "quanto falta receber" virava "marcar falta" do paciente "quanto receber"; "quem confirmou amanhã" virava "confirmar presença" do paciente "quem". Agora mostram agenda, quem não pagou e agenda do dia, respectivamente.
+- Melhoria: o cabeçalho da agenda mostra quantos já confirmaram (ex.: "Agenda de amanhã (12 · 8 confirmados ✓)").
+- Respira aprendeu: "agendados de amanhã" / "quem tá marcado", "confirmados de hoje" / "quem confirmou", "valores a receber", "primeiro/último paciente de amanhã", "a Alice vem amanhã?" / "o Joaquim volta quando?" (próximos horários do paciente).

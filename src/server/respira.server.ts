@@ -255,7 +255,9 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
       }
       if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
-      return { texto: `Agenda${quem} ${periodo} (${lista.length}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+      // quantos já confirmaram, para responder "quem confirmou amanhã" de relance
+      const confirmados = lista.filter((a) => a.status === "confirmado").length;
+      return { texto: `Agenda${quem} ${periodo} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
     }
 
     case "livres": {

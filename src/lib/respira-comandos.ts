@@ -292,7 +292,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -305,7 +305,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
-  if (/\b(quando|que horas|qual (?:o )?horario|em que (?:horario|dia)|horario d[aoe]|proxim\w* (?:sessao|consulta|atendimento)|esta agendad\w*|ta agendad\w*|esta marcad\w*)\b/.test(t)) {
+  if (/\b(quando|que horas|qual (?:o )?horario|em que (?:horario|dia)|horario d[aoe]|(?:vem|volta) (?:hoje|amanha|depois de amanha|essa semana|esta semana|quando)|proxim\w* (?:sessao|consulta|atendimento)|esta agendad\w*|ta agendad\w*|esta marcad\w*)\b/.test(t)) {
     const nome = nomeLimpo(/\b(quando|que|horas|qual|horario|em|dia|proxim\w*|sessao|consulta|atendimento|esta|ta|agendad\w*|marcad\w*|vem|volta)\b/g);
     if (nome) return { tipo: "consultar_paciente", nome };
   }
@@ -343,6 +343,8 @@ export const EXEMPLOS = [
   "Mensalidades vencidas",
   "Como está o caixa hoje?",
   "Quem pagou hoje?",
+  "Quem confirmou amanhã?",
+  "Quanto falta receber?",
 ];
 
 function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: string; ate: string } {
@@ -393,7 +395,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const d = data?.data ?? hoje;
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
-  if (/\b(nao pag\w*|falta(m)? pagar|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
@@ -433,6 +435,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil)\b/g) };
 
   // Presença
+  // "quem confirmou amanhã", "confirmados de hoje": mostra a agenda do dia (confirmados aparecem com ✓)
+  if (/\bquem (ja )?confirm(ou|aram)\b|\bconfirmad[oa]s\b/.test(t) && !/\bnao\b/.test(t)) {
+    const d = data?.data ?? hoje;
+    return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
+  }
   if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   if (/\bfaltas\b|\bquem faltou\b/.test(t)) {
     if (data?.semana || /\bsemana\b/.test(t)) return { tipo: "faltas", data: somaDias(hoje, -6), ate: hoje };

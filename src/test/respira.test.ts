@@ -236,3 +236,30 @@ describe("vistoria 24/12 01h: profissional e quem pagou", () => {
     ["Quem atendi hoje", { tipo: "agenda", data: "2026-12-23", ate: "2026-12-23", profissional: null }],
   ])("%s", (texto, esperado) => expect(lerP(texto)).toEqual(esperado));
 });
+
+describe("vistoria 24/12 03h: agendados, a receber e confirmados", () => {
+  const hojeV = "2026-12-24";
+  const lerV = (texto: string) => entenderComando(texto, hojeV, { servicos: ["Pilates"], profissionais: ["Ana", "Gabriel"] });
+
+  it.each([
+    // antes abria cartão de AGENDAR paciente "quem"
+    ["Quem está agendado hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: null }],
+    ["Agendados de amanhã", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: null }],
+    // antes virava "marcar falta" do paciente "quanto receber"
+    ["Quanto falta receber?", { tipo: "fin_nao_pagou" }],
+    ["Valores a receber", { tipo: "fin_nao_pagou" }],
+    // antes virava "confirmar presença" do paciente "quem"
+    ["Quem confirmou amanhã?", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: null }],
+    ["Confirmados do Gabriel amanhã", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: "Gabriel" }],
+    ["Primeiro paciente de amanhã", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: null }],
+    ["A Alice vem amanhã?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["O Joaquim volta quando?", { tipo: "consultar_paciente", nome: "joaquim" }],
+  ])("%s", (texto, esperado) => expect(lerV(texto)).toEqual(esperado));
+
+  it("comandos antigos continuam iguais", () => {
+    expect(lerV("Quem não confirmou amanhã?")).toEqual({ tipo: "nao_confirmados", data: "2026-12-25" });
+    expect(lerV("Confirmar presença da Alice amanhã")).toMatchObject({ tipo: "status", status: "confirmado", nome: "alice" });
+    expect(lerV("Marcar falta do Joaquim hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(lerV("Agendar Alice amanhã às 15h")).toMatchObject({ tipo: "agendar", nome: "alice", hora: "15:00" });
+  });
+});
