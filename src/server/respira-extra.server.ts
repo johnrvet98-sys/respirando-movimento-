@@ -437,6 +437,20 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar mensagem para ${p.nome}: Feliz aniversário, ${primeiro(p.nome)}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo pra você! 💙`),
       };
     }
+    case "pacientes_ativos": {
+      // só leitura: quantos cadastros estão ativos (e quantos inativos), sem listar nomes
+      const [ativos, inativos] = await Promise.all([
+        db.from("pacientes").select("id", { count: "exact", head: true }).eq("ativo", true),
+        db.from("pacientes").select("id", { count: "exact", head: true }).eq("ativo", false),
+      ]);
+      if (ativos.error || ativos.count == null) return { texto: "Não consegui contar os pacientes agora. Tente de novo em instantes.", sugestoes: [] };
+      const n = ativos.count;
+      const inat = inativos.error ? null : inativos.count ?? 0;
+      return {
+        texto: `👥 ${n} paciente${n === 1 ? "" : "s"} ativo${n === 1 ? "" : "s"} na clínica.${inat ? `\n• Cadastros inativos: ${inat}` : ""}`,
+        sugestoes: ["Pacientes novos este mês", "Pacientes sumidos"],
+      };
+    }
     case "pacientes_novos": {
       // só leitura: pacientes cadastrados no período (dia local, -03:00)
       const { data, error, count } = await db

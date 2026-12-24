@@ -44,6 +44,7 @@ export type Intencao =
   | { tipo: "bloquear_agenda" }
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
+  | { tipo: "pacientes_ativos" }
   | { tipo: "cadastrar_paciente" }
   | { tipo: "agradecimento" }
   | { tipo: "ajuda" };
@@ -394,7 +395,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -485,6 +486,7 @@ export const EXEMPLOS = [
   "Quem marcou pelo site?",
   "Evoluções pendentes",
   "Pacientes novos este mês",
+  "Quantos pacientes ativos?",
   "Confirmar amanhã",
   "Voltar ao início",
   "Cadastrar paciente",
@@ -545,6 +547,11 @@ function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrair
 function entenderExtra(original: string, t: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao | null {
   const data = extrairData(t, hoje);
   const nome = (re: RegExp) => limparNome(t.replace(re, " ").replace(/\s+/g, " "), [data?.trecho ?? ""]);
+
+  // "quantos pacientes ativos?", "total de pacientes ativos": contagem de cadastros ativos (só leitura; antes
+  // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
+  if (/^(?:quant[oa]s |total de |numero de )?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b/.test(t)
+    && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
 
   // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
   // (só leitura; antes "não entendi"). Sem período: o mês atual.

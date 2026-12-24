@@ -731,3 +731,34 @@ describe("vistoria 24/12 17h: quem ainda não chegou, trocar horário e paciente
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 18h: pacientes ativos e próximo atendimento", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Quantos pacientes ativos?", { tipo: "pacientes_ativos" }],
+    ["Pacientes ativos", { tipo: "pacientes_ativos" }],
+    ["Total de pacientes ativos", { tipo: "pacientes_ativos" }],
+    ["Quantos pacientes estão ativos?", { tipo: "pacientes_ativos" }],
+    ["Quantos alunos ativos temos?", { tipo: "pacientes_ativos" }],
+    ["Quantos pacientes tenho hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quantos pacientes amanhã?", { tipo: "agenda", data: "2026-12-25" }],
+    ["Qual o próximo atendimento?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quando é a próxima sessão?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Próxima sessão da Ana", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Próximo horário livre", { tipo: "proximo_livre" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("pacientes ativos só conta (sem ações)", async () => {
+    let chamada = 0;
+    const contagens = [42, 7];
+    const ctx = { supabase: { from: () => ({ select: () => ({ eq: async () => ({ count: contagens[chamada++], error: null, data: null }) }) }) }, userId: "u1" };
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx, i: { tipo: "pacientes_ativos" }, texto: "Quantos pacientes ativos?", acoes, hoje: "2026-12-24", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("42 pacientes ativos");
+    expect(r?.texto).toContain("Cadastros inativos: 7");
+    expect(acoes).toHaveLength(0);
+  });
+});
