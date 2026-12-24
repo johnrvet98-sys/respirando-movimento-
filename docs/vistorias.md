@@ -139,3 +139,9 @@
 - Corrigido: "Quantos pacientes ativos?" (e "Quantos pacientes temos?") respondia com a agenda de hoje — agora conta os cadastros ativos; "Pacientes ativos" e "Total de pacientes ativos" caíam em "não entendi".
 - Melhoria: nova consulta (só leitura) "Pacientes ativos": mostra quantos pacientes estão ativos e quantos cadastros estão inativos, com atalhos para "Pacientes novos este mês" e "Pacientes sumidos".
 - Respira aprendeu: "Quantos pacientes ativos?", "Quantos alunos ativos temos?", "Total de pacientes ativos"; "Qual o próximo atendimento?", "Quando é a próxima sessão?" (mostram a agenda do dia; "Próxima sessão da Ana" continua consultando a paciente). 280 frases dos testes e exemplos conferidas antes/depois: só as frases novas mudaram; testes novos em src/test/respira.test.ts.
+
+## 24/12/2026 19:04 (22:04 UTC)
+- Verificado: CI e Publicar na Cloudflare verdes no último commit; WhatsApp conectado (2 quedas 500 às 21:13 e 22:03 UTC, reconexão automática em 1s — padrão já visto); fila sem falhas e sem pendências vencidas (214 lembretes futuros); nenhuma mensagem de WhatsApp com falha nas últimas 6h; advisors de segurança iguais aos anteriores (4 RLS sem política, 10 funções security definer, proteção de senha vazada desligada).
+- Corrigido: "Ana chegou em atraso"/"chegou atrasada" gravava presença para o nome "ana atraso" (paciente não encontrada) — palavras de atraso não entram mais no nome.
+- Melhoria: "Pacientes em atraso" entrou nos exemplos de sugestão da Respira.
+- Respira aprendeu: "Pacientes em atraso", "Quem está em atraso?", "Mensalidades em atraso" (cobranças vencidas); "Receita da semana", "Qual foi a receita do mês?", "Receita do mês passado" (quanto foi recebido; "receita de exercícios" continua fora do financeiro). 285 frases dos testes e exemplos conferidas antes/depois: nenhuma mudou; testes novos em src/test/respira.test.ts.

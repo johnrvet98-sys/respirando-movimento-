@@ -762,3 +762,23 @@ describe("vistoria 24/12 18h: pacientes ativos e próximo atendimento", () => {
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 19h: financeiro com outras palavras", () => {
+  const ler = (frase: string) => entenderComando(frase, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Pacientes em atraso", { tipo: "fin_vencidas" }],
+    ["Quem está em atraso?", { tipo: "fin_vencidas" }],
+    ["Mensalidades em atraso", { tipo: "fin_vencidas" }],
+    ["Receita da semana", { tipo: "fin_recebido", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Qual foi a receita do mês?", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Receita do mês passado", { tipo: "fin_recebido", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Ana chegou em atraso", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["Ana chegou atrasada", { tipo: "status", status: "compareceu", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("'receita' de exercícios não vira financeiro", () => {
+    expect(ler("Receita de exercícios da Ana").tipo).not.toBe("fin_recebido");
+  });
+});
