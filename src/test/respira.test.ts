@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { completarComandoRespira, entenderComando, type Intencao } from "@/lib/respira-comandos";
+import { completarComandoRespira, entenderComando, exemplosParecidos, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
 import type { AcaoRespira } from "@/server/respira.server";
@@ -414,5 +414,45 @@ describe("vistoria 24/12 09h: perguntas com “?” não abrem cartão; ficha, a
     expect(ler("Dados da avaliação")).toEqual({ tipo: "ajuda" });
     expect(ler("Fechamento do caixa")).toMatchObject({ tipo: "fin_recebido" });
     expect(ler("Quem chegou hoje?")).toMatchObject({ tipo: "agenda" });
+  });
+});
+
+describe("vistoria 24/12 10h: 'agendamentos da Alice' não abre cartão de agendar; quais pacientes; pagamentos de hoje", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel"] });
+  it.each([
+    // antes abria o cartão de AGENDAR a Alice
+    ["Agendamentos da Alice", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Horários da Alice", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Quais os horários da Alice Silva?", { tipo: "consultar_paciente", nome: "alice silva" }],
+    ["Consultas do Joaquim", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["Sessões da paciente Alice", { tipo: "consultar_paciente", nome: "alice" }],
+    // antes procurava um paciente chamado "quais"
+    ["Quais pacientes vêm amanhã?", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25" }],
+    ["Quais pacientes tenho hoje?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Quem atendo hoje à tarde?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Pagamentos de hoje", { tipo: "fin_recebido", data: "2026-12-24", ate: "2026-12-24", rotulo: "hoje" }],
+    ["Recebimentos de ontem", { tipo: "fin_recebido", data: "2026-12-23", rotulo: "ontem" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("continua igual: agenda do dia, agendar e pagamentos vencidos/registrar", () => {
+    expect(ler("Atendimentos de hoje")).toMatchObject({ tipo: "agenda", data: "2026-12-24" });
+    expect(ler("Agendar Alice amanhã às 10h")).toMatchObject({ tipo: "agendar", nome: "alice", hora: "10:00" });
+    expect(ler("Pagamentos vencidos")).toEqual({ tipo: "fin_vencidas" });
+    expect(ler("Registrar pagamento da Alice 150")).toMatchObject({ tipo: "pagamento", nome: "alice", valor: 150 });
+    expect(ler("Quem atendi ontem?")).toMatchObject({ tipo: "agenda", data: "2026-12-23" });
+  });
+});
+
+describe("vistoria 24/12 10h: quando não entende, mostra só exemplos parecidos", () => {
+  it("prioriza exemplos com palavras do pedido e limita a 6", () => {
+    const r = exemplosParecidos("caixa da semana passada");
+    expect(r).toHaveLength(6);
+    expect(r).toContain("Como está o caixa hoje?");
+    expect(r).toContain("Quanto recebemos no mês passado?");
+  });
+  it("sem nada parecido, devolve exemplos básicos sem repetir", () => {
+    const r = exemplosParecidos("xyz");
+    expect(r[0]).toBe("Resumo do dia");
+    expect(new Set(r).size).toBe(r.length);
   });
 });

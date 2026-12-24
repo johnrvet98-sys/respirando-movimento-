@@ -1,7 +1,7 @@
 // Ferramentas da Respira (consultas e propostas de ação) — só no servidor, com o login do usuário (RLS).
 import { fmtDate, fmtTime, localToISO, TZ } from "@/lib/format";
 import { horariosLivres } from "@/lib/slots";
-import { EXEMPLOS, entenderComando, type Intencao } from "@/lib/respira-comandos";
+import { entenderComando, exemplosParecidos, type Intencao } from "@/lib/respira-comandos";
 
 const DURACAO_PADRAO = 50;
 
@@ -363,11 +363,14 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         : { texto: rr.erro ?? "Não foi possível remarcar.", sugestoes: [`Horários livres dia ${ddmm(i.data)}`] };
     }
 
-    default:
+    default: {
+      // só os exemplos mais parecidos com o pedido (antes listava todos, ~50 linhas no celular)
+      const parecidos = exemplosParecidos(texto);
       return {
-        texto: "Ainda não entendi esse pedido. Eu entendo comandos como:\n" + EXEMPLOS.map((e) => `• ${e}`).join("\n"),
-        sugestoes: EXEMPLOS.slice(0, 4),
+        texto: "Ainda não entendi esse pedido. Talvez você queira:\n" + parecidos.map((e) => `• ${e}`).join("\n") + "\n\nPara ver tudo o que eu sei fazer, pergunte “O que você consegue fazer?”.",
+        sugestoes: parecidos.slice(0, 4),
       };
+    }
   }
 }
 

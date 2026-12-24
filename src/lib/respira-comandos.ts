@@ -278,6 +278,13 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const n = limparNome(qtdPaciente, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "horários da Alice", "agendamentos do Joaquim", "consultas da Alice": próximos atendimentos (só leitura;
+  // antes "agendamentos da Alice" abria o cartão de AGENDAR)
+  const horariosDe = /^(?:quais (?:sao )?)?(?:os |as )?(?:horarios|agendamentos|consultas|sessoes|aulas|atendimentos) (?:marcad[oa]s |agendad[oa]s )?(?:d[aoe]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (horariosDe && !/\b(?:hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo|manha|tarde|noite|clinica|pilates|fisioterapia)\b/.test(horariosDe) && !acharNaLista(horariosDe, ctx.profissionais) && !acharNaLista(horariosDe, ctx.servicos)) {
+    const n = limparNome(horariosDe, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -307,7 +314,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -379,7 +386,26 @@ export const EXEMPLOS = [
   "Quem tenho agora?",
   "Dados da Alice",
   "Fechamento do dia",
+  "Horários da Alice",
+  "Pagamentos de hoje",
+  "Quais pacientes vêm amanhã?",
 ];
+
+const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
+
+/** Exemplos mais parecidos com o pedido que a Respira não entendeu (por palavras em comum), para a resposta não virar uma lista enorme no celular. */
+export function exemplosParecidos(texto: string, n = 6): string[] {
+  const palavras = (s: string) => norm(s).split(" ").filter((p) => p.length > 2 && !PALAVRAS_EXEMPLO.has(p));
+  const pedido = palavras(texto);
+  const pontuados = EXEMPLOS.map((e, idx) => {
+    const ex = palavras(e);
+    const pontos = pedido.reduce((acc, p) => acc + (ex.some((w) => w === p) ? 2 : ex.some((w) => p.length > 3 && (w.startsWith(p.slice(0, 4)) || p.startsWith(w.slice(0, 4)))) ? 1 : 0), 0);
+    return { e, idx, pontos };
+  });
+  const comPontos = pontuados.filter((x) => x.pontos > 0).sort((x, y) => y.pontos - x.pontos || x.idx - y.idx).map((x) => x.e);
+  const base = ["Resumo do dia", "Agenda de hoje", "Horários livres na sexta", "Quem está esperando resposta?", "Quem pagou hoje?", "Mostrar a Alice"];
+  return [...new Set([...comPontos, ...base])].slice(0, n);
+}
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
 function mesPassado(hoje: string): { data: string; ate: string } {
@@ -453,7 +479,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b|\bcaixa\b/.test(t)) {
+  if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
