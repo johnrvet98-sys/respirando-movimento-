@@ -375,6 +375,10 @@ export const EXEMPLOS = [
   "Quem chegou hoje?",
   "Próximos pacientes",
   "Paciente novo Pedro amanhã às 10h",
+  "A Alice veio hoje?",
+  "Quem tenho agora?",
+  "Dados da Alice",
+  "Fechamento do dia",
 ];
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
@@ -418,7 +422,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   const nome = (re: RegExp) => limparNome(t.replace(re, " ").replace(/\s+/g, " "), [data?.trecho ?? ""]);
 
   // Resumo
-  if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta) (o |meu )?dia\b|\bpanorama\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
+  if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
   // WhatsApp
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
@@ -489,6 +493,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
+  // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
+  const fichaPergunta = /^(?:(?:os |as )?(?:dados|informac\w*|infos?)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (fichaPergunta && !/\b(?:proxim\w*|primeir\w*|ultim\w*|agora|hoje|amanha|ontem|semana|mes|clinica|caixa|agenda|financeiro|avaliac\w*|evoluc\w*|sessao|consulta|pacientes|servicos?|pagamentos?|lead\w*)\b/.test(fichaPergunta) && !acharNaLista(fichaPergunta, ctx.profissionais)) {
+    const n = limparNome(fichaPergunta, []);
+    if (n) return { tipo: "abrir", nome: n };
+  }
   if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil)\b/g) };
 
   // Presença
@@ -514,6 +524,15 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)) {
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: d, profissional: acharNaLista(t, ctx.profissionais) };
+  }
+  // "quem tenho agora?", "quem está agora?": agenda de hoje (só leitura)
+  if (/^quem (?:eu )?(?:tenho|tem|esta|ta|e|atendo|estou atendendo) agora$/.test(t)) return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
+  // "A Alice confirmou?", "O Joaquim veio hoje?", "A Alice faltou?": PERGUNTA (com "?") é só leitura.
+  // Sem "?" ("Alice chegou") continua abrindo o cartão de Confirmar como antes.
+  if (/\?\s*$/.test(original) && !/\b(?:marc\w*|registr\w*|lanc\w*|confirm(?:ar|e|a)|bot\w*|coloc\w*)\b/.test(t)) {
+    const q = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:nao )?(confirmou|veio|chegou|compareceu|faltou|apareceu)\b/.exec(t);
+    const n = q?.[1] && !/^(?:quem|quant)/.test(q[1]) ? limparNome(q[1], []) : "";
+    if (n) return q?.[2] === "confirmou" ? { tipo: "consultar_paciente", nome: n } : { tipo: "ultima_visita", nome: n };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };

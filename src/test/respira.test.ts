@@ -382,3 +382,37 @@ describe("vistoria 24/12 08h: quem chegou, próximos pacientes e paciente novo s
     expect(ler("Novo paciente Pedro")).toEqual({ tipo: "ajuda" });
   });
 });
+
+describe("vistoria 24/12 09h: perguntas com “?” não abrem cartão; ficha, agora e fechamento", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza", "Ana Paula"] });
+  it.each([
+    // antes abriam cartões de confirmar presença / marcar presença / marcar falta
+    ["A Alice confirmou?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Alice confirmou amanhã?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["A Alice veio hoje?", { tipo: "ultima_visita", nome: "alice" }],
+    ["O Joaquim faltou?", { tipo: "ultima_visita", nome: "joaquim" }],
+    ["Alice não veio?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Quem tenho agora?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Quem está agora", { tipo: "agenda", data: "2026-12-24" }],
+    ["Dados da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Informações do Joaquim Vilela", { tipo: "abrir", nome: "joaquim vilela" }],
+    ["Quem é a Alice?", { tipo: "abrir", nome: "alice" }],
+    ["Cadê o Joaquim?", { tipo: "abrir", nome: "joaquim" }],
+    ["Fechamento do dia", { tipo: "resumo", data: "2026-12-24" }],
+    ["Relatório do dia", { tipo: "resumo" }],
+    ["Como foi o dia?", { tipo: "resumo" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("ordens (sem “?” ou com verbo) continuam abrindo o cartão de Confirmar", () => {
+    expect(ler("Alice veio hoje")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
+    expect(ler("A Alice confirmou")).toMatchObject({ tipo: "status", status: "confirmado", nome: "alice" });
+    expect(ler("Joaquim faltou ontem")).toMatchObject({ tipo: "status", status: "faltou", data: "2026-12-23" });
+    expect(ler("Confirmar Alice amanhã?")).toMatchObject({ tipo: "status", status: "confirmado" });
+    expect(ler("Marcar falta do Joaquim hoje?")).toMatchObject({ tipo: "status", status: "faltou" });
+    expect(ler("Quem é o próximo?")).toMatchObject({ tipo: "agenda" });
+    expect(ler("Quem é a primeira?")).toMatchObject({ tipo: "agenda" });
+    expect(ler("Dados da avaliação")).toEqual({ tipo: "ajuda" });
+    expect(ler("Fechamento do caixa")).toMatchObject({ tipo: "fin_recebido" });
+    expect(ler("Quem chegou hoje?")).toMatchObject({ tipo: "agenda" });
+  });
+});

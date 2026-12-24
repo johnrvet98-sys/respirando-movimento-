@@ -427,7 +427,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         f && (!u || f.inicio > u.inicio) ? `Depois disso faltou ${quando(f)}.` : "",
         n ? `Próximo horário: ${quando(n)}.` : "Não tem horário marcado daqui para frente.",
       ].filter(Boolean);
-      return { texto: linhas.join("\n"), sugestoes: n ? [] : [`Agendar ${p.nome}`], links: [fichaLink(p)] };
+      // veio mas a presença não foi marcada: sugere marcar (passa pelo cartão de Confirmar)
+      const sugestoes = [u && u.status !== "compareceu" ? `Marcar presença de ${p.nome} ${fmtDate(u.inicio)}` : "", n ? "" : `Agendar ${p.nome}`].filter(Boolean);
+      return { texto: linhas.join("\n"), sugestoes, links: [fichaLink(p)] };
     }
 
     // ------------------------------------------------------------ WhatsApp
