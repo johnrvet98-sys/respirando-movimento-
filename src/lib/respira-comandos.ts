@@ -264,7 +264,8 @@ function separarMensagem(original: string): { nome: string; texto: string } {
 }
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
-  const t = norm(texto);
+  // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
+  const t = norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente");
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -311,6 +312,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const nome = nomeLimpo(/\b(quando|que|horas|qual|horario|em|dia|proxim\w*|sessao|consulta|atendimento|esta|ta|agendad\w*|marcad\w*|vem|volta)\b/g);
     if (nome) return { tipo: "consultar_paciente", nome };
   }
+  // "mostrar a Alice", "ver o Joaquim": sem outro pedido reconhecido, abre a ficha (só leitura)
+  const verPaciente = /^(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (verPaciente && !/^(?:lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
   return { tipo: "ajuda" };
 }
 
@@ -350,6 +354,8 @@ export const EXEMPLOS = [
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
   "Quando a Alice veio pela última vez?",
+  "Próximo cliente",
+  "Mostrar a Alice",
 ];
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
@@ -476,6 +482,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
   if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
     return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };
+  }
+  // "desfazer a falta da Alice", "tirar a presença do Joaquim": não abre cartão de marcar falta; leva à ficha para corrigir
+  if (/\b(?:desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*) (?:a |o )?(?:falta|presenca)\b/.test(t)) {
+    return { tipo: "abrir", nome: nome(/\b(desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*|falta|presenca|marcad[oa]|errad[oa])\b/g) };
   }
   // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
   if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {

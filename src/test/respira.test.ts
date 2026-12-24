@@ -311,3 +311,24 @@ describe("Respira: última visita, 'o que tenho' e pagamento atrasado", () => {
     expect(ler("Mensalidades vencidas")).toMatchObject({ tipo: "fin_vencidas" });
   });
 });
+
+describe("Respira: desfazer falta, 'cliente' e 'mostrar a Alice'", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    ["Desfazer falta da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Tirar a falta do Joaquim de ontem", { tipo: "abrir", nome: "joaquim" }],
+    ["Apagar a presença da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Próximo cliente", { tipo: "agenda", data: "2026-12-24" }],
+    ["Clientes de amanhã", { tipo: "agenda", data: "2026-12-25" }],
+    ["Mostrar a Alice", { tipo: "abrir", nome: "alice" }],
+    ["Ver o Joaquim Vilela", { tipo: "abrir", nome: "joaquim vilela" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("comandos antigos continuam iguais", () => {
+    expect(ler("Marcar falta do Joaquim hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(ler("Quem faltou ontem?")).toMatchObject({ tipo: "faltas" });
+    expect(ler("Abra a agenda")).toMatchObject({ tipo: "navegar", pagina: "agenda" });
+    expect(ler("Ver lembretes")).toEqual({ tipo: "ajuda" });
+    expect(ler("Cancelar Joaquim Vilela amanhã")).toMatchObject({ tipo: "cancelar", nome: "joaquim vilela" });
+  });
+});

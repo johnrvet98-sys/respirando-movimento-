@@ -351,7 +351,15 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "abrir": {
       const p = await paciente(ctx, i.nome, texto, (n) => `Abrir ficha de ${n}`);
       if (ehResposta(p)) return p;
-      return { texto: `Ficha de ${p.nome}:`, sugestoes: [], links: [fichaLink(p)] };
+      // "desfazer a falta da Alice": explica onde corrigir em vez de só mostrar a ficha
+      const corrigir = /\b(?:desfaz|tir(?:ar|e|a)\b|remov|retir|apag|cancel|corrig)\S* (?:a |o )?(?:falta|presen[cç]a)\b/i.test(texto.normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+      return {
+        texto: corrigir
+          ? `Para corrigir falta ou presença de ${p.nome}, abra o atendimento na Agenda (ou pela ficha) e mude o status. Ficha:`
+          : `Ficha de ${p.nome}:`,
+        sugestoes: corrigir ? [`Quando ${primeiro(p.nome)} veio pela última vez?`] : [],
+        links: [fichaLink(p)],
+      };
     }
     case "aniversariantes": {
       const { data } = await db.from("pacientes").select("id, nome, data_nascimento, telefone_e164").eq("ativo", true).not("data_nascimento", "is", null).limit(10000);

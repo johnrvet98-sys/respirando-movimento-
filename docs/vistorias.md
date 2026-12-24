@@ -42,3 +42,9 @@
 - Corrigido: "quando foi a última vez que a Alice veio?" abria cartão de MARCAR PRESENÇA para um paciente "foi vez alice"; "quem atrasou o pagamento?" e "o que tenho amanhã?" caíam na ajuda.
 - Melhoria: quando o paciente não tem horário marcado, a resposta de "quando é a próxima sessão" agora sugere também "Quando X veio pela última vez?".
 - Respira aprendeu: "quando foi a última vez que X veio" / "última sessão/atendimento de X" (só leitura: último atendimento, falta posterior e próximo horário, com link da ficha); "quem atrasou o pagamento" / "quem está atrasado com a mensalidade" (mensalidades vencidas); "o que tenho/o que eu tenho amanhã" (agenda do dia).
+
+## 24/12/2026 06h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (quedas 500 a cada ~50 min, sempre reconectando em segundos — padrão já visto); fila sem falhas e sem atrasos (214 lembretes pendentes, todos agendados a partir de 28/12); nenhuma mensagem de WhatsApp com falha nas últimas 24h; nenhum lead aguardando resposta; sem erros no Postgres nas últimas 3h; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "desfazer/tirar/apagar a falta (ou presença) da Alice" abria cartão de MARCAR FALTA para o paciente "desfazer alice"; agora abre a ficha da paciente, só leitura.
+- Melhoria: nesse caso a Respira explica onde corrigir ("abra o atendimento na Agenda ou pela ficha e mude o status") e sugere "Quando X veio pela última vez?".
+- Respira aprendeu: "cliente(s)" como sinônimo de paciente(s) ("Próximo cliente", "Clientes de amanhã"); "mostrar a Alice" / "ver o Joaquim" / "abrir a paciente X" abrem a ficha (sem pegar "ver lembretes" e afins); "desfazer/corrigir falta de X". Testes novos em src/test/respira.test.ts; 97 frases dos testes antigos conferidas sem mudança.
