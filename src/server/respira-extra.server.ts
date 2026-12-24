@@ -590,10 +590,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: `Ações atrasadas (${lista.length}):\n${lista.map((l) => `• ${l.nome}: ${l.proxima_acao ?? "sem descrição"} (${fmtDate(l.proxima_acao_em).slice(0, 5)})`).join("\n")}`, sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
     }
     case "crm_novos": {
-      const { data } = await db.from("leads").select("nome, origem, interesse, created_at").gte("created_at", localToISO(i.data, "00:00")).lt("created_at", localToISO(i.data, "23:59")).order("created_at");
+      // até o início do dia seguinte (antes "< 23:59" deixava de fora quem chegou no último minuto)
+      const ate = i.ate ?? i.data;
+      const periodo = ate === i.data ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(ate)}`;
+      const { data } = await db.from("leads").select("nome, origem, interesse, created_at").gte("created_at", localToISO(i.data, "00:00")).lt("created_at", localToISO(somaDiasIso(ate, 1), "00:00")).order("created_at").limit(200);
       const lista = (data ?? []) as { nome: string; origem: string; interesse: string | null; created_at: string }[];
-      if (!lista.length) return { texto: `Nenhum lead novo ${diaTxt(i.data, hoje)}.`, sugestoes: [] };
-      return { texto: `Leads novos ${diaTxt(i.data, hoje)} (${lista.length}):\n${lista.map((l) => `• ${fmtTime(l.created_at)} ${l.nome} (${l.origem})${l.interesse ? ` – ${l.interesse}` : ""}`).join("\n")}`, sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
+      if (!lista.length) return { texto: `Nenhum lead novo ${periodo}.`, sugestoes: [] };
+      const quando = (iso: string) => (ate === i.data ? fmtTime(iso) : `${fmtDate(iso).slice(0, 5)} ${fmtTime(iso)}`);
+      return { texto: `Leads novos ${periodo} (${lista.length}):\n${lista.slice(0, 30).map((l) => `• ${quando(l.created_at)} ${l.nome} (${l.origem})${l.interesse ? ` – ${l.interesse}` : ""}`).join("\n")}${lista.length > 30 ? `\n…e mais ${lista.length - 30} no CRM.` : ""}`, sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
     }
     case "mover_lead": {
       const [{ data: leads }, { data: etapas }] = await Promise.all([

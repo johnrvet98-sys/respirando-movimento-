@@ -782,3 +782,42 @@ describe("vistoria 24/12 19h: financeiro com outras palavras", () => {
     expect(ler("Receita de exercícios da Ana").tipo).not.toBe("fin_recebido");
   });
 });
+
+describe("vistoria 24/12 20h: leads do período, link de exercícios e lembretes", () => {
+  const ler = (frase: string) => entenderComando(frase, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Leads da semana", { tipo: "crm_novos", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Leads do mês", { tipo: "crm_novos", data: "2026-12-01", ate: "2026-12-24" }],
+    ["Leads novos do mês passado", { tipo: "crm_novos", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Contatos da semana", { tipo: "crm_novos", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Leads novos", { tipo: "crm_novos", data: "2026-12-24" }],
+    ["Mostrar leads", { tipo: "navegar", pagina: "crm" }],
+    ["Abrir o funil", { tipo: "navegar", pagina: "crm" }],
+    ["Mandar link de exercícios para Alice", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "alice" }],
+    ["Enviar o link dos exercícios pra Ana Silva", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "ana silva" }],
+    ["Mandar link de agendamento para Alice", { tipo: "link", nome: "alice" }],
+    ["Quais lembretes saem amanhã?", { tipo: "lembretes", data: "2026-12-25" }],
+    ["Lembretes que vão sair sexta", { tipo: "lembretes", data: "2026-12-25" }],
+    ["Mover Alice para Avaliação", { tipo: "mover_lead", nome: "alice", etapa: "avaliacao" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("leads do período vão até o início do dia seguinte e mostram a data", async () => {
+    const filtros: Record<string, string> = {};
+    const consulta = {
+      select: () => consulta,
+      gte: (_c: string, v: string) => { filtros["gte"] = v; return consulta; },
+      lt: (_c: string, v: string) => { filtros["lt"] = v; return consulta; },
+      order: () => consulta,
+      limit: async () => ({ data: [{ nome: "Bia", origem: "site", interesse: null, created_at: "2026-12-20T13:00:00Z" }], error: null }),
+    };
+    const ctx = { supabase: { from: () => consulta }, userId: "u1" };
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx, i: { tipo: "crm_novos", data: "2026-12-18", ate: "2026-12-24" }, texto: "Leads da semana", acoes, hoje: "2026-12-24", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(filtros["lt"]).toContain("2026-12-25");
+    expect(r?.texto).toContain("de 18/12 a 24/12 (1)");
+    expect(r?.texto).toContain("20/12");
+    expect(acoes).toHaveLength(0);
+  });
+});

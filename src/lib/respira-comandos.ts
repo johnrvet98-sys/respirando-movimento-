@@ -34,7 +34,7 @@ export type Intencao =
   | { tipo: "link"; nome: string }
   | { tipo: "crm_esperando" }
   | { tipo: "crm_atrasadas" }
-  | { tipo: "crm_novos"; data: string }
+  | { tipo: "crm_novos"; data: string; ate?: string }
   | { tipo: "mover_lead"; nome: string; etapa: string }
   | { tipo: "fin_vencidas" }
   | { tipo: "fin_recebido"; data: string; ate: string; rotulo: string }
@@ -148,6 +148,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
     if (destino === "fichas de avaliacao") return { tipo: "navegar", pagina: "avaliacoes" };
     if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes|cadastros?)$/.test(destino)) return { tipo: "navegar", pagina: "pacientes" };
     if (/^(?:conversas?|mensagens(?: nao lidas)?|conversas do whatsapp|zap)$/.test(destino)) return { tipo: "navegar", pagina: "whatsapp" };
+    // "mostrar leads", "abrir o funil": página do CRM (antes "não entendi")
+    if (/^(?:leads?|funil(?: de vendas)?|contatos do crm|oportunidades)$/.test(destino)) return { tipo: "navegar", pagina: "crm" };
     // "abrir meu perfil" abria a ficha de um paciente chamado "meu"; "abrir configurações" não era entendido
     if (/^(?:ajustes|configuracao|config)$/.test(destino)) return { tipo: "navegar", pagina: "configuracoes" };
     if (/^(?:perfil|minha conta|meus dados)$/.test(destino)) return { tipo: "navegar", pagina: "meu perfil" };
@@ -453,6 +455,7 @@ export const EXEMPLOS = [
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
   "Quem entrou em contato hoje?",
+  "Leads da semana",
   "Mensalidades vencidas",
   "Como está o caixa hoje?",
   "Quem pagou hoje?",
@@ -568,14 +571,18 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // WhatsApp
   // "link do portal da Ana", "gerar acesso ao portal do Joaquim": o link do portal de exercícios é gerado na
   // prescrição do paciente; abre lá (antes mandava o link de AGENDAMENTO para um paciente chamado "portal ana")
-  if (/\bportal\b/.test(t) && /\b(link|acesso|mand\w*|envi\w*|ger\w*|liber\w*)\b/.test(t)) {
+  // "mandar link de exercícios para a Alice": o link dos exercícios é o do portal (antes mandava o link de
+  // AGENDAMENTO para um paciente chamado "exercicios alice")
+  if ((/\bportal\b/.test(t) || (/\blink\b/.test(t) && /\bexercicios?\b/.test(t))) && /\b(link|acesso|mand\w*|envi\w*|ger\w*|liber\w*)\b/.test(t)) {
     const n = nome(/\b(link|portal|acesso|ao|exercicios?|mand\w*|envi\w*|ger\w*|liber\w*|cri\w*)\b/g);
     if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
   }
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
   // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
   // que mostra quem recebe e quem fica de fora); antes não era entendido
-  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:os )?lembretes? (?:d[eo]|para|pra) /.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)) {
+  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:os )?lembretes? (?:d[eo]|para|pra) /.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)
+    // "quais lembretes saem amanhã?", "lembretes que vão sair amanhã": mesma prévia (antes "não entendi")
+    || /^(?:quais |que )?(?:os )?lembretes? (?:que )?(?:saem|sai|vao sair|vai sair|serao enviados|vao ser enviados)\b/.test(t)) {
     return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
@@ -627,6 +634,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos )?(?:entrou em contato|procurou a clinica)\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };
+  // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
+  // "leads da semana" caía em "não entendi")
+  if (/^(?:os )?(?:leads?|contatos)(?: nov[oa]s| que (?:chegaram|entraram))? (?:d[ao]|dessa|desta|nesta|nessa|deste|neste|no|na) (?:semana|mes)\b/.test(t) && !/\bmover\b/.test(t)) {
+    return { tipo: "crm_novos", ...periodoPassado(t, hoje, data) };
+  }
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
   if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
