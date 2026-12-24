@@ -498,6 +498,8 @@ function RespiraBolha() {
               ref={campo}
               rows={1}
               aria-label="Mensagem para a Respira"
+              enterKeyHint="send"
+              autoCapitalize="sentences"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
@@ -507,7 +509,7 @@ function RespiraBolha() {
                 }
               }}
               placeholder={ouvindo ? "Ouvindo…" : "Peça algo à Respira"}
-              className="max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-rm-blue sm:text-sm"
+              className="field-sizing-content max-h-28 min-h-10 min-w-0 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-base outline-none focus:border-rm-blue sm:text-sm"
             />
             <button
               type="submit"

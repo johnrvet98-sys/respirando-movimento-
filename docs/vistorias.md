@@ -72,3 +72,9 @@
 - Corrigido: "Agendamentos da Alice" abria o cartão de AGENDAR a Alice; agora mostra os próximos horários dela (só leitura). "Quais pacientes vêm amanhã?" procurava um paciente chamado "quais"; agora mostra a agenda de amanhã.
 - Melhoria: quando a Respira não entende um pedido, em vez de listar ~50 exemplos (lista enorme no celular), mostra só os 6 mais parecidos com o que foi escrito e indica "O que você consegue fazer?" para ver tudo.
 - Respira aprendeu: "Horários da Alice" / "Consultas do Joaquim" / "Sessões da paciente Alice" (próximos atendimentos); "Quais pacientes tenho hoje?" / "Quem atendo hoje à tarde?" (agenda); "Pagamentos de hoje" / "Recebimentos de ontem" (recebido do dia). Testes novos em src/test/respira.test.ts; 216 frases dos testes antigos conferidas sem mudança.
+
+## 24/12/2026 08:05 (11:05 UTC)
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 queda 500 às 10:22 UTC com reconexão no mesmo segundo — padrão já visto); fila sem falhas nem atrasos; nenhuma mensagem de WhatsApp com falha em 24h; sem leads aguardando resposta; sem erros no Postgres desde 09h30 UTC; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: nenhum erro novo encontrado.
+- Melhoria: o campo de texto da Respira cresce conforme a mensagem (até ~4 linhas) em vez de ficar numa linha só, e no celular a tecla Enter do teclado aparece como "Enviar".
+- Respira aprendeu: "Documentos da Alice" / "Avaliação da Alice" / "Exercícios do Joaquim" / "Mapa corporal da Alice" / "Prontuário da Alice" sem precisar de "abra"; "Tem horário amanhã de manhã?" / "Temos horário na sexta com Gabriel?" (horários livres); "Tem alguém às 8h?" (agenda do horário). "Exercícios de ombro" e "Avaliação de hoje" não viram nome de paciente. Testes novos em src/test/respira.test.ts; 356 frases dos testes e exemplos conferidas sem mudança.

@@ -456,3 +456,25 @@ describe("vistoria 24/12 10h: quando não entende, mostra só exemplos parecidos
     expect(new Set(r).size).toBe(r.length);
   });
 });
+
+describe("vistoria 24/12 11h: abas do paciente sem verbo, 'tem horário?' e 'tem alguém às 8h?'", () => {
+  const ctx = { servicos: ["Pilates", "Avaliação"], profissionais: ["Gabriel Souza"] };
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", ctx);
+  it.each([
+    ["Documentos da Alice", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "alice" }],
+    ["Avaliação da Alice Silva", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "alice silva" }],
+    ["Exercícios do Joaquim", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "joaquim" }],
+    ["Mapa corporal da Alice", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "mapa", nome: "alice" }],
+    ["Prontuário da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Tem horário amanhã de manhã?", { tipo: "livres", data: "2026-12-25" }],
+    ["Temos horário na sexta com Gabriel?", { tipo: "livres", data: "2026-12-25", profissional: "Gabriel Souza" }],
+    ["Tem alguém às 8h?", { tipo: "agenda", data: "2026-12-24", hora: "08:00" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("não confunde com biblioteca nem com agendar", () => {
+    expect(ler("Exercícios de ombro").tipo).toBe("ajuda");
+    expect(ler("Avaliação de hoje").tipo).toBe("ajuda");
+    expect(ler("Mostre exercícios de ombro")).toMatchObject({ tipo: "buscar_biblioteca", modulo: "Exercícios" });
+    expect(ler("Agendar avaliação da Alice amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "alice", servico: "Avaliação" });
+  });
+});
