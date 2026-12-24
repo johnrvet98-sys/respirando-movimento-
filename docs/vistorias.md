@@ -19,3 +19,9 @@
 - Corrigido: "quantos agendamentos amanhã" era entendido como AGENDAR um paciente chamado "quantos" (abria cartão de novo agendamento); agora mostra a agenda. Vale também para "quantas consultas/aulas".
 - Melhoria: resposta de telefone da Respira mostra o botão "Ligar" também quando o paciente só tem telefone sem DDI; quem pede "ligar" vê "Ligar" primeiro (e, com nomes parecidos, as sugestões repetem "Ligar para …").
 - Respira aprendeu: "ligar/ligue/liga pra Alice" (telefone com botão Ligar), "como está o caixa hoje", "caixa do mês/da semana", "fechamento do caixa de ontem" (total recebido), "quantos agendamentos/consultas/aulas amanhã" (agenda).
+
+## 24/12/2026 02h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (2 quedas 500 na última hora, ambas com reconexão automática em segundos); fila sem falhas nem atrasos (214 lembretes futuros, próximo em 28/12); nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhuma mensagem recebida nas últimas 2h; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: profissional chamada "Ana" era encontrada dentro de "semana" — "agenda da semana que vem" filtrava só a Ana (busca de nome agora respeita a palavra inteira). "Agendar Alice com o Gabriel/com a Ana" colocava o nome da profissional no nome do paciente ("alice gabriel"); agora sai certo.
+- Melhoria: a resposta do caixa de um dia ("caixa de hoje", "fechamento de ontem") agora lista quem pagou, com valor e forma (até 8 nomes), para conferir o caixa.
+- Respira aprendeu: "quem pagou hoje/ontem" (caixa do dia com nomes), "lista de devedores" (quem não pagou), "pacientes atendidos ontem" / "quem atendi hoje" (agenda do dia).

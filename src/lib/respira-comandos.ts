@@ -229,7 +229,9 @@ function limparNome(t: string, remover: string[]): string {
 /** Acha, no texto, um nome de uma lista (serviços ou profissionais), pelo nome completo ou primeiro nome. */
 export function acharNaLista(t: string, nomes: string[], prefixo = ""): string | null {
   const ordenados = [...nomes].sort((a, b) => b.length - a.length);
-  for (const n of ordenados) if (t.includes(`${prefixo}${norm(n)}`)) return n;
+  // nome inteiro com fronteira de palavra: "Ana" não pode casar com "semana" nem "Ana Paula" com "banana paulada"
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const n of ordenados) if (norm(n) && new RegExp(`${esc(prefixo)}\\b${esc(norm(n))}\\b`).test(t)) return n;
   for (const n of ordenados) {
     const primeiro = norm(n).split(" ").find((w) => w.length > 2 && !["dra", "dr", "fisio"].includes(w));
     if (primeiro && new RegExp(`${prefixo}\\b${primeiro}\\b`).test(t)) return n;
@@ -271,7 +273,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // "agenda do Gabriel", "pacientes da Ana amanhã": profissional citado sem "com"
   const profAgenda = profissional ?? acharNaLista(t, ctx.profissionais, "") ;
   const telefone = /(\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4})/.exec(texto)?.[1] ?? null;
-  const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? norm(servico) : "", profTrecho && profissional ? `com ${profTrecho[1]}`.trim() : ""];
+  const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? norm(servico) : "", profTrecho && profissional ? profTrecho[0].trim() : ""];
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
   if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
@@ -290,7 +292,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem e o proximo\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -340,6 +342,7 @@ export const EXEMPLOS = [
   "Quem está esperando resposta?",
   "Mensalidades vencidas",
   "Como está o caixa hoje?",
+  "Quem pagou hoje?",
 ];
 
 function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: string; ate: string } {
@@ -385,7 +388,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
       forma,
     };
   }
-  if (/\b(nao pag\w*|falta(m)? pagar|em aberto|deve(m)?|devendo)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  // "quem pagou hoje", "quem já pagou ontem": recebido do dia, com a lista de quem pagou
+  if (/\bquem (ja )?pag(ou|aram)\b/.test(t) && !/\bnao\b/.test(t)) {
+    const d = data?.data ?? hoje;
+    return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
+  }
+  if (/\b(nao pag\w*|falta(m)? pagar|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }

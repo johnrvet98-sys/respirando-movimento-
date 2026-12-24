@@ -212,3 +212,27 @@ describe("Respira: caixa, ligar e 'quantos agendamentos'", () => {
     expect(ler("Recebi 150 da Alice no pix")).toMatchObject({ tipo: "pagamento", valor: 150, forma: "pix" });
   });
 });
+
+describe("vistoria 24/12 01h: profissional e quem pagou", () => {
+  const hojeV = "2026-12-23";
+  const lerP = (texto: string) => entenderComando(texto, hojeV, { servicos: ["Pilates"], profissionais: ["Ana", "Gabriel"] });
+
+  it("'semana' não vira filtro da profissional Ana", () => {
+    expect(lerP("Agenda da semana que vem")).toMatchObject({ tipo: "agenda", profissional: null });
+    expect(lerP("Agenda da Ana amanhã")).toMatchObject({ tipo: "agenda", profissional: "Ana" });
+  });
+
+  it("'com o Gabriel' não entra no nome do paciente", () => {
+    expect(lerP("Agendar Alice sexta 10h com o Gabriel")).toMatchObject({ tipo: "agendar", nome: "alice", profissional: "Gabriel" });
+    expect(lerP("Agendar Alice sexta 10h com a Ana")).toMatchObject({ tipo: "agendar", nome: "alice", profissional: "Ana" });
+  });
+
+  it.each([
+    ["Quem pagou hoje?", { tipo: "fin_recebido", data: "2026-12-23", ate: "2026-12-23", rotulo: "hoje" }],
+    ["Quem já pagou ontem", { tipo: "fin_recebido", data: "2026-12-22", ate: "2026-12-22", rotulo: "ontem" }],
+    ["Lista de devedores", { tipo: "fin_nao_pagou" }],
+    ["Quem não pagou", { tipo: "fin_nao_pagou" }],
+    ["Pacientes atendidos ontem", { tipo: "agenda", data: "2026-12-22", ate: "2026-12-22", profissional: null }],
+    ["Quem atendi hoje", { tipo: "agenda", data: "2026-12-23", ate: "2026-12-23", profissional: null }],
+  ])("%s", (texto, esperado) => expect(lerP(texto)).toEqual(esperado));
+});

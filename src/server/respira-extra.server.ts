@@ -473,13 +473,17 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "fin_nao_pagou": {
       if (!(await ehAdmin(ctx))) return { texto: "Informações do financeiro são só para administradores.", sugestoes: [] };
       if (i.tipo === "fin_recebido") {
-        const { data } = await db.from("fin_recebimentos").select("valor, forma").gte("data", i.data).lte("data", i.ate).limit(10000);
-        const rows = (data ?? []) as { valor: number; forma: string }[];
+        const { data } = await db.from("fin_recebimentos").select("valor, forma, pacientes(nome)").gte("data", i.data).lte("data", i.ate).order("created_at", { ascending: false }).limit(10000);
+        const rows = (data ?? []) as unknown as { valor: number; forma: string; pacientes: { nome: string } | null }[];
         const total = rows.reduce((n, r) => n + Number(r.valor), 0);
         const porForma = new Map<string, number>();
         for (const r of rows) porForma.set(r.forma, (porForma.get(r.forma) ?? 0) + Number(r.valor));
+        // num dia só, mostra também quem pagou (até 8 nomes) para conferir o caixa
+        const quemPagou = i.data === i.ate && rows.length
+          ? `\n\nQuem pagou:\n${rows.slice(0, 8).map((r) => `• ${r.pacientes?.nome ?? "Sem paciente"} – ${fmtMoney(Number(r.valor))} (${FORMA_TXT[r.forma] ?? r.forma})`).join("\n")}${rows.length > 8 ? `\n• … e mais ${rows.length - 8}` : ""}`
+          : "";
         return {
-          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1] - a[1]).map(([f, v]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}`).join("\n")}` : ""}`,
+          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1] - a[1]).map(([f, v]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}`).join("\n")}` : ""}${quemPagou}`,
           sugestoes: [],
           links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }],
         };
