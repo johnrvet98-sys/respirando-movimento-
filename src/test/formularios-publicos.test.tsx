@@ -183,7 +183,9 @@ describe("ficha digital", () => {
     expect(sair()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Enviar ficha" }));
 
-    expect(await screen.findByText(/A clínica atualizou a ficha/)).toHaveFocus();
+    const avisoNovaVersao = await screen.findByText(/A clínica atualizou a ficha/);
+    // o foco vai para o aviso num efeito depois de ele aparecer (falha intermitente no CI)
+    await waitFor(() => expect(avisoNovaVersao).toHaveFocus());
     expect(screen.getByRole("textbox", { name: "Nome" })).toHaveValue("Pessoa de Teste");
     const pergunta = screen.getByRole("textbox", { name: "Frequência do desconforto" });
     expect(pergunta).toHaveValue("");
