@@ -544,3 +544,27 @@ describe("vistoria 24/12 10h: faltosos e novos contatos", () => {
     expect(x.acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 11h: remarcar com \"passar\", confirmações, contas atrasadas e aniversariantes do mês", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Passar a Ana para sexta 10h", { tipo: "remarcar", nome: "ana", data: "2026-12-25", hora: "10:00" }],
+    ["Passe o Joaquim pra amanhã às 9", { tipo: "remarcar", nome: "joaquim", data: "2026-12-25", hora: "09:00" }],
+    ["Confirmações de amanhã", { tipo: "nao_confirmados", data: "2026-12-25" }],
+    ["Contas atrasadas", { tipo: "fin_vencidas" }],
+    ["Pendências financeiras", { tipo: "fin_vencidas" }],
+    ["Boletos vencidos", { tipo: "fin_vencidas" }],
+    ["Leads parados", { tipo: "crm_atrasadas" }],
+    ["Contatos esquecidos", { tipo: "crm_atrasadas" }],
+    ["Aniversariantes de janeiro", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Quem faz aniversário em dezembro?", { tipo: "aniversariantes", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Aniversariantes do mês que vem", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Aniversariantes 10 de janeiro", { tipo: "aniversariantes", data: "2027-01-10", ate: "2027-01-10" }],
+  ])("entende %s", (frase, esperado) => expect(ler(frase)).toEqual(esperado));
+
+  it("mover lead de etapa, confirmar paciente e aniversariantes da semana continuam iguais", () => {
+    expect(ler("Passar a Ana para agendado")).toEqual({ tipo: "mover_lead", nome: "ana", etapa: "agendado" });
+    expect(ler("Confirmar a Ana amanhã")).toEqual({ tipo: "status", status: "confirmado", nome: "ana", data: "2026-12-25" });
+    expect(ler("Aniversariantes da semana")).toEqual({ tipo: "aniversariantes", data: "2026-12-24", ate: "2026-12-30" });
+  });
+});

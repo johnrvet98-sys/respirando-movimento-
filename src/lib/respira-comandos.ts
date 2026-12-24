@@ -312,12 +312,12 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
     return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda, hora: hora.hora };
   }
-  if (/\b(remarc\w*|reagend\w*|mud\w* (?:o |a )?horario|transfer\w*|passar)\b/.test(t)) {
+  if (/\b(remarc\w*|reagend\w*|mud\w* (?:o |a )?horario|transfer\w*|passar|passe)\b/.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|transfer\w*|passar)\b/g, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|transfer\w*|passar|passe)\b/g, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -378,6 +378,7 @@ export const EXEMPLOS = [
   "Agendar Joaquim toda quarta às 15h pilates por 4 semanas",
   "Telefone da Alice Silva",
   "Aniversariantes da semana",
+  "Aniversariantes de janeiro",
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
   "Quem entrou em contato hoje?",
@@ -498,7 +499,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
-  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
+  // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
+  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
@@ -513,9 +515,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
   // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos )?(?:entrou em contato|procurou a clinica)\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
-  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b/.test(t)) return { tipo: "crm_atrasadas" };
+  // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
+  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
-  if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t)) {
+  // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
+  if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
     const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);
     return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead)\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
   }
@@ -528,6 +532,16 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // Pacientes
   if (/\baniversari\w*/.test(t)) {
+    // "aniversariantes de janeiro", "do mês que vem": o mês inteiro (antes mostrava só os próximos 7 dias)
+    const mesCitado = MESES[Object.keys(MESES).find((m) => new RegExp(`\\b${m}\\b`).test(t)) ?? ""] ?? 0;
+    const proximoMes = /\b(?:proximo mes|mes que vem|mes seguinte)\b/.test(t);
+    if (!data && (mesCitado || proximoMes)) {
+      const mesAtual = Number(hoje.slice(5, 7));
+      const m = mesCitado || (mesAtual % 12) + 1;
+      const ano = Number(hoje.slice(0, 4)) + (m < mesAtual ? 1 : 0);
+      const base = `${ano}-${String(m).padStart(2, "0")}-`;
+      return { tipo: "aniversariantes", data: `${base}01`, ate: `${base}${String(new Date(Date.UTC(ano, m, 0)).getUTCDate()).padStart(2, "0")}` };
+    }
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
   }
@@ -559,7 +573,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
   }
-  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
+  // "confirmações de amanhã": lista de quem falta confirmar (antes abria cartão de CONFIRMAR sem paciente)
+  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
   if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
     return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };
