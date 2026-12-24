@@ -373,12 +373,14 @@ export const EXEMPLOS = [
   "O que tem pra amanhã?",
   "Quem não confirmou amanhã?",
   "Quem faltou ontem?",
+  "Pacientes faltosos",
   "Recebi 150 da Alice no pix",
   "Agendar Joaquim toda quarta às 15h pilates por 4 semanas",
   "Telefone da Alice Silva",
   "Aniversariantes da semana",
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
+  "Quem entrou em contato hoje?",
   "Mensalidades vencidas",
   "Como está o caixa hoje?",
   "Quem pagou hoje?",
@@ -508,6 +510,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // CRM
   // "mensagens para responder", "conversas não respondidas", "quem falta responder": quem está esperando resposta
   if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
+  // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
+  // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
+  if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos )?(?:entrou em contato|procurou a clinica)\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b/.test(t)) return { tipo: "crm_atrasadas" };
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t)) {
@@ -562,6 +567,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "desfazer a falta da Alice", "tirar a presença do Joaquim": não abre cartão de marcar falta; leva à ficha para corrigir
   if (/\b(?:desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*) (?:a |o )?(?:falta|presenca)\b/.test(t)) {
     return { tipo: "abrir", nome: nome(/\b(desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*|falta|presenca|marcad[oa]|errad[oa])\b/g) };
+  }
+  // "pacientes faltosos", "quem mais falta?", "quem falta muito": faltas dos últimos 30 dias (ou do período citado).
+  // Antes abria o cartão de MARCAR FALTA para um paciente inexistente.
+  if (/\bfaltos[oa]s?\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
+    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
+    return { tipo: "faltas", ...p };
   }
   // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
   if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {

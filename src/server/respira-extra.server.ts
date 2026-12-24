@@ -214,7 +214,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (!lista.length) return { texto: `Nenhuma falta ${periodo}. 🎉`, sugestoes: i.data === i.ate ? ["Faltas da semana"] : [] };
       // atalhos para ligar e remarcar quem faltou (só leitura: mostra o telefone)
       const nomes = [...new Set(lista.map((a) => a.pacientes?.nome).filter((n): n is string => Boolean(n)))].slice(0, 3);
-      return { texto: `Faltas ${periodo} (${lista.length}):\n${lista.map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}`, sugestoes: nomes.map((n) => `Telefone de ${n}`) };
+      // período com vários dias: quem faltou 2+ vezes aparece primeiro (ajuda a decidir quem ligar)
+      const contagem = new Map<string, number>();
+      for (const a of lista) if (a.pacientes?.nome) contagem.set(a.pacientes.nome, (contagem.get(a.pacientes.nome) ?? 0) + 1);
+      const repetidos = [...contagem].filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "pt-BR"));
+      const ranking = i.data !== i.ate && repetidos.length ? `Quem mais faltou: ${repetidos.slice(0, 5).map(([n, q]) => `${n} (${q})`).join(", ")}\n` : "";
+      const ligar = i.data !== i.ate && repetidos.length ? [...new Set([...repetidos.map(([n]) => n), ...nomes])].slice(0, 3) : nomes;
+      return {
+        texto: `Faltas ${periodo} (${lista.length}):\n${ranking}${lista.slice(0, 30).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
+        sugestoes: ligar.map((n) => `Telefone de ${n}`),
+      };
     }
 
     case "cancelados": {

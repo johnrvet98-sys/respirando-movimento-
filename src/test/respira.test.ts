@@ -500,3 +500,47 @@ describe("vistoria 24/12 09h: mensagens para responder, pagamentos pendentes e h
     expect(interpretar("Contas a pagar").tipo).not.toBe("fin_nao_pagou");
   });
 });
+
+describe("vistoria 24/12 10h: faltosos e novos contatos", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Pacientes faltosos", { tipo: "faltas", data: "2026-11-25", ate: "2026-12-24" }],
+    ["Quem mais falta?", { tipo: "faltas", data: "2026-11-25", ate: "2026-12-24" }],
+    ["Quem falta muito", { tipo: "faltas", data: "2026-11-25", ate: "2026-12-24" }],
+    ["Faltosos do mês", { tipo: "faltas", data: "2026-12-01", ate: "2026-12-24" }],
+    ["Quem mais faltou no mês passado?", { tipo: "faltas", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Novos contatos", { tipo: "crm_novos", data: "2026-12-24" }],
+    ["Quem entrou em contato hoje?", { tipo: "crm_novos", data: "2026-12-24" }],
+    ["Quem entrou em contato ontem", { tipo: "crm_novos", data: "2026-12-23" }],
+    ["Quem procurou a clínica hoje?", { tipo: "crm_novos", data: "2026-12-24" }],
+  ])("entende %s", (frase, esperado) => expect(ler(frase)).toEqual(esperado));
+
+  it("marcar falta de um paciente e o telefone continuam iguais", () => {
+    expect(ler("Marcar falta da Alice hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "alice" });
+    expect(ler("Quem faltou ontem?")).toMatchObject({ tipo: "faltas", data: "2026-12-23" });
+    expect(ler("Contato da Alice")).toEqual({ tipo: "telefone", nome: "alice" });
+  });
+
+  it("faltas de vários dias mostram quem mais faltou primeiro", async () => {
+    const linhas = [
+      { inicio: "2026-12-02T12:00:00Z", pacientes: { nome: "Bruno Lima" }, servicos: { nome: "Pilates" } },
+      { inicio: "2026-12-05T12:00:00Z", pacientes: { nome: "Alice Souza" }, servicos: null },
+      { inicio: "2026-12-09T12:00:00Z", pacientes: { nome: "Bruno Lima" }, servicos: { nome: "Pilates" } },
+      { inicio: "2026-12-12T12:00:00Z", pacientes: { nome: "Carla Dias" }, servicos: null },
+      { inicio: "2026-12-16T12:00:00Z", pacientes: { nome: "Bruno Lima" }, servicos: { nome: "Pilates" } },
+      { inicio: "2026-12-19T12:00:00Z", pacientes: { nome: "Carla Dias" }, servicos: null },
+    ];
+    const x = { ...args("Pacientes faltosos"), i: ler("Pacientes faltosos"), hoje: "2026-12-24" };
+    x.ctx.supabase.from.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(),
+      lt: vi.fn().mockReturnThis(),
+      order: vi.fn().mockResolvedValue({ data: linhas }),
+    });
+    const r = await responderExtra(x);
+    expect(r?.texto).toContain("Quem mais faltou: Bruno Lima (3), Carla Dias (2)");
+    expect(r?.sugestoes).toEqual(["Telefone de Bruno Lima", "Telefone de Carla Dias", "Telefone de Alice Souza"]);
+    expect(x.acoes).toHaveLength(0);
+  });
+});
