@@ -612,3 +612,35 @@ describe("vistoria 24/12 13h: serviços reais da clínica, evolução nova e dad
     expect(ler(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 24/12 14h: bloquear agenda, lembretes, páginas e agradecimento", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Bloquear agenda sexta à tarde", { tipo: "bloquear_agenda" }],
+    ["Fechar a agenda sexta", { tipo: "bloquear_agenda" }],
+    ["Folga na sexta", { tipo: "bloquear_agenda" }],
+    ["Bloquear horário da Carla amanhã", { tipo: "bloquear_agenda" }],
+    ["Lembretes de amanhã", { tipo: "lembretes", data: "2026-12-25" }],
+    ["Quem recebe lembrete amanhã?", { tipo: "lembretes", data: "2026-12-25" }],
+    ["Lembretes de hoje", { tipo: "lembretes", data: "2026-12-24" }],
+    ["Enviar lembretes de amanhã", { tipo: "lembretes", data: "2026-12-25" }],
+    ["Abrir meu perfil", { tipo: "navegar", pagina: "meu perfil" }],
+    ["Abrir configurações", { tipo: "navegar", pagina: "configuracoes" }],
+    ["Ver equipe", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    ["Abrir comprovante", { tipo: "navegar", pagina: "comprovante" }],
+    ["Muito obrigada, Respira!", { tipo: "agradecimento" }],
+    ["Valeu", { tipo: "agradecimento" }],
+    ["Abra a Ana", { tipo: "abrir", nome: "ana" }],
+    ["Marcar pilates para Ana amanhã 8h", { tipo: "agendar", nome: "ana", servico: "Pilates" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("bloquear agenda explica o limite e leva à Agenda, sem cartão de confirmar", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "bloquear_agenda" }, texto: "bloquear agenda", acoes, hoje: "2026-12-24", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.links?.[0]?.para).toBe("/agenda");
+    expect(acoes).toHaveLength(0);
+  });
+});

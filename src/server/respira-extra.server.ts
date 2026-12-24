@@ -119,6 +119,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (clinico && !(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
       return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo}`, para }] };
     }
+    case "agradecimento":
+      return { texto: "De nada! 😊 Se precisar de mais alguma coisa, é só me chamar.", sugestoes: ["Agenda de hoje", "Resumo do dia"] };
+    case "bloquear_agenda":
+      return {
+        texto: "Ainda não consigo bloquear horários ou dar folga na agenda por aqui. Abra a Agenda para organizar esse período — e, se quiser, eu mostro quem já está marcado nesse dia.",
+        sugestoes: ["Agenda de amanhã", "Agenda da semana"],
+        links: [{ rotulo: "Abrir Agenda", para: "/agenda" }],
+      };
     case "buscar_biblioteca": {
       if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
       const biblioteca = i.modulo

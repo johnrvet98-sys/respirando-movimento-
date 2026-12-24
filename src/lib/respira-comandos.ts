@@ -41,6 +41,8 @@ export type Intencao =
   | { tipo: "fin_nao_pagou" }
   | { tipo: "pagamento"; nome: string; valor: number | null; forma: string | null }
   | { tipo: "resumo"; data: string }
+  | { tipo: "bloquear_agenda" }
+  | { tipo: "agradecimento" }
   | { tipo: "ajuda" };
 
 export const norm = (s: string) =>
@@ -62,6 +64,10 @@ export const PAGINAS_RESPIRA = {
   solicitacoes: { rotulo: "Aguardando aprovação", para: "/solicitacoes", clinico: false },
   "assistente clinico": { rotulo: "Assistente clínico", para: "/assistente-clinico", clinico: true },
   avaliacoes: { rotulo: "Fichas de avaliação", para: "/avaliacoes", clinico: true },
+  configuracoes: { rotulo: "Configurações", para: "/configuracoes", clinico: false },
+  "meu perfil": { rotulo: "Meu perfil", para: "/meu-perfil", clinico: false },
+  fisioterapeutas: { rotulo: "Fisioterapeutas", para: "/fisioterapeutas", clinico: false },
+  comprovante: { rotulo: "Comprovante", para: "/comprovante", clinico: false },
 } as const;
 
 type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
@@ -75,6 +81,16 @@ function comandoInterno(original: string, t: string): Intencao | null {
   const pedido = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?/, "").replace(/ por favor$/, "");
   if (/^(?:ajuda|comandos|quais (?:sao )?(?:os )?(?:seus )?comandos|(?:mostre|listar|liste) (?:os )?comandos|o que (?:voce )?(?:pode|consegue|sabe) fazer|como (?:voce )?(?:funciona|pode (?:me )?ajudar))$/.test(pedido)) {
     return { tipo: "catalogo" };
+  }
+
+  // "obrigado", "valeu": resposta curta (antes respondia "não entendi" com uma lista de exemplos)
+  if (/^(?:muito )?(?:obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)(?: (?:respira|mesmo|demais))*$/.test(pedido)) return { tipo: "agradecimento" };
+  // "bloquear a agenda sexta à tarde", "fechar a agenda", "folga na sexta": a Respira ainda não bloqueia horários;
+  // antes preparava o cartão de AGENDAR para um paciente chamado "bloquear tarde"/"fechar"
+  if (/^(?:bloque\w*|trav\w*) (?:a |o |os |as |minha |meus |meu )?(?:agenda|horarios?|periodo|dia|tarde|manha)\b/.test(pedido)
+    || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
+    || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)) {
+    return { tipo: "bloquear_agenda" };
   }
 
   if (ATUALIZAR_TELEFONE.test(pedido)) {
@@ -110,6 +126,11 @@ function comandoInterno(original: string, t: string): Intencao | null {
     if (destino === "fichas de avaliacao") return { tipo: "navegar", pagina: "avaliacoes" };
     if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes|cadastros?)$/.test(destino)) return { tipo: "navegar", pagina: "pacientes" };
     if (/^(?:conversas?|mensagens(?: nao lidas)?|conversas do whatsapp|zap)$/.test(destino)) return { tipo: "navegar", pagina: "whatsapp" };
+    // "abrir meu perfil" abria a ficha de um paciente chamado "meu"; "abrir configurações" não era entendido
+    if (/^(?:ajustes|configuracao|config)$/.test(destino)) return { tipo: "navegar", pagina: "configuracoes" };
+    if (/^(?:perfil|minha conta|meus dados)$/.test(destino)) return { tipo: "navegar", pagina: "meu perfil" };
+    if (/^(?:equipe|profissionais|fisioterapeuta)$/.test(destino)) return { tipo: "navegar", pagina: "fisioterapeutas" };
+    if (/^(?:comprovantes?|recibos?)$/.test(destino)) return { tipo: "navegar", pagina: "comprovante" };
   }
   // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
@@ -372,7 +393,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   }
   // "mostrar a Alice", "ver o Joaquim": sem outro pedido reconhecido, abre a ficha (só leitura)
   const verPaciente = /^(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
-  if (verPaciente && !/^(?:lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
+  if (verPaciente && !/^(?:lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|meus?|minhas?|perfil|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
   return { tipo: "ajuda" };
 }
 
@@ -404,6 +425,8 @@ export const EXEMPLOS = [
   "Telefone da Alice Silva",
   "Aniversariantes da semana",
   "Aniversariantes de janeiro",
+  "Lembretes de amanhã",
+  "Abrir meu perfil",
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
   "Quem entrou em contato hoje?",
@@ -505,7 +528,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
   }
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
-  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t)) {
+  // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
+  // que mostra quem recebe e quem fica de fora); antes não era entendido
+  if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:(?:mostr\w*|ver|veja|liste|listar|quais (?:sao )?) )?(?:os )?lembretes?(?: d[eo]| para| pra|$)/.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)) {
     return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
