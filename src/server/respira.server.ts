@@ -222,7 +222,7 @@ export function comandoAgendar(i: Extract<Intencao, { tipo: "agendar" }> | Omit<
 
 export function linhasAgenda(itens: { data: string; dia: string; hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], comData: boolean) {
   return itens
-    .map((a) => `• ${comData ? `${a.dia.split("-")[0]} ${a.data.slice(0, 5)} ` : ""}${a.hora.split("–")[0]} ${a.paciente ?? ""}${a.servico ? ` (${a.servico})` : ""} – ${a.profissional?.split(" ")[0] ?? ""}${a.status === "confirmado" ? " ✓" : a.status === "solicitado" ? " ⏳" : ""}`)
+    .map((a) => `• ${comData ? `${a.dia.split("-")[0]} ${a.data.slice(0, 5)} ` : ""}${a.hora.split("–")[0]} ${a.paciente ?? ""}${a.servico ? ` (${a.servico})` : ""} – ${a.profissional?.split(" ")[0] ?? ""}${a.status === "confirmado" ? " ✓" : a.status === "solicitado" ? " ⏳" : a.status === "compareceu" ? " · veio" : a.status === "faltou" ? " · faltou" : ""}`)
     .join("\n");
 }
 
@@ -257,7 +257,9 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
       // quantos já confirmaram, para responder "quem confirmou amanhã" de relance
       const confirmados = lista.filter((a) => a.status === "confirmado").length;
-      return { texto: `Agenda${quem} ${periodo} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+      // e quantos já vieram, para responder "quem chegou hoje" / "quantos vieram" de relance
+      const vieram = lista.filter((a) => a.status === "compareceu").length;
+      return { texto: `Agenda${quem} ${periodo} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
     }
 
     case "livres": {

@@ -54,3 +54,9 @@
 - Corrigido: "Quantas sessões faltam pra Alice?" abria cartão de MARCAR FALTA para o paciente "quantas alice", e "Quantas sessões a Alice tem?" mostrava a agenda de hoje; agora as duas mostram os próximos atendimentos da paciente (só leitura). "Abrir lista de pacientes" procurava um paciente chamado "lista"; agora abre a tela Pacientes.
 - Melhoria: a resposta de próximos atendimentos agora diz o total ("Alice tem 8 atendimentos marcados a partir de hoje"), avisa "… e mais N" quando passa de 6 e sugere abrir a ficha.
 - Respira aprendeu: "Quantas sessões/consultas X tem (marcadas)?"; "Quem chega primeiro amanhã?" / "Quem é o primeiro hoje?"; "Lista de pacientes", "Mensagens não lidas", "Abrir conversas" (navegação). Testes novos em src/test/respira.test.ts; frases antigas dos testes conferidas sem mudança.
+
+## 24/12/2026 08h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (queda 500 às 07:52, reconectou em 1 s — padrão já visto); fila sem falhas nem atrasos; nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhum lead aguardando resposta; sem erros no Postgres desde 06h30; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "Quem chegou hoje?", "Quem já chegou?" e "Quem veio com o Gabriel?" abriam cartão de MARCAR PRESENÇA para o paciente "quem"; agora mostram a agenda do dia (só leitura).
+- Melhoria: a agenda da Respira agora marca "· veio" e "· faltou" em cada atendimento e o cabeçalho soma "N já vieram", para ver de relance quem já passou pela clínica.
+- Respira aprendeu: "Quem chegou hoje?" / "Quantos vieram (ontem)?"; "Próximos pacientes" / "Próximos atendimentos de amanhã"; "Paciente novo Pedro amanhã 10h" (agendar paciente novo sem o verbo, sempre com cartão de Confirmar). Testes novos em src/test/respira.test.ts; 128 frases antigas dos testes conferidas sem mudança.

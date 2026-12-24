@@ -307,11 +307,13 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
-  if (/\b(agend\w*|marc\w*|encaix\w*)\b/.test(t) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
+  // "paciente novo Pedro amanhã às 10h": agendar paciente novo sem o verbo (passa pelo cartão de Confirmar)
+  const novoSemVerbo = /^(?:novo paciente|nova paciente|paciente novo|paciente nova) /.test(t) && Boolean(data || hora);
+  if ((novoSemVerbo || /\b(agend\w*|marc\w*|encaix\w*)\b/.test(t)) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
     const novo = /\b(novo|nova) paciente\b|\bpaciente (novo|nova)\b/.test(t);
     const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|encaix\w*|novo paciente|nova paciente|paciente novo|paciente nova)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
     return { tipo: "agendar", nome, novo, data: data?.data ?? null, hora: hora?.hora ?? null, servico, profissional, telefone: novo ? telefone : null };
@@ -370,6 +372,9 @@ export const EXEMPLOS = [
   "Mostrar a Alice",
   "Quantas sessões a Alice tem?",
   "Lista de pacientes",
+  "Quem chegou hoje?",
+  "Próximos pacientes",
+  "Paciente novo Pedro amanhã às 10h",
 ];
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
@@ -504,6 +509,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
   if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {
     return { tipo: "faltas", ...periodoPassado(t, hoje, data) };
+  }
+  // "quem chegou hoje?", "quantos vieram?": agenda do dia com quem já veio (só leitura; antes abria "marcar presença" do paciente "quem")
+  if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)) {
+    const d = data?.data ?? hoje;
+    return { tipo: "agenda", data: d, ate: d, profissional: acharNaLista(t, ctx.profissionais) };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };

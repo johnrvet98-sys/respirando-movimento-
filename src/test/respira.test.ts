@@ -359,3 +359,26 @@ describe("Respira: 'quantas sessões a Alice tem', 'quem chega primeiro', lista 
     expect(ler("Ver lembretes")).toEqual({ tipo: "ajuda" });
   });
 });
+
+describe("vistoria 24/12 08h: quem chegou, próximos pacientes e paciente novo sem verbo", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    // antes abriam cartão de "marcar presença" para o paciente "quem"
+    ["Quem chegou hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quem já chegou?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Quantos vieram hoje?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Quantos pacientes vieram ontem?", { tipo: "agenda", data: "2026-12-23" }],
+    ["Quem veio com o Gabriel?", { tipo: "agenda", profissional: "Gabriel Souza" }],
+    ["Próximos pacientes", { tipo: "agenda", data: "2026-12-24" }],
+    ["Próximos atendimentos de amanhã", { tipo: "agenda", data: "2026-12-25" }],
+    ["Paciente novo Pedro amanhã 10h", { tipo: "agendar", nome: "pedro", novo: true, data: "2026-12-25", hora: "10:00" }],
+    ["Novo paciente Pedro Lima sexta às 9h pilates", { tipo: "agendar", nome: "pedro lima", novo: true, servico: "Pilates" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("presença de um paciente e faltas continuam iguais", () => {
+    expect(ler("Alice veio hoje")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
+    expect(ler("A Alice chegou")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
+    expect(ler("Quem não veio ontem?")).toMatchObject({ tipo: "faltas", data: "2026-12-23" });
+    expect(ler("Novo paciente Pedro")).toEqual({ tipo: "ajuda" });
+  });
+});
