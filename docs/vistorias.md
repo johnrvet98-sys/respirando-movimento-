@@ -31,3 +31,9 @@
 - Corrigido: "quem está agendado hoje" abria cartão de AGENDAR um paciente chamado "quem"; "quanto falta receber" virava "marcar falta" do paciente "quanto receber"; "quem confirmou amanhã" virava "confirmar presença" do paciente "quem". Agora mostram agenda, quem não pagou e agenda do dia, respectivamente.
 - Melhoria: o cabeçalho da agenda mostra quantos já confirmaram (ex.: "Agenda de amanhã (12 · 8 confirmados ✓)").
 - Respira aprendeu: "agendados de amanhã" / "quem tá marcado", "confirmados de hoje" / "quem confirmou", "valores a receber", "primeiro/último paciente de amanhã", "a Alice vem amanhã?" / "o Joaquim volta quando?" (próximos horários do paciente).
+
+## 24/12/2026 04h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 queda 500 às 03:42, reconectou na hora); fila sem falhas nem atrasos (214 lembretes futuros, próximo em 28/12); nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhuma mensagem recebida nas últimas 2h; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "quem desmarcou hoje" / "quem cancelou ontem" abriam cartão de CANCELAR um paciente chamado "quem"; "quem não veio ontem" e "quantos faltaram essa semana" abriam "marcar falta" do paciente "quem"/"quantos". Agora mostram a lista de cancelados e a lista de faltas.
+- Melhoria: "mês passado" passou a valer de verdade (antes "quanto recebi no mês passado" mostrava o mês atual); vale para caixa/recebido e faltas, inclusive na virada de ano.
+- Respira aprendeu: "quem desmarcou/cancelou hoje", "cancelamentos da semana", "desmarcações de amanhã", "cancelados da semana que vem" (lista só de leitura, com atalho para o telefone); "quem não veio ontem" / "quantos faltaram"; "faltas do mês passado" / "quanto recebemos no mês passado".

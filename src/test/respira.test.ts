@@ -263,3 +263,29 @@ describe("vistoria 24/12 03h: agendados, a receber e confirmados", () => {
     expect(lerV("Agendar Alice amanhã às 15h")).toMatchObject({ tipo: "agendar", nome: "alice", hora: "15:00" });
   });
 });
+
+describe("Respira: cancelados, faltas com 'quem não veio' e mês passado", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Quem desmarcou hoje?", { tipo: "cancelados", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quem cancelou ontem", { tipo: "cancelados", data: "2026-12-23", ate: "2026-12-23" }],
+    ["Cancelamentos da semana", { tipo: "cancelados", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Desmarcações de amanhã", { tipo: "cancelados", data: "2026-12-25", ate: "2026-12-25" }],
+    ["Cancelados da semana que vem", { tipo: "cancelados", data: "2026-12-28", ate: "2027-01-03" }],
+    ["Quem não veio ontem?", { tipo: "faltas", data: "2026-12-23", ate: "2026-12-23" }],
+    ["Quantos faltaram essa semana", { tipo: "faltas", data: "2026-12-18", ate: "2026-12-24" }],
+    ["Faltas do mês passado", { tipo: "faltas", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quanto recebemos no mês passado?", { tipo: "fin_recebido", data: "2026-11-01", ate: "2026-11-30", rotulo: "no mês passado" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toEqual(esperado));
+
+  it("mês passado em janeiro volta para dezembro do ano anterior", () => {
+    expect(entenderComando("caixa do mês passado", "2027-01-10", { servicos: [], profissionais: [] })).toMatchObject({ data: "2026-12-01", ate: "2026-12-31" });
+  });
+
+  it("cancelar e marcar falta de um paciente continuam iguais", () => {
+    expect(ler("Cancelar Joaquim Vilela amanhã")).toMatchObject({ tipo: "cancelar", nome: "joaquim vilela", data: "2026-12-25" });
+    expect(ler("Desmarcar Alice sexta")).toMatchObject({ tipo: "cancelar", nome: "alice" });
+    expect(ler("Joaquim não veio hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(ler("Caixa do mês")).toMatchObject({ tipo: "fin_recebido", rotulo: "este mês" });
+  });
+});

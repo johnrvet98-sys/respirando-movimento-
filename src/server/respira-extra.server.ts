@@ -217,6 +217,25 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: `Faltas ${periodo} (${lista.length}):\n${lista.map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}`, sugestoes: nomes.map((n) => `Telefone de ${n}`) };
     }
 
+    case "cancelados": {
+      // só leitura: atendimentos cancelados no período (pela data do horário), com atalho para reagendar
+      const { data } = await db
+        .from("agendamentos")
+        .select("id, inicio, status, pacientes(nome), profissionais(nome), servicos(nome)")
+        .eq("status", "cancelado")
+        .gte("inicio", localToISO(i.data, "00:00"))
+        .lt("inicio", localToISO(i.ate, "23:59"))
+        .order("inicio");
+      const lista = (data ?? []) as Ag[];
+      const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+      if (!lista.length) return { texto: `Nenhum atendimento cancelado ${periodo}. 👍`, sugestoes: i.data === i.ate ? ["Cancelamentos da semana"] : [] };
+      const nomes = [...new Set(lista.map((a) => a.pacientes?.nome).filter((n): n is string => Boolean(n)))].slice(0, 3);
+      return {
+        texto: `Cancelados ${periodo} (${lista.length}):\n${lista.slice(0, 30).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""} – ${primeiro(a.profissionais?.nome)}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
+        sugestoes: nomes.map((n) => `Telefone de ${n}`),
+      };
+    }
+
     case "proximo_livre": {
       const prof = x.profissionais.find((p) => p.nome === i.profissional) ?? null;
       const serv = x.servicos.find((s) => s.nome === i.servico) ?? null;

@@ -20,6 +20,7 @@ export type Intencao =
   | { tipo: "status"; status: "confirmado" | "faltou" | "compareceu"; nome: string; data: string | null }
   | { tipo: "nao_confirmados"; data: string }
   | { tipo: "faltas"; data: string; ate: string }
+  | { tipo: "cancelados"; data: string; ate: string }
   | { tipo: "pedidos" }
   | { tipo: "aprovar"; nome: string }
   | { tipo: "telefone"; nome: string }
@@ -345,10 +346,24 @@ export const EXEMPLOS = [
   "Quem pagou hoje?",
   "Quem confirmou amanhã?",
   "Quanto falta receber?",
+  "Quem desmarcou essa semana?",
+  "Quanto recebemos no mês passado?",
 ];
+
+/** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
+function mesPassado(hoje: string): { data: string; ate: string } {
+  const ano = Number(hoje.slice(0, 4));
+  const mes = Number(hoje.slice(5, 7));
+  const [a, m] = mes === 1 ? [ano - 1, 12] : [ano, mes - 1];
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const base = `${a}-${String(m).padStart(2, "0")}-`;
+  return { data: `${base}01`, ate: `${base}${String(ultimo).padStart(2, "0")}` };
+}
+const MES_PASSADO = /\bmes (passado|anterior|retrasado)\b/;
 
 function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: string; ate: string } {
   const d = extrairData(t, hoje);
+  if (MES_PASSADO.test(t)) return mesPassado(hoje);
   if (/\bmes\b/.test(t)) {
     const ano = Number(hoje.slice(0, 4));
     const mes = Number(hoje.slice(5, 7));
@@ -358,6 +373,16 @@ function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: s
   if (d?.semana) return { data: hoje, ate: somaDias(hoje, 6) };
   if (d) return { data: d.data, ate: d.data };
   return { data: hoje, ate: somaDias(hoje, padraoDias) };
+}
+
+/** Período olhando para trás: semana = últimos 7 dias, mês = do dia 1 até hoje, mês passado inteiro, ou o dia citado. */
+function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrairData>): { data: string; ate: string } {
+  if (MES_PASSADO.test(t)) return mesPassado(hoje);
+  if (data?.semana && data.data > hoje) return { data: data.data, ate: somaDias(data.data, 6) };
+  if (data?.semana || /\bsemana\b/.test(t)) return { data: somaDias(hoje, -6), ate: hoje };
+  if (/\bmes\b/.test(t)) return { data: `${hoje.slice(0, 8)}01`, ate: hoje };
+  const d = data?.data ?? hoje;
+  return { data: d, ate: d };
 }
 
 /** Comandos de pacientes, WhatsApp, CRM, financeiro, presença e resumo. null = seguir para agenda/agendar. */
@@ -398,6 +423,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b|\bcaixa\b/.test(t)) {
+    if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = data?.data ?? hoje;
@@ -441,11 +467,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
   }
   if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
-  if (/\bfaltas\b|\bquem faltou\b/.test(t)) {
-    if (data?.semana || /\bsemana\b/.test(t)) return { tipo: "faltas", data: somaDias(hoje, -6), ate: hoje };
-    if (/\bmes\b/.test(t)) return { tipo: "faltas", data: `${hoje.slice(0, 8)}01`, ate: hoje };
-    const d = data?.data ?? hoje;
-    return { tipo: "faltas", data: d, ate: d };
+  // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
+  if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
+    return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };
+  }
+  // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
+  if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {
+    return { tipo: "faltas", ...periodoPassado(t, hoje, data) };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
