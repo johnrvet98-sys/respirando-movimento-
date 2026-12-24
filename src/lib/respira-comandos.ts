@@ -108,7 +108,12 @@ function comandoInterno(original: string, t: string): Intencao | null {
     if (pagina) return { tipo: "navegar", pagina };
     if (/^(?:biblioteca|biblioteca clinica)$/.test(destino)) return { tipo: "navegar", pagina: "assistente clinico" };
     if (destino === "fichas de avaliacao") return { tipo: "navegar", pagina: "avaliacoes" };
+    if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes|cadastros?)$/.test(destino)) return { tipo: "navegar", pagina: "pacientes" };
+    if (/^(?:conversas?|mensagens(?: nao lidas)?|conversas do whatsapp|zap)$/.test(destino)) return { tipo: "navegar", pagina: "whatsapp" };
   }
+  // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
+  if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
+  if (/^(?:mensagens nao lidas|conversas(?: do whatsapp)?|quem mandou mensagem)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
 
   const busca = /^(?:procure|procurar|busque|buscar|pesquise|pesquisar|encontre|encontrar|liste|listar|mostre|mostrar|ver) (?:na biblioteca(?: clinica)? )?(?:os? |as? )?(protocolos?|testes?(?: especiais)?|exercicios?|escalas?(?: clinicas)?|guias?(?: rapidos)?)(?: (?:d[aoe]|sobre|para)\b)?(?: (.+))?$/.exec(pedido);
   if (busca?.[1]) {
@@ -266,6 +271,13 @@ function separarMensagem(original: string): { nome: string; texto: string } {
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
   const t = norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente");
+  // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
+  // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
+  const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam(?: (?:pra|para|pro))?) )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s))*$/.exec(t)?.[1];
+  if (qtdPaciente && !/\b(?:eu|voce|nos|gente|tenho|temos|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
+    const n = limparNome(qtdPaciente, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -295,7 +307,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -356,6 +368,8 @@ export const EXEMPLOS = [
   "Quando a Alice veio pela última vez?",
   "Próximo cliente",
   "Mostrar a Alice",
+  "Quantas sessões a Alice tem?",
+  "Lista de pacientes",
 ];
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */

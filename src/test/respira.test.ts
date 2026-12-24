@@ -332,3 +332,30 @@ describe("Respira: desfazer falta, 'cliente' e 'mostrar a Alice'", () => {
     expect(ler("Cancelar Joaquim Vilela amanhã")).toMatchObject({ tipo: "cancelar", nome: "joaquim vilela" });
   });
 });
+
+describe("Respira: 'quantas sessões a Alice tem', 'quem chega primeiro', lista de pacientes e mensagens", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    ["Quantas sessões a Alice tem?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Quantas sessões tem a Alice Silva?", { tipo: "consultar_paciente", nome: "alice silva" }],
+    ["Quantas consultas o Joaquim tem marcadas?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["Quantas sessões faltam pra Alice?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Quem chega primeiro amanhã?", { tipo: "agenda", data: "2026-12-25" }],
+    ["Quem é o primeiro hoje?", { tipo: "agenda", data: "2026-12-24" }],
+    ["Lista de pacientes", { tipo: "navegar", pagina: "pacientes" }],
+    ["Abrir lista de pacientes", { tipo: "navegar", pagina: "pacientes" }],
+    ["Mensagens não lidas", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Abrir conversas", { tipo: "navegar", pagina: "whatsapp" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("contagens da agenda e comandos antigos continuam iguais", () => {
+    expect(ler("Quantas sessões tem hoje?")).toMatchObject({ tipo: "agenda", data: "2026-12-24" });
+    expect(ler("Quantas consultas tem o Gabriel amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-25", profissional: "Gabriel Souza" });
+    expect(ler("Quantas aulas tenho amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-25" });
+    expect(ler("Quantas sessões a gente tem na semana")).toMatchObject({ tipo: "agenda" });
+    expect(ler("Marcar falta do Joaquim hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(ler("Abrir cadastro da Alice")).toMatchObject({ tipo: "abrir", nome: "alice" });
+    expect(ler("Mostrar a Alice")).toMatchObject({ tipo: "abrir", nome: "alice" });
+    expect(ler("Ver lembretes")).toEqual({ tipo: "ajuda" });
+  });
+});

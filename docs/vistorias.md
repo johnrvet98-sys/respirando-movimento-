@@ -48,3 +48,9 @@
 - Corrigido: "desfazer/tirar/apagar a falta (ou presença) da Alice" abria cartão de MARCAR FALTA para o paciente "desfazer alice"; agora abre a ficha da paciente, só leitura.
 - Melhoria: nesse caso a Respira explica onde corrigir ("abra o atendimento na Agenda ou pela ficha e mude o status") e sugere "Quando X veio pela última vez?".
 - Respira aprendeu: "cliente(s)" como sinônimo de paciente(s) ("Próximo cliente", "Clientes de amanhã"); "mostrar a Alice" / "ver o Joaquim" / "abrir a paciente X" abrem a ficha (sem pegar "ver lembretes" e afins); "desfazer/corrigir falta de X". Testes novos em src/test/respira.test.ts; 97 frases dos testes antigos conferidas sem mudança.
+
+## 24/12/2026 07h (UTC) — vistoria automática
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (quedas 500 às 06:12 e 07:02, reconectou em 1 s — padrão já visto); fila sem falhas (214 lembretes pendentes, todos agendados a partir de 28/12); nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhum lead aguardando resposta; sem erros no Postgres desde 04h; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "Quantas sessões faltam pra Alice?" abria cartão de MARCAR FALTA para o paciente "quantas alice", e "Quantas sessões a Alice tem?" mostrava a agenda de hoje; agora as duas mostram os próximos atendimentos da paciente (só leitura). "Abrir lista de pacientes" procurava um paciente chamado "lista"; agora abre a tela Pacientes.
+- Melhoria: a resposta de próximos atendimentos agora diz o total ("Alice tem 8 atendimentos marcados a partir de hoje"), avisa "… e mais N" quando passa de 6 e sugere abrir a ficha.
+- Respira aprendeu: "Quantas sessões/consultas X tem (marcadas)?"; "Quem chega primeiro amanhã?" / "Quem é o primeiro hoje?"; "Lista de pacientes", "Mensagens não lidas", "Abrir conversas" (navegação). Testes novos em src/test/respira.test.ts; frases antigas dos testes conferidas sem mudança.
