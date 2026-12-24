@@ -78,3 +78,9 @@
 - Corrigido: nenhum erro novo encontrado.
 - Melhoria: o campo de texto da Respira cresce conforme a mensagem (até ~4 linhas) em vez de ficar numa linha só, e no celular a tecla Enter do teclado aparece como "Enviar".
 - Respira aprendeu: "Documentos da Alice" / "Avaliação da Alice" / "Exercícios do Joaquim" / "Mapa corporal da Alice" / "Prontuário da Alice" sem precisar de "abra"; "Tem horário amanhã de manhã?" / "Temos horário na sexta com Gabriel?" (horários livres); "Tem alguém às 8h?" (agenda do horário). "Exercícios de ombro" e "Avaliação de hoje" não viram nome de paciente. Testes novos em src/test/respira.test.ts; 356 frases dos testes e exemplos conferidas sem mudança.
+
+## 24/12/2026 09:05 (12:05 UTC)
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (quedas 500 às 11:12 e 12:02 UTC com reconexão no mesmo segundo — padrão já visto); fila sem falhas e sem atrasos (214 mensagens pendentes são lembretes agendados para o futuro); nenhuma mensagem de WhatsApp com falha em 24h; nenhum contato aguardando resposta; sem erros no Postgres desde 11h UTC; advisors de segurança iguais aos anteriores.
+- Corrigido: "Quem está atrasado no pagamento?" não era entendido (só aceitava "com o pagamento"); agora mostra mensalidades vencidas.
+- Melhoria: botões Limpar, Fechar, Falar e Enviar da Respira ganharam anel de foco visível para quem usa teclado; o X mostra a dica "Fechar (Esc)".
+- Respira aprendeu: "Mensagens para responder" / "Conversas não respondidas" / "Quem falta responder?" (quem espera resposta); "Pagamentos pendentes" / "Mensalidades pendentes" (quem não pagou; "Contas a pagar" fica de fora por ser despesa); "Histórico da Alice" / "Situação do Joaquim" / "Paciente Alice" (abre a ficha, só leitura). Testes novos em src/test/respira.test.ts; 170 frases dos testes e exemplos conferidas sem mudança.

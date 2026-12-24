@@ -339,11 +339,11 @@ function RespiraBolha() {
               <div className="text-[11px] opacity-85">Assistente da clínica · agenda e pacientes</div>
             </div>
             {msgs.length > 0 && (
-              <button type="button" disabled={pensando || acoesEmCurso.current.size > 0} onClick={() => setMsgs([])} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15 disabled:opacity-50" aria-label="Limpar conversa" title="Limpar conversa">
+              <button type="button" disabled={pensando || acoesEmCurso.current.size > 0} onClick={() => setMsgs([])} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Limpar conversa" title="Limpar conversa">
                 <Trash2 className="h-4 w-4" />
               </button>
             )}
-            <button type="button" onClick={fechar} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15" aria-label="Fechar">
+            <button type="button" onClick={fechar} className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" aria-label="Fechar" title="Fechar (Esc)">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -489,7 +489,7 @@ function RespiraBolha() {
                 onClick={alternarVoz}
                 aria-label={ouvindo ? "Parar de ouvir" : "Falar"}
                 aria-pressed={ouvindo}
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ouvindo ? "animate-pulse bg-destructive text-white" : "bg-rm-blue-soft text-rm-blue"}`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue focus-visible:ring-offset-2 ${ouvindo ? "animate-pulse bg-destructive text-white" : "bg-rm-blue-soft text-rm-blue"}`}
               >
                 {ouvindo ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
               </button>
@@ -515,7 +515,7 @@ function RespiraBolha() {
               type="submit"
               disabled={!texto.trim() || pensando}
               aria-label="Enviar"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rm-blue text-white disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rm-blue text-white disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue focus-visible:ring-offset-2"
             >
               <Send className="h-4 w-4" />
             </button>

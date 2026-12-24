@@ -403,6 +403,9 @@ export const EXEMPLOS = [
   "Quais pacientes vêm amanhã?",
   "Documentos da Alice",
   "Tem horário amanhã de manhã?",
+  "Mensagens para responder",
+  "Pagamentos pendentes",
+  "Histórico da Alice",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -491,8 +494,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const d = data?.data ?? hoje;
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
-  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
-  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
+  // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
+  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
@@ -502,7 +506,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // CRM
-  if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b/.test(t)) return { tipo: "crm_esperando" };
+  // "mensagens para responder", "conversas não respondidas", "quem falta responder": quem está esperando resposta
+  if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b/.test(t)) return { tipo: "crm_atrasadas" };
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t)) {
@@ -534,7 +539,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
-  const fichaPergunta = /^(?:(?:os |as )?(?:dados|informac\w*|infos?)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  // "histórico da Alice", "situação do Joaquim", "paciente Alice": também abrem a ficha
+  const fichaPergunta = /^(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
+    ?? /^(?:a |o )?paciente (?!nov[oa]\b)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (fichaPergunta && !/\b(?:proxim\w*|primeir\w*|ultim\w*|agora|hoje|amanha|ontem|semana|mes|clinica|caixa|agenda|financeiro|avaliac\w*|evoluc\w*|sessao|consulta|pacientes|servicos?|pagamentos?|lead\w*)\b/.test(fichaPergunta) && !acharNaLista(fichaPergunta, ctx.profissionais)) {
     const n = limparNome(fichaPergunta, []);
     if (n) return { tipo: "abrir", nome: n };

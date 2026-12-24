@@ -478,3 +478,25 @@ describe("vistoria 24/12 11h: abas do paciente sem verbo, 'tem horário?' e 'tem
     expect(ler("Agendar avaliação da Alice amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "alice", servico: "Avaliação" });
   });
 });
+
+describe("vistoria 24/12 09h: mensagens para responder, pagamentos pendentes e histórico", () => {
+  it.each([
+    ["Mensagens para responder", { tipo: "crm_esperando" }],
+    ["Conversas não respondidas", { tipo: "crm_esperando" }],
+    ["Quem falta responder?", { tipo: "crm_esperando" }],
+    ["Pagamentos pendentes", { tipo: "fin_nao_pagou" }],
+    ["Mensalidades pendentes", { tipo: "fin_nao_pagou" }],
+    ["Quem está atrasado no pagamento?", { tipo: "fin_vencidas" }],
+    ["Histórico da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Situação do Joaquim Vilela", { tipo: "abrir", nome: "joaquim vilela" }],
+    ["Paciente Alice", { tipo: "abrir", nome: "alice" }],
+    ["Paciente novo Pedro amanhã às 10h", { tipo: "agendar", nome: "pedro", novo: true }],
+    ["Mandar mensagem para Alice: responder depois", { tipo: "mensagem", nome: "alice" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("'contas a pagar' (despesa da clínica) não vira cobrança de paciente", () => {
+    expect(interpretar("Contas a pagar").tipo).not.toBe("fin_nao_pagou");
+  });
+});
