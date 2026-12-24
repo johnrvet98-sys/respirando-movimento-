@@ -101,8 +101,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
   if (voltarPara) return { tipo: "navegar", pagina: voltarPara === "zap" ? "whatsapp" : voltarPara as PaginaRespira };
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
-  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)\b/.test(pedido)
-    || /^(?:novo|nova|fazer|faca|fazer um|abrir) cadastro\b/.test(pedido)
+  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedido)
+    || /^(?:novo|fazer|faca|fazer um) cadastro$/.test(pedido)
     || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedido)) {
     return { tipo: "cadastrar_paciente" };
   }
