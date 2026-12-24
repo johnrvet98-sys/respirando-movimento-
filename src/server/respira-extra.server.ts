@@ -145,7 +145,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (ehResposta(p)) return p;
       const busca = new URLSearchParams({ aba: i.aba });
       if (i.aba === "assistente") busca.set("painel", i.painel);
-      return { texto: `${rotulo} de ${p.nome}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo.toLowerCase()}`, url: `/pacientes/${p.id}?${busca}` }] };
+      // Pedido de link do portal: explica onde fica o botão (o link é gerado e copiado na prescrição)
+      const dicaPortal = i.aba === "assistente" && i.painel === "exercicios" && /portal/i.test(texto)
+        ? " Para o link do portal, use “Liberar no portal” (ou “Gerar novo link”) e depois “Copiar link”."
+        : "";
+      return { texto: `${rotulo} de ${p.nome}.${dicaPortal}`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo.toLowerCase()}`, url: `/pacientes/${p.id}?${busca}` }] };
     }
     case "atualizar_telefone": {
       if (!i.nome) return { texto: "Informe o nome do paciente. Por exemplo, “Atualizar telefone de Ana Silva”.", sugestoes: [] };

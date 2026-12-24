@@ -296,6 +296,22 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const n = limparNome(horariosDe, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "horários da Carla", "consultas do Gabriel": quando o nome é de um profissional, mostra a agenda dele
+  // (antes caía em "não entendi")
+  if (horariosDe && !/\b(?:hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo|manha|tarde|noite)\b/.test(horariosDe)) {
+    const prof = acharNaLista(horariosDe, ctx.profissionais);
+    if (prof) return { tipo: "agenda", data: hoje, ate: hoje, profissional: prof };
+  }
+  // "a Ana tem horário marcado?", "o Joaquim tem consulta agendada?": pergunta (só leitura);
+  // antes abria o cartão de AGENDAR
+  const temMarcado = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?tem (?:algum |alguma |um |uma )?(?:horario|consulta|sessao|atendimento|aula|agendamento)s? (?:marcad|agendad)[oa]s?(?: .*)?$/.exec(t)?.[1];
+  if (temMarcado && !/\b(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica)\b/.test(temMarcado)) {
+    const prof = acharNaLista(temMarcado, ctx.profissionais);
+    const dia = extrairData(t, hoje)?.data ?? hoje;
+    if (prof) return { tipo: "agenda", data: dia, ate: dia, profissional: prof };
+    const n = limparNome(temMarcado, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -471,6 +487,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
   // WhatsApp
+  // "link do portal da Ana", "gerar acesso ao portal do Joaquim": o link do portal de exercícios é gerado na
+  // prescrição do paciente; abre lá (antes mandava o link de AGENDAMENTO para um paciente chamado "portal ana")
+  if (/\bportal\b/.test(t) && /\b(link|acesso|mand\w*|envi\w*|ger\w*|liber\w*)\b/.test(t)) {
+    const n = nome(/\b(link|portal|acesso|ao|exercicios?|mand\w*|envi\w*|ger\w*|liber\w*|cri\w*)\b/g);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
+  }
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
   if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t)) {
     return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };

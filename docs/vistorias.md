@@ -96,3 +96,9 @@
 - Corrigido: "Passar a Ana para sexta 10h" virava MOVER LEAD para a etapa "sexta 10h"; agora é remarcar (com cartão de Confirmar). "Confirmações de amanhã" abria cartão de CONFIRMAR sem paciente; agora lista quem falta confirmar.
 - Melhoria: "Aniversariantes de janeiro" / "Quem faz aniversário em março?" / "do mês que vem" mostram o mês inteiro (antes mostravam só os próximos 7 dias); "Aniversariantes de janeiro" entrou nos exemplos.
 - Respira aprendeu: "Passe o Joaquim pra amanhã às 9" (remarcar); "Contas atrasadas" / "Pendências financeiras" / "Boletos vencidos" (cobranças vencidas); "Leads parados" / "Contatos esquecidos" (ações atrasadas do CRM). Testes novos em src/test/respira.test.ts; 338 frases dos testes e exemplos conferidas antes/depois: nenhuma mudou.
+
+## 24/12/2026 12:05 (15:05 UTC)
+- Verificado: CI e Publicar na Cloudflare verdes no último commit; WhatsApp conectado (1 queda 500 às 14:32 UTC com reconexão em 1s — padrão já visto); fila sem falhas nem pendências atrasadas; nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhum lead aguardando resposta; advisors de segurança iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "Manda o link do portal pra Ana" preparava o link de AGENDAMENTO para um paciente chamado "portal ana"; agora abre a prescrição da paciente, onde o link do portal é gerado. "A Ana tem horário marcado?" abria o cartão de AGENDAR; agora só mostra os próximos atendimentos dela.
+- Melhoria: quando pedem o link do portal, a Respira explica o caminho ("Liberar no portal"/"Gerar novo link" e depois "Copiar link").
+- Respira aprendeu: "Gerar acesso ao portal do Joaquim" (abre a prescrição); "O Joaquim já tem consulta agendada amanhã?" (consulta); "Horários da Carla" / "Consultas do Gabriel" / "A Carla tem horário marcado amanhã?" com nome de profissional mostram a agenda dele(a). Testes novos em src/test/respira.test.ts; 234 frases dos testes e exemplos conferidas antes/depois: nenhuma mudou.

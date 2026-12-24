@@ -568,3 +568,24 @@ describe("vistoria 24/12 11h: remarcar com \"passar\", confirmações, contas at
     expect(ler("Aniversariantes da semana")).toEqual({ tipo: "aniversariantes", data: "2026-12-24", ate: "2026-12-30" });
   });
 });
+
+describe("vistoria 24/12 12h: portal, horário marcado e horários do profissional", () => {
+  const ctx = { servicos: ["Pilates"], profissionais: ["Carla Souza", "Gabriel"] };
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", ctx);
+  it.each<[string, Intencao]>([
+    ["Manda o link do portal pra Ana", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "ana" }],
+    ["Gerar acesso ao portal do Joaquim", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "joaquim" }],
+    ["A Ana tem horário marcado?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["O Joaquim já tem consulta agendada amanhã?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["A Carla tem horário marcado amanhã?", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: "Carla Souza" }],
+    ["Horários da Carla", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: "Carla Souza" }],
+    ["Consultas do Gabriel", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24", profissional: "Gabriel" }],
+  ])("entende %s", (frase, esperado) => expect(ler(frase)).toEqual(esperado));
+
+  it("link de agendamento, horários do paciente e quem tem horário continuam iguais", () => {
+    expect(ler("Mandar link de agendamento para Ana")).toEqual({ tipo: "link", nome: "ana" });
+    expect(ler("Horários da Ana")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+    expect(ler("Mostre os relatos do portal da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", painel: "acompanhamento", nome: "ana" });
+    expect(ler("Quem tem horário marcado amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-25" });
+  });
+});
