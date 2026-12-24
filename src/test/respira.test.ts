@@ -644,3 +644,25 @@ describe("vistoria 24/12 14h: bloquear agenda, lembretes, páginas e agradecimen
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 15h: período no nome, quem marcou e conversa com paciente", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Marcar Alice hoje à tarde", { tipo: "agendar", nome: "alice", data: "2026-12-24", hora: null }],
+    ["Agendar Pedro amanhã de manhã", { tipo: "agendar", nome: "pedro", data: "2026-12-25" }],
+    ["Encaixar a Alice hoje à noite", { tipo: "agendar", nome: "alice" }],
+    ["Encaixe hoje à tarde", { tipo: "agendar", nome: "", data: "2026-12-24" }],
+    ["Quantas sessões a Alice ainda tem no pacote?", { tipo: "consultar_paciente", nome: "alice" }],
+    ["Quem marcou hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Quem agendou essa semana?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-26" }],
+    ["Quem marcou pelo site?", { tipo: "pedidos" }],
+    ["Abrir conversa com a Alice", { tipo: "telefone", nome: "alice" }],
+    ["Conversa da Alice Silva", { tipo: "telefone", nome: "alice silva" }],
+    ["Chamar o Joaquim no zap", { tipo: "telefone", nome: "joaquim" }],
+    ["Abrir conversas", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Agendar Alice amanhã às 15h", { tipo: "agendar", nome: "alice", hora: "15:00" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+});

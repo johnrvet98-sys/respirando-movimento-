@@ -102,6 +102,12 @@ function comandoInterno(original: string, t: string): Intencao | null {
     return { tipo: "atualizar_telefone", nome: norm(nome), telefone: telefone?.trim().replace(/[!?]+$/, "") || null };
   }
 
+  // "abrir conversa com a Alice", "conversa da Alice", "chamar a Alice no zap": mostra o contato com o botão
+  // "Abrir no WhatsApp" (nada é enviado); antes caía em "não entendi"
+  const conversaCom = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|iniciar|comecar) (?:a |uma )?)?conversa (?:com|d[aoe]) (?:a |o )?(?:paciente )?([a-z][a-z ]*?)(?: no (?:whatsapp|whats|zap))?$/.exec(pedido)?.[1]
+    ?? /^(?:chamar|chame|chama|falar com) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) no (?:whatsapp|whats|zap)$/.exec(pedido)?.[1];
+  if (conversaCom) return { tipo: "telefone", nome: conversaCom };
+
   const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1];
   if (destino) {
     const assistente = /^(acompanhamento(?: funcional)?|relatos do portal|plano de exercicios|prescricao(?: de exercicios)?|mapa corporal|escalas e medidas) d[aoe] (?:paciente )?(.+)$/.exec(destino);
@@ -252,7 +258,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe manha tarde noite cedo ainda pacote").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -459,6 +465,8 @@ export const EXEMPLOS = [
   "Histórico da Alice",
   "Escrever evolução da Alice",
   "Endereço da Alice",
+  "Abrir conversa com a Alice",
+  "Quem marcou pelo site?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -572,6 +580,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
   // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
+  // "quem marcou hoje?", "quem agendou essa semana?": consulta (só leitura); antes abria o cartão de AGENDAR
+  // para um paciente chamado "quem". "Quem marcou pelo site?" mostra os pedidos de agendamento online.
+  if (/^quem (?:ja )?(?:marcou|agendou|pediu horario|solicitou)\b/.test(t)) {
+    if (/\b(?:site|online|internet|portal|link|app|aplicativo)\b/.test(t)) return { tipo: "pedidos" };
+    const d = data?.data ?? hoje;
+    return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: null };
+  }
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos )?(?:entrou em contato|procurou a clinica)\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };

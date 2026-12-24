@@ -286,7 +286,12 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
     }
 
     case "agendar": {
-      if (!i.nome) return { texto: "Qual paciente? Ex.: “Agendar Joaquim Vilela quarta às 15h pilates”.", sugestoes: [] };
+      // "encaixe hoje à tarde" (sem paciente): pergunta o nome e já oferece ver os horários livres do dia pedido
+      if (!i.nome)
+        return {
+          texto: "Qual paciente? Ex.: “Agendar Joaquim Vilela quarta às 15h pilates”.",
+          sugestoes: i.data ? [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] : [],
+        };
       if (!i.data || !i.hora)
         return {
           texto: `Para agendar ${i.nome}, diga também o dia e a hora. Ex.: “${comandoAgendar(i, { data: i.data ?? somaDiasIso(hoje, 1), hora: i.hora ?? "15:00" })}”.`,
