@@ -119,7 +119,8 @@ describe("uso do portal pelo paciente", () => {
     expect(saidaBloqueada()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Enviar relato à clínica" }));
     expect(await screen.findByText("Relato recebido pela clínica.")).toBeInTheDocument();
-    expect(saidaBloqueada()).toBe(false);
+    // o efeito que remove a proteção roda logo depois da tela mudar; espera por ele (evita falha intermitente no CI)
+    await waitFor(() => expect(saidaBloqueada()).toBe(false));
   });
 
   it("repete o mesmo relato após falha e inicia uma sessão limpa", async () => {
