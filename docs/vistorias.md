@@ -7,3 +7,9 @@
 - Corrigido: a Respira tratava "ontem" como hoje (ex.: "quem faltou ontem" mostrava as faltas de hoje); "R$ 80,50" perdia os centavos; "dia 20/12" deixava uma "/" no nome do pagamento.
 - Melhoria: resposta de faltas sugere "Telefone de <paciente>" (até 3) para ligar e remarcar, e "Faltas da semana" quando o dia está sem faltas.
 - Respira aprendeu: "ontem"/"anteontem" (faltas, agenda, quanto entrou), "recebi 150 da Alice no pix" / "recebemos 200 reais da Ana" (registra pagamento com cartão de Confirmar).
+
+## 23/12/2026 21:05
+- Verificado: CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 queda 500 às 20:31 com reconexão em 2s); fila sem falhas nem atrasos (214 lembretes futuros); nenhuma mensagem de WhatsApp com falha nas últimas 6h; sem leads aguardando nem mensagens não lidas; Supabase sem erros na última hora; advisors iguais aos anteriores (avisos já conhecidos).
+- Corrigido: "marcar presença da Alice" era entendido como AGENDAR (abria cartão de novo agendamento); agora marca comparecimento (com cartão de Confirmar).
+- Melhoria: botões de sugestão da Respira com área de toque maior no celular (mín. 36px) e contorno de foco visível para teclado.
+- Respira aprendeu: "marcar/dar/registrar presença de X [ontem]", "qual o whats da Alice", "pacientes que sumiram"/"quem sumiu há 2 meses", "o que tem pra hoje / amanhã / na sexta / essa semana / dia 28/12" (agenda). "O que tem no financeiro" continua sem virar agenda.

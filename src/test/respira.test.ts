@@ -176,3 +176,21 @@ describe("Respira: ontem, anteontem e pagamentos com centavos", () => {
     expect(ler("Agendar Joaquim amanhã às 15h")).toMatchObject({ tipo: "agendar", data: "2026-12-24", hora: "15:00" });
   });
 });
+
+describe("Respira: presença, whats, sumidos e 'o que tem'", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-23", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    ["Marca presença da Alice", { tipo: "status", status: "compareceu", nome: "alice", data: null }],
+    ["Marcar presença do Joaquim ontem", { tipo: "status", status: "compareceu", nome: "joaquim", data: "2026-12-22" }],
+    ["Confirmar presença da Alice amanhã", { tipo: "status", status: "confirmado", nome: "alice", data: "2026-12-24" }],
+    ["Qual o whats da Alice?", { tipo: "telefone", nome: "alice" }],
+    ["Pacientes que sumiram", { tipo: "inativos", dias: 30 }],
+    ["O que tem pra hoje?", { tipo: "agenda", data: "2026-12-23", ate: "2026-12-23", profissional: null }],
+    ["O que temos na sexta", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25", profissional: null }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toEqual(esperado));
+
+  it("'o que tem no financeiro' não vira agenda e agendar continua igual", () => {
+    expect(ler("O que tem no financeiro")).toEqual({ tipo: "ajuda" });
+    expect(ler("Agendar Joaquim quarta às 15h pilates")).toMatchObject({ tipo: "agendar", hora: "15:00", servico: "Pilates" });
+  });
+});

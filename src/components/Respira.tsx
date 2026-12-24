@@ -356,7 +356,7 @@ function RespiraBolha() {
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {SUGESTOES.map((s) => (
-                    <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border bg-card px-3 py-1.5 text-xs hover:border-rm-blue hover:text-rm-blue">
+                    <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border bg-card px-3 py-1.5 text-xs hover:border-rm-blue hover:text-rm-blue min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue">
                       {s}
                     </button>
                   ))}
@@ -412,7 +412,7 @@ function RespiraBolha() {
                   {i === msgs.length - 1 && m.sugestoes && m.sugestoes.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {m.sugestoes.map((s) => (
-                        <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border border-rm-blue/40 bg-card px-3 py-1.5 text-left text-xs text-rm-blue hover:bg-rm-blue-soft">
+                        <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border border-rm-blue/40 bg-card px-3 py-1.5 text-left text-xs text-rm-blue hover:bg-rm-blue-soft min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue">
                           {s}
                         </button>
                       ))}

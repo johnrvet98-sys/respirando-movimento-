@@ -213,7 +213,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -290,7 +290,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes)\b|\bproximo paciente\b|\bquem e o proximo\b/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes)\b|\bproximo paciente\b|\bquem e o proximo\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -328,6 +328,8 @@ export const EXEMPLOS = [
   "Cancelar Joaquim Vilela amanhã",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
+  "Marcar presença da Alice hoje",
+  "O que tem pra amanhã?",
   "Quem não confirmou amanhã?",
   "Quem faltou ontem?",
   "Recebi 150 da Alice no pix",
@@ -411,14 +413,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
   }
-  if (/\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumid\w*|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
+  if (/\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
     return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
   }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
-  if (/\b(telefone|numero|celular|contato|whatsapp|zap|fone)\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|zap|fone|passa|me)\b/g) };
+  if (/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me)\b/g) };
   if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil)\b/g) };
 
   // Presença
@@ -431,6 +433,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
+  if (/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*) (a )?presenca\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*|presenca)\b/g), data: data?.data ?? null };
   if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
 
   // Próximo horário livre
