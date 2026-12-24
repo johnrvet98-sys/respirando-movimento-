@@ -400,6 +400,28 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: `Última evolução de ${p.nome} (${fmtDate(`${e.data}T15:00:00Z`)}${e.profissionais?.nome ? `, ${primeiro(e.profissionais.nome)}` : ""}${e.dor_eva != null ? `, dor ${e.dor_eva}/10` : ""}):\n${conduta}`, sugestoes: [], links: [fichaLink(p)] };
     }
 
+    case "ultima_visita": {
+      // só leitura: último atendimento passado (presença marcada ou não), a última falta e o próximo horário
+      const p = await paciente(ctx, i.nome, texto, (n) => `Quando ${n} veio pela última vez?`);
+      if (ehResposta(p)) return p;
+      const agora = new Date().toISOString();
+      const [{ data: veio }, { data: faltou }, { data: prox }] = await Promise.all([
+        db.from("agendamentos").select("id, inicio, fim, status, profissionais(nome), servicos(nome)").eq("paciente_id", p.id).in("status", ["compareceu", "agendado", "confirmado"]).lte("inicio", agora).order("inicio", { ascending: false }).limit(1),
+        db.from("agendamentos").select("id, inicio, fim, status").eq("paciente_id", p.id).eq("status", "faltou").lte("inicio", agora).order("inicio", { ascending: false }).limit(1),
+        db.from("agendamentos").select("id, inicio, fim, status").eq("paciente_id", p.id).in("status", ["agendado", "confirmado"]).gte("inicio", agora).order("inicio").limit(1),
+      ]);
+      const u = ((veio ?? []) as Ag[])[0];
+      const f = ((faltou ?? []) as Ag[])[0];
+      const n = ((prox ?? []) as Ag[])[0];
+      const quando = (a: Ag) => `${diaSemana(a.inicio).split("-")[0]} ${fmtDate(a.inicio)} às ${fmtTime(a.inicio)}`;
+      const linhas = [
+        u ? `${p.nome} veio pela última vez ${quando(u)}${u.servicos?.nome ? ` (${u.servicos.nome})` : ""}${u.profissionais?.nome ? ` com ${primeiro(u.profissionais.nome)}` : ""}${u.status === "compareceu" ? "" : " (presença não marcada)"}.` : `Não encontrei atendimento anterior de ${p.nome}.`,
+        f && (!u || f.inicio > u.inicio) ? `Depois disso faltou ${quando(f)}.` : "",
+        n ? `Próximo horário: ${quando(n)}.` : "Não tem horário marcado daqui para frente.",
+      ].filter(Boolean);
+      return { texto: linhas.join("\n"), sugestoes: n ? [] : [`Agendar ${p.nome}`], links: [fichaLink(p)] };
+    }
+
     // ------------------------------------------------------------ WhatsApp
     case "mensagem": {
       if (!i.nome || !i.texto) return { texto: "Diga para quem e o quê. Ex.: “Mandar mensagem para Alice: chego 10 minutos atrasado”.", sugestoes: [] };

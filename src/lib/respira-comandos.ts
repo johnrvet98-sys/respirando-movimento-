@@ -28,6 +28,7 @@ export type Intencao =
   | { tipo: "aniversariantes"; data: string; ate: string }
   | { tipo: "inativos"; dias: number }
   | { tipo: "ultima_evolucao"; nome: string }
+  | { tipo: "ultima_visita"; nome: string }
   | { tipo: "mensagem"; nome: string; texto: string }
   | { tipo: "lembretes"; data: string }
   | { tipo: "link"; nome: string }
@@ -293,7 +294,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|^o que (?:tem|temos) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|\bquem (eu )?atendi\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -348,6 +349,7 @@ export const EXEMPLOS = [
   "Quanto falta receber?",
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
+  "Quando a Alice veio pela última vez?",
 ];
 
 /** "mês passado" / "mês anterior": do dia 1 ao último dia do mês anterior. */
@@ -421,7 +423,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
-  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*/.test(t)) return { tipo: "fin_vencidas" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?) (vencid\w*|atrasad\w*)|\bvencid[ao]s\b|\binadimplen\w*|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|\bentradas?\b|\bcaixa\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
@@ -455,6 +457,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
     return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
+  }
+  // "quando foi a última vez que a Alice veio", "última sessão da Alice": só leitura (antes abria "marcar presença")
+  if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:pela )?ultima\b/.test(t) && !/\bevoluc\w*/.test(t)) {
+    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|qual|teve|tem)\b/g) };
   }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };

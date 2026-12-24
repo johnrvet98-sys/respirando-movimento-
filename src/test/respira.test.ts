@@ -289,3 +289,25 @@ describe("Respira: cancelados, faltas com 'quem não veio' e mês passado", () =
     expect(ler("Caixa do mês")).toMatchObject({ tipo: "fin_recebido", rotulo: "este mês" });
   });
 });
+
+describe("Respira: última visita, 'o que tenho' e pagamento atrasado", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    ["Quando foi a última vez que a Alice veio?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Quando a Alice veio pela última vez?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Última sessão da Alice Silva", { tipo: "ultima_visita", nome: "alice silva" }],
+    ["Último atendimento do Joaquim", { tipo: "ultima_visita", nome: "joaquim" }],
+    ["Quem atrasou o pagamento?", { tipo: "fin_vencidas" }],
+    ["Quem está atrasado com a mensalidade?", { tipo: "fin_vencidas" }],
+    ["O que tenho amanhã?", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25" }],
+    ["O que eu tenho hoje?", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("comandos antigos continuam iguais", () => {
+    expect(ler("Última evolução da Alice")).toMatchObject({ tipo: "ultima_evolucao", nome: "alice" });
+    expect(ler("Alice veio hoje")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
+    expect(ler("Último paciente de hoje")).toMatchObject({ tipo: "agenda" });
+    expect(ler("Quando é a próxima sessão da Alice?")).toMatchObject({ tipo: "consultar_paciente", nome: "alice" });
+    expect(ler("Mensalidades vencidas")).toMatchObject({ tipo: "fin_vencidas" });
+  });
+});
