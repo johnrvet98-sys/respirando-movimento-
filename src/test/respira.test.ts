@@ -472,7 +472,8 @@ describe("vistoria 24/12 11h: abas do paciente sem verbo, 'tem horário?' e 'tem
   ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
 
   it("não confunde com biblioteca nem com agendar", () => {
-    expect(ler("Exercícios de ombro").tipo).toBe("ajuda");
+    // não abre a aba de um paciente "ombro"; desde a vistoria 25/12 17h busca na biblioteca (só leitura)
+    expect(ler("Exercícios de ombro")).toMatchObject({ tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "ombro" });
     expect(ler("Avaliação de hoje").tipo).toBe("ajuda");
     expect(ler("Mostre exercícios de ombro")).toMatchObject({ tipo: "buscar_biblioteca", modulo: "Exercícios" });
     expect(ler("Agendar avaliação da Alice amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "alice", servico: "Avaliação" });
