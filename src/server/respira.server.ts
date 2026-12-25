@@ -272,8 +272,15 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
     case "livres": {
       const r = (await executarFerramenta(ctx, "horarios_livres", { data: i.data, profissional_id: profId(i.profissional), servico_id: servicos.find((s) => s.nome === i.servico)?.id }, [])) as { livres?: Record<string, string[]>; aviso?: string };
       if (r.aviso) return { texto: r.aviso, sugestoes: [] };
-      const entradas = Object.entries(r.livres ?? {});
-      const dia = i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`;
+      // turno ("tem vaga sexta de manhã?", "horários livres amanhã à tarde"): só os horários daquele período
+      const noTurno = (h: string) => {
+        if (!i.turno) return true;
+        const hh = Number(h.slice(0, 2));
+        return i.turno === "manha" ? hh < 12 : i.turno === "tarde" ? hh >= 12 && hh < 18 : hh >= 18;
+      };
+      const entradas = Object.entries(r.livres ?? {}).map(([p, hs]) => [p, hs.filter(noTurno)] as const).filter(([, hs]) => hs.length);
+      const turnoTxt = i.turno ? ` ${i.turno === "manha" ? "de manhã" : i.turno === "tarde" ? "à tarde" : "à noite"}` : "";
+      const dia = `${i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`}${turnoTxt}`;
       if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: [`Horários livres dia ${ddmm(somaDiasIso(i.data, 1))}`] };
       return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [] };
     }

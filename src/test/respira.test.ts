@@ -956,3 +956,22 @@ describe("vistoria 25/12 02h: turno da agenda, quem pagou no período e sessões
     expect(ler("Quem pagou hoje?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-24", rotulo: "hoje" });
   });
 });
+
+describe("vistoria 25/12 03h: turno nos horários livres, saudações de festas e pagamentos atrasados", () => {
+  it.each([
+    ["Tem vaga sexta de manhã?", { tipo: "livres", data: "2026-12-18", turno: "manha" }],
+    ["Horários livres amanhã à tarde", { tipo: "livres", data: "2026-12-13", turno: "tarde" }],
+    ["Tem horário livre hoje à noite?", { tipo: "livres", data: "2026-12-12", turno: "noite" }],
+    ["Feliz Natal, Respira!", { tipo: "resumo", data: "2026-12-12" }],
+    ["Boas festas", { tipo: "resumo" }],
+    ["Feliz ano novo!", { tipo: "resumo" }],
+    ["Quais pagamentos estão atrasados?", { tipo: "fin_vencidas" }],
+    ["Quais mensalidades estão vencidas?", { tipo: "fin_vencidas" }],
+    ["Contas que ficaram atrasadas", { tipo: "fin_vencidas" }],
+  ])("%s", (frase, esperado) => expect(interpretar(frase)).toMatchObject(esperado));
+
+  it("horários livres sem turno continuam sem filtro", () => {
+    expect(interpretar("Horários livres amanhã")).not.toHaveProperty("turno");
+    expect(interpretar("Agendar Ana amanhã de manhã").tipo).toBe("agendar");
+  });
+});
