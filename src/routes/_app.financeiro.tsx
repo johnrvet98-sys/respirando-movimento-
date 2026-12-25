@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BarChart3, CalendarClock, ClipboardCopy, Copy, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2, Users, Wallet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,10 +22,17 @@ type Aba = "recebimentos" | "mensalidades" | "despesas" | "relatorio" | "pacient
 
 function Financeiro() {
   const me = useMe();
-  const [aba, setAba] = useState<Aba>("recebimentos");
+  const [abaEscolhida, setAba] = useState<Aba>("recebimentos");
+  // "/financeiro?aba=despesas" (link da Respira) já abre na aba pedida
+  const abaPedida = useLocation({ select: (l) => (l.search as Record<string, unknown>)["aba"] });
+  useEffect(() => {
+    if (abaPedida === "recebimentos" || abaPedida === "mensalidades" || abaPedida === "despesas" || abaPedida === "relatorio" || abaPedida === "pacientes") setAba(abaPedida);
+  }, [abaPedida]);
   const abas: [Aba, string, typeof Receipt][] = me.isFinanceiro
     ? [["recebimentos", "Recebimentos", Receipt], ["mensalidades", "Mensalidades", CalendarClock], ["despesas", "Despesas", Wallet], ["relatorio", "Relatório", BarChart3], ["pacientes", "Pacientes", Users]]
     : [["recebimentos", "Recebimentos", Receipt]];
+  // quem não é do financeiro só tem Recebimentos (mesmo vindo de "/financeiro?aba=despesas")
+  const aba: Aba = abas.some(([k]) => k === abaEscolhida) ? abaEscolhida : "recebimentos";
 
   return (
     <div>

@@ -1279,3 +1279,36 @@ describe("Respira: telefone sem 'para', mensagem sem texto e biblioteca sem verb
     expect(completarComandoRespira("Oi", "Mandar mensagem pra Ana: tudo bem?")).toBe("Oi");
   });
 });
+
+describe("Respira: abas do Financeiro e pacientes que pararam (vistoria 25/12 18h)", () => {
+  it.each([
+    ["Despesas do mês", "despesas"],
+    ["Contas a pagar", "despesas"],
+    ["Quanto gastei esse mês?", "despesas"],
+    ["Lançar despesa", "despesas"],
+    ["Lucro do mês", "relatorio financeiro"],
+    ["Relatório financeiro", "relatorio financeiro"],
+    ["Ticket médio", "relatorio financeiro"],
+    ["Mensalidades", "mensalidades"],
+  ])("%s abre o Financeiro na aba certa", (frase, pagina) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina });
+  });
+
+  it.each(["Pacientes que pararam de vir", "Quem parou de vir?", "Alunos que pararam"])("%s lista os pacientes parados", (frase) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "inativos", dias: 30 });
+  });
+
+  it("continua entendendo os comandos parecidos de antes", () => {
+    expect(interpretar("Mensalidades atrasadas").tipo).toBe("fin_vencidas");
+    expect(interpretar("Faturamento do mês").tipo).toBe("fin_recebido");
+    expect(interpretar("Quem não pagou?").tipo).toBe("fin_nao_pagou");
+    expect(interpretar("Abrir financeiro")).toEqual({ tipo: "navegar", pagina: "financeiro" });
+  });
+
+  it("o link da aba vai com o endereço completo", async () => {
+    const x = args("Despesas do mês");
+    const r = await responderExtra(x);
+    expect(r?.links?.[0]).toEqual({ rotulo: "Abrir Despesas (Financeiro)", url: "/financeiro?aba=despesas" });
+    expect(x.ctx.supabase.from).not.toHaveBeenCalled();
+  });
+});

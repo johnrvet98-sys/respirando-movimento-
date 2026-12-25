@@ -66,6 +66,9 @@ export const PAGINAS_RESPIRA = {
   crm: { rotulo: "CRM", para: "/crm", clinico: false },
   whatsapp: { rotulo: "WhatsApp", para: "/whatsapp", clinico: false },
   financeiro: { rotulo: "Financeiro", para: "/financeiro", clinico: false },
+  despesas: { rotulo: "Despesas (Financeiro)", para: "/financeiro?aba=despesas", clinico: false },
+  mensalidades: { rotulo: "Mensalidades (Financeiro)", para: "/financeiro?aba=mensalidades", clinico: false },
+  "relatorio financeiro": { rotulo: "Relatório financeiro", para: "/financeiro?aba=relatorio", clinico: false },
   solicitacoes: { rotulo: "Aguardando aprovação", para: "/solicitacoes", clinico: false },
   "assistente clinico": { rotulo: "Assistente clínico", para: "/assistente-clinico", clinico: true },
   avaliacoes: { rotulo: "Fichas de avaliação", para: "/avaliacoes", clinico: true },
@@ -115,6 +118,18 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "me leva pro CRM", "leve-me à agenda", "quero ir para os pacientes": mesma navegação (antes "me leva pro CRM" caía na ajuda)
   const voltarPara = /^(?:voltar|volte|volta|ir|va|vai|(?:me )?(?:leva|leve|levar)(?: me)?|quero ir)(?: (?:para|pra|pro|ao|a|para o|para a|pra o|pra a|no|na))? (?:o |a |os )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|configuracoes|meu perfil)$/.exec(pedido)?.[1];
   if (voltarPara) return { tipo: "navegar", pagina: voltarPara === "zap" ? "whatsapp" : voltarPara as PaginaRespira };
+  // "despesas do mês", "contas a pagar", "quanto gastei esse mês?", "lançar despesa": aba Despesas do Financeiro;
+  // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
+  // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
+  if (/^(?:(?:ver |abrir |abra |mostrar |mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "despesas" };
+  }
+  if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:o )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou))$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "relatorio financeiro" };
+  }
+  if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "mensalidades" };
+  }
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
   if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedido)
@@ -169,6 +184,7 @@ function comandoInterno(original: string, t: string): Intencao | null {
     }
     const pagina = Object.keys(PAGINAS_RESPIRA).find((item) => item === destino) as PaginaRespira | undefined;
     if (pagina) return { tipo: "navegar", pagina };
+    if (/^(?:relatorio|relatorios)(?: (?:do )?financeiro)?$/.test(destino)) return { tipo: "navegar", pagina: "relatorio financeiro" };
     if (/^(?:biblioteca|biblioteca clinica)$/.test(destino)) return { tipo: "navegar", pagina: "assistente clinico" };
     if (destino === "fichas de avaliacao") return { tipo: "navegar", pagina: "avaliacoes" };
     if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes|cadastros?)$/.test(destino)) return { tipo: "navegar", pagina: "pacientes" };
@@ -592,6 +608,7 @@ export const EXEMPLOS = [
   "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
+  "Despesas do mês",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
@@ -938,7 +955,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
   // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")
   if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t)
-    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltou|retorna|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)) {
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltou|retorna|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)
+    // "pacientes que pararam de vir", "quem parou de vir?", "alunos que pararam": mesma lista (antes "não entendi")
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:que )?(?:pararam|parou|deixaram|deixou)(?: de (?:vir|frequentar|fazer|aparecer|vir na clinica))?$/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);

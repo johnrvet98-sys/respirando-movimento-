@@ -117,7 +117,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "navegar": {
       const { rotulo, para, clinico } = PAGINAS_RESPIRA[i.pagina];
       if (clinico && !(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
-      return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo}`, para }] };
+      // páginas com aba ("/financeiro?aba=despesas") vão pelo link com endereço completo
+      const link = para.includes("?") ? { rotulo: `Abrir ${rotulo}`, url: para } : { rotulo: `Abrir ${rotulo}`, para };
+      return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [link] };
     }
     case "agradecimento":
       return { texto: "De nada! 😊 Se precisar de mais alguma coisa, é só me chamar.", sugestoes: ["Agenda de hoje", "Resumo do dia"] };
