@@ -1041,3 +1041,25 @@ describe("vistoria 25/12 06h: ficha com verbo, remarcar falado e novo paciente",
     expect(interpretar("Histórico da Ana")).toMatchObject({ tipo: "abrir", nome: "ana" });
   });
 });
+
+describe("vistoria 25/12 07h: pedidos online, encaixe, agendamentos do dia e despedida", () => {
+  it.each([
+    ["Agendamentos online pendentes", { tipo: "pedidos" }],
+    ["Agendamentos pendentes", { tipo: "pedidos" }],
+    ["Marcações pelo site", { tipo: "pedidos" }],
+    ["Tem agendamento online?", { tipo: "pedidos" }],
+    ["Aprovar agendamento online da Ana", { tipo: "aprovar", nome: "ana" }],
+    ["Tem encaixe hoje?", { tipo: "livres", data: "2026-12-12" }],
+    ["Dá pra encaixar alguém amanhã de manhã?", { tipo: "livres", data: "2026-12-13", turno: "manha" }],
+    ["Encaixe hoje à tarde", { tipo: "agendar", nome: "" }],
+    ["Encaixar a Ana amanhã às 10h", { tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "10:00" }],
+    ["Agendamentos de amanhã", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["Consultas de segunda", { tipo: "agenda", data: "2026-12-14", ate: "2026-12-14" }],
+    ["Tchau", { tipo: "despedida" }],
+    ["Até amanhã, Respira", { tipo: "despedida" }],
+    ["Bom trabalho", { tipo: "despedida" }],
+    ["Obrigado", { tipo: "agradecimento" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});

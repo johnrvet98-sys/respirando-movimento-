@@ -47,6 +47,7 @@ export type Intencao =
   | { tipo: "pacientes_ativos" }
   | { tipo: "cadastrar_paciente" }
   | { tipo: "agradecimento" }
+  | { tipo: "despedida" }
   | { tipo: "ajuda" };
 
 export const norm = (s: string) =>
@@ -98,6 +99,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
 
   // "obrigado", "valeu": resposta curta (antes respondia "não entendi" com uma lista de exemplos)
   if (/^(?:muito )?(?:obrigad[oa]|brigad[oa]|obg|valeu|vlw|agradeco)(?: (?:respira|mesmo|demais))*$/.test(pedido)) return { tipo: "agradecimento" };
+  // "tchau", "até amanhã", "bom trabalho": despedida curta (antes respondia "não entendi")
+  if (/^(?:tchau|tchauzinho|xau|ate (?:amanha|mais|logo|depois|segunda|a proxima)|bom (?:trabalho|descanso|fim de semana)|boa semana|fui)(?: (?:respira|pra voce|para voce|entao))*$/.test(pedido)) return { tipo: "despedida" };
   // "bloquear a agenda sexta à tarde", "fechar a agenda", "folga na sexta": a Respira ainda não bloqueia horários;
   // antes preparava o cartão de AGENDAR para um paciente chamado "bloquear tarde"/"fechar"
   if (/^(?:bloque\w*|trav\w*) (?:a |o |os |as |minha |meus |meu )?(?:agenda|horarios?|periodo|dia|tarde|manha)\b/.test(pedido)
@@ -380,6 +383,27 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
 function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
   const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente"));
+  // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
+  // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
+  const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
+  if (/^(?:(?:tem|temos|ha|chegou|chegaram|algum|alguma) )?(?:(?:novos?|novas?) )?(?:agendamentos?|marcac\w*|solicitac\w*|reservas?)\b/.test(semPrefixo)
+    && /\b(?:online|site|internet|pendentes?|aguardando|esperando aprovacao)\b/.test(semPrefixo)
+    && !/\b(?:agend(?:ar|e|a)|marc(?:ar|e|a)|aprov(?:ar|e|a))\b/.test(semPrefixo)) {
+    return { tipo: "pedidos" };
+  }
+  // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
+  // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
+  if (/^(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*)?$/.test(semPrefixo)) {
+    return { tipo: "livres", data: extrairData(t, hoje)?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+  }
+  // "agendamentos de amanhã", "marcações da sexta": ver a agenda do dia (antes abria o cartão de AGENDAR sem paciente)
+  if (/^(?:agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos)\b/.test(semPrefixo)) {
+    const d = extrairData(semPrefixo, hoje);
+    if (d && /^(?:agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos)(?: (?:de|d[ao]|pra|para|marcad[oa]s|agendad[oa]s))*$/.test(semPrefixo.replace(d.trecho, " ").replace(/\s+/g, " ").trim())) {
+      const ate = d.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : d.data;
+      return { tipo: "agenda", data: d.data, ate, profissional: null };
+    }
+  }
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
   const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam|restam|sobram)(?: (?:pra|para|pro|no pacote d[aoe]|do pacote d[aoe]|d[aoe]))? )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s|ja fez|fez|ja teve|teve|fez ate agora|ja fez ate agora))*$/.exec(t)?.[1];
