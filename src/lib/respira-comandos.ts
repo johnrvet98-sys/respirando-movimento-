@@ -349,9 +349,14 @@ function numeroPalavra(s: string): number | null {
 
 /** "para Alice: texto" / "pra Alice dizendo que texto" — usa o texto original para manter maiúsculas e acentos. */
 function separarMensagem(original: string): { nome: string; texto: string } {
-  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:mand\w*|envi\w*|escrev\w*)\s+(?:uma\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
+  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:(?:mand\w*|envi\w*|escrev\w*)\s+|(?=mensagem|msg))(?:uma\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
   const m = /^(?:para|pra|pro|ao|à|a)\s+(.+?)(?:\s*[:\-–]\s*|\s+(?:dizendo|falando|avisando|perguntando)(?:\s+que)?\s+)([\s\S]+)$/i.exec(semComando);
-  if (m?.[1] && m[2]) return { nome: m[1].trim(), texto: m[2].trim() };
+  // "para a Ana: oi": sem o artigo no nome (antes procurava "a ana" e não achava leads do CRM)
+  if (m?.[1] && m[2]) return { nome: m[1].trim().replace(/^(?:a|o)\s+(?=\S)/i, ""), texto: m[2].trim() };
+  // "mandar mensagem pra Ana que amanhã não tem aula": o texto vem depois do primeiro "que"
+  // (antes o cartão abria sem paciente e sem texto)
+  const q = /^(?:para|pra|pro|ao|à|a)\s+(?:(?:a|o)\s+)?(.+?)\s+que\s+([\s\S]+)$/i.exec(semComando);
+  if (q?.[1] && q[2]) return { nome: q[1].trim(), texto: q[2].trim() };
   return { nome: "", texto: "" };
 }
 
@@ -650,6 +655,19 @@ function mesPassado(hoje: string): { data: string; ate: string } {
 }
 const MES_PASSADO = /\bmes (passado|anterior|retrasado)\b/;
 
+/** "faturamento do ano", "quanto entrou em 2025", "receita do ano passado": o ano inteiro (o atual vai até hoje). */
+function anoCitado(t: string, hoje: string): { data: string; ate: string; rotulo: string } | null {
+  const atual = Number(hoje.slice(0, 4));
+  const num = /\b(20\d\d)\b/.exec(t)?.[1];
+  const ano = /\bano (passado|anterior)\b/.test(t) ? atual - 1
+    : num && Number(num) <= atual ? Number(num)
+    : /\b(?:ano|anual)\b/.test(t) && !/\bano que vem\b/.test(t) ? atual
+    : null;
+  if (ano === null) return null;
+  const rotulo = ano === atual ? "este ano" : ano === atual - 1 && !num ? "no ano passado" : `em ${ano}`;
+  return { data: `${ano}-01-01`, ate: ano === atual ? hoje : `${ano}-12-31`, rotulo };
+}
+
 const NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 /** Recebimentos são sempre no passado: "dia 5 de dezembro" já passou não vira o ano que vem. */
@@ -755,7 +773,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem mandou mensagem?", "quem mandou mensagem e não respondemos?": conversas esperando resposta (só leitura;
   // antes abria o cartão de ENVIAR mensagem sem destinatário)
   if (/^quem (?:me |nos |te )?(?:mandou|enviou|escreveu|mandaram|enviaram|escreveram)\b/.test(t)) return { tipo: "crm_esperando" };
-  if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
+  if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)
+    // "mensagem pra Ana: chego em 10 min" (sem o verbo): mesmo cartão de Confirmar (antes "não entendi")
+    || /^(?:uma )?(?:mensagem|msg) (para|pra|pro) (?!(?:a )?respira\b)[a-z]/.test(t)) {
     const m = separarMensagem(original);
     return { tipo: "mensagem", nome: norm(m.nome), texto: m.texto };
   }
@@ -778,6 +798,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
     if (porMes) return { tipo: "fin_recebido", ...porMes };
+    // "quem pagou esse ano", "faturamento do ano", "quanto entrou em 2025": o ano todo (antes mostrava só hoje)
+    const porAno = data ? null : anoCitado(t, hoje);
+    if (porAno) return { tipo: "fin_recebido", ...porAno };
     if (/\bmes\b/.test(t)) return { tipo: "fin_recebido", ...intervaloPadrao(t, hoje, 0), rotulo: "este mês" };
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = diaPassado(data?.data ?? hoje, hoje);
@@ -787,10 +810,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia)\b/.test(t)) {
+  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
     if (porMes) return { tipo: "fin_recebido", ...porMes };
+    // "quem pagou esse ano", "faturamento do ano", "quanto entrou em 2025": o ano todo (antes mostrava só hoje)
+    const porAno = data ? null : anoCitado(t, hoje);
+    if (porAno) return { tipo: "fin_recebido", ...porAno };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = diaPassado(data?.data ?? hoje, hoje);
@@ -962,7 +988,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "quem tenho agora?", "quem está agora?": agenda de hoje (só leitura)
   // "tem alguém agora?", "quem está na sala agora?", "tem paciente agora?": mesma agenda de hoje (antes "não entendi")
-  if (/^quem (?:eu )?(?:tenho|tem|esta|ta|e|atendo|estou atendendo) agora$|^(?:tem|ha|temos|tenho) (?:alguem|algum paciente|paciente|atendimento|aula) (?:agora|neste momento|nesse momento|na sala(?: agora)?)$|^quem (?:esta|ta|estao|tao) (?:na sala|no studio|no estudio|sendo atendid[oa]s?|em atendimento)(?: agora)?$/.test(t)) return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
+  // "quem atende agora?", "quem está atendendo agora?", "quem chega agora?", "o que tenho agora?": idem (antes "não entendi")
+  if (/^quem (?:eu )?(?:tenho|tem|esta|ta|e|atendo|estou atendendo|atende|esta atendendo|ta atendendo|chega|vem|entra) agora$|^o que (?:eu )?(?:tenho|tem|temos) (?:agora|neste momento|nesse momento)$|^(?:tem|ha|temos|tenho) (?:alguem|algum paciente|paciente|atendimento|aula) (?:agora|neste momento|nesse momento|na sala(?: agora)?)$|^quem (?:esta|ta|estao|tao) (?:na sala|no studio|no estudio|sendo atendid[oa]s?|em atendimento)(?: agora)?$/.test(t)) return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
   // "A Alice confirmou?", "O Joaquim veio hoje?", "A Alice faltou?": PERGUNTA (com "?") é só leitura.
   // Sem "?" ("Alice chegou") continua abrindo o cartão de Confirmar como antes.
   if (/\?\s*$/.test(original) && !/\b(?:marc\w*|registr\w*|lanc\w*|confirm(?:ar|e|a)|bot\w*|coloc\w*)\b/.test(t)) {

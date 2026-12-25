@@ -260,3 +260,9 @@
 - Corrigido: "Novos contatos da semana", "Quem entrou em contato essa semana?", "Leads novos essa semana" e "Contatos novos do mês passado" mostravam só os leads de HOJE; agora respeitam o período (semana, mês, mês passado).
 - Melhoria: "Horários da Carla sexta", "Consultas do Bruno amanhã", "Atendimentos da Carla semana que vem" mostram a agenda do profissional no dia/semana pedidos (antes "não entendi"; sem data já funcionava).
 - Respira aprendeu: "Quem me procurou hoje?", "Quem nos procurou esse mês?" (leads novos do período). 1432 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.
+
+## 25/12/2026 15h (vistoria automática)
+- Verificado: último commit (5aa8997) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 reconexão normal às 17:38 UTC, código 500, voltou na hora); fila sem falhas nem envios atrasados; nenhuma mensagem de WhatsApp com falha nas últimas 6h e nenhuma recebida nas últimas 24h (sem leads aguardando); sem ERROR/FATAL no Postgres desde 17:00 UTC; advisors de segurança iguais aos anteriores (4 RLS sem política, 10 funções security definer, proteção de senha vazada desligada).
+- Corrigido: "Faturamento do ano", "Quanto entrou esse ano?", "Quem pagou esse ano?" e "Quanto entrou em 2025?" mostravam só o recebido de HOJE; agora somam o ano pedido. "Mandar mensagem pra Ana que amanhã não tem aula" abria o cartão sem paciente e sem texto; agora separa nome e texto no "que". "Mandar mensagem para a Ana: oi" procurava "a ana" (não achava leads do CRM); agora tira o artigo.
+- Melhoria: "Mensagem pra Ana: chego em 10 min" (sem o verbo) prepara o mesmo cartão de Confirmar (antes "não entendi").
+- Respira aprendeu: "Quem atende agora?", "Quem está atendendo agora?", "O que tenho agora?" (agenda de hoje); "Receita do ano passado", "Faturamento anual". 1537 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.

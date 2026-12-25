@@ -1203,3 +1203,25 @@ describe("vistoria 25/12 14h: período nos leads novos, agenda do profissional n
     expect(comProf(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 15h: ano no financeiro, mensagem com 'que', 'quem atende agora'", () => {
+  it.each([
+    ["Faturamento do ano", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-12-12", rotulo: "este ano" }],
+    ["Quanto entrou esse ano?", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-12-12" }],
+    ["Quem pagou esse ano?", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-12-12" }],
+    ["Receita do ano passado", { tipo: "fin_recebido", data: "2025-01-01", ate: "2025-12-31", rotulo: "no ano passado" }],
+    ["Quanto entrou em 2025?", { tipo: "fin_recebido", data: "2025-01-01", ate: "2025-12-31", rotulo: "em 2025" }],
+    ["Quanto entrou hoje?", { tipo: "fin_recebido", data: "2026-12-12", ate: "2026-12-12", rotulo: "hoje" }],
+    ["Faturamento do mês", { tipo: "fin_recebido", data: "2026-12-01", rotulo: "este mês" }],
+    ["Mandar mensagem pra Ana que amanhã não tem aula", { tipo: "mensagem", nome: "ana", texto: "amanhã não tem aula" }],
+    ["Mandar mensagem para a Ana: oi", { tipo: "mensagem", nome: "ana", texto: "oi" }],
+    ["Mensagem pra Ana: chego em 10 min", { tipo: "mensagem", nome: "ana", texto: "chego em 10 min" }],
+    ["Mandar mensagem pra Ana dizendo que atraso", { tipo: "mensagem", nome: "ana", texto: "atraso" }],
+    ["Quem atende agora?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quem está atendendo agora?", { tipo: "agenda", data: "2026-12-12" }],
+    ["O que tenho agora?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Quem tenho agora?", { tipo: "agenda", data: "2026-12-12" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
