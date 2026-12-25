@@ -11,7 +11,7 @@ export type Intencao =
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
-  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null }
+  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno }
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
@@ -73,6 +73,15 @@ export const PAGINAS_RESPIRA = {
   fisioterapeutas: { rotulo: "Fisioterapeutas", para: "/fisioterapeutas", clinico: false },
   comprovante: { rotulo: "Comprovante", para: "/comprovante", clinico: false },
 } as const;
+
+export type Turno = "manha" | "tarde" | "noite";
+
+// "agenda de amanhã de manhã", "quem vem hoje à tarde", "pacientes da noite": turno citado na pergunta
+// ("de amanhã" sozinho não é turno: "amanha" não casa com \bmanha\b)
+export function extrairTurno(t: string): Turno | null {
+  const m = /\b(?:de|da|na|pela|a|parte da|periodo da|turno da) (manha|tarde|noite)\b/.exec(t);
+  return (m?.[1] as Turno | undefined) ?? null;
+}
 
 type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
 type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes";
@@ -352,11 +361,21 @@ function quemFez(t: string): string {
 }
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
+  const r = entenderComandoBase(texto, hoje, ctx);
+  // turno só filtra a agenda quando não há hora exata ("agenda de amanhã à tarde" mostra só a tarde)
+  if (r.tipo === "agenda" && !r.hora) {
+    const turno = extrairTurno(norm(texto));
+    if (turno) return { ...r, turno };
+  }
+  return r;
+}
+
+function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
   const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente"));
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
-  const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam(?: (?:pra|para|pro))?) )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s))*$/.exec(t)?.[1];
+  const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam(?: (?:pra|para|pro))?) )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s|ja fez|fez|ja teve|teve|fez ate agora|ja fez ate agora))*$/.exec(t)?.[1];
   if (qtdPaciente && !/\b(?:eu|voce|nos|gente|tenho|temos|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
     const n = limparNome(qtdPaciente, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
@@ -456,6 +475,7 @@ export const EXEMPLOS = [
   "Resumo do dia",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
+  "Agenda de amanhã à tarde",
   "Horários livres na sexta",
   "Quem está às 17h hoje?",
   "Em que horário está a Alice Silva?",
@@ -643,6 +663,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "quem pagou hoje", "quem já pagou ontem": recebido do dia, com a lista de quem pagou
   if (/\bquem (ja )?pag(ou|aram)\b/.test(t) && !/\bnao\b/.test(t)) {
+    // "quem pagou essa semana / este mês / mês passado": o período inteiro (antes mostrava só hoje)
+    if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
+    if (/\bmes\b/.test(t)) return { tipo: "fin_recebido", ...intervaloPadrao(t, hoje, 0), rotulo: "este mês" };
+    if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = data?.data ?? hoje;
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }

@@ -248,18 +248,25 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
       const quem = i.profissional ? ` de ${i.profissional.split(" ")[0]}` : "";
       const noHorario = (x: { hora: string }) => { const [ini = "", fim = ""] = x.hora.split("–"); return !i.hora || (ini <= i.hora && (fim ? i.hora < fim : ini === i.hora)); };
-      const lista = (r.atendimentos ?? []).filter(noHorario);
+      // turno ("de manhã" até 12h, "à tarde" 12h–18h, "à noite" a partir das 18h), pelo horário de início
+      const noTurno = (x: { hora: string }) => {
+        if (!i.turno) return true;
+        const h = Number(x.hora.slice(0, 2));
+        return i.turno === "manha" ? h < 12 : i.turno === "tarde" ? h >= 12 && h < 18 : h >= 18;
+      };
+      const lista = (r.atendimentos ?? []).filter(noHorario).filter(noTurno);
+      const turnoTxt = i.turno ? ` ${i.turno === "manha" ? "de manhã" : i.turno === "tarde" ? "à tarde" : "à noite"}` : "";
       if (i.hora) {
         const h = i.hora.replace(":00", "h").replace(":", "h");
         if (!lista.length) return { texto: `Ninguém${quem} às ${h} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
         return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
       }
-      if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+      if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
       // quantos já confirmaram, para responder "quem confirmou amanhã" de relance
       const confirmados = lista.filter((a) => a.status === "confirmado").length;
       // e quantos já vieram, para responder "quem chegou hoje" / "quantos vieram" de relance
       const vieram = lista.filter((a) => a.status === "compareceu").length;
-      return { texto: `Agenda${quem} ${periodo} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+      return { texto: `Agenda${quem} ${periodo}${turnoTxt} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
     }
 
     case "livres": {

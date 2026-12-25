@@ -931,3 +931,28 @@ describe("Respira — vistoria 25/12 01h", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 25/12 02h: turno da agenda, quem pagou no período e sessões que o paciente fez", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Agenda de amanhã à tarde", { tipo: "agenda", data: "2026-12-25", turno: "tarde" }],
+    ["Quem tem horário amanhã de manhã?", { tipo: "agenda", data: "2026-12-25", turno: "manha" }],
+    ["Quem vem hoje à noite?", { tipo: "agenda", data: "2026-12-24", turno: "noite" }],
+    ["Pacientes de amanhã pela manhã", { tipo: "agenda", data: "2026-12-25", turno: "manha" }],
+    ["Agenda da Carla de manhã", { tipo: "agenda", profissional: "Carla", turno: "manha" }],
+    ["Quem pagou essa semana?", { tipo: "fin_recebido", data: "2026-12-18", ate: "2026-12-24", rotulo: "nos últimos 7 dias" }],
+    ["Quem pagou este mês?", { tipo: "fin_recebido", data: "2026-12-01", rotulo: "este mês" }],
+    ["Quem pagou mês passado?", { tipo: "fin_recebido", data: "2026-11-01", ate: "2026-11-30", rotulo: "no mês passado" }],
+    ["Quantas sessões a Ana fez?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Quantas aulas a Ana já fez até agora?", { tipo: "consultar_paciente", nome: "ana" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("sem turno ou com hora exata continua igual", () => {
+    expect(ler("Agenda de amanhã")).not.toHaveProperty("turno");
+    expect(ler("Quem vem amanhã às 3 da tarde?")).toMatchObject({ tipo: "agenda", hora: "15:00" });
+    expect(ler("Quem vem amanhã às 3 da tarde?")).not.toHaveProperty("turno");
+    expect(ler("Agendar Ana amanhã de manhã")).toMatchObject({ tipo: "agendar", nome: "ana", hora: null });
+    expect(ler("Quem pagou hoje?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-24", rotulo: "hoje" });
+  });
+});
