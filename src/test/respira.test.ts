@@ -975,3 +975,24 @@ describe("vistoria 25/12 03h: turno nos horários livres, saudações de festas 
     expect(interpretar("Agendar Ana amanhã de manhã").tipo).toBe("agendar");
   });
 });
+
+describe("vistoria 25/12 04h: resumo do mês, mensagens sem resposta e confirmações", () => {
+  it.each([
+    ["Quantos atendimentos fizemos esse mês?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Total de atendimentos do mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Agenda deste mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quantas sessões tivemos no mês passado?", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quem mandou mensagem e não respondemos?", { tipo: "crm_esperando" }],
+    ["Quem mandou mensagem hoje?", { tipo: "crm_esperando" }],
+    ["Falta confirmar quem amanhã?", { tipo: "nao_confirmados", data: "2026-12-13" }],
+    ["Prontuários pendentes", { tipo: "evolucoes_pendentes" }],
+    ["Lista de pacientes ativos", { tipo: "pacientes_ativos" }],
+  ])("%s", (frase, esperado) => expect(interpretar(frase)).toMatchObject(esperado));
+
+  it("comandos antigos parecidos continuam iguais", () => {
+    expect(interpretar("Mande mensagem para Ana dizendo oi")).toMatchObject({ tipo: "mensagem", nome: "ana", texto: "oi" });
+    expect(interpretar("Confirmar Ana amanhã")).toMatchObject({ tipo: "status", status: "confirmado", nome: "ana" });
+    expect(interpretar("Agenda de amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" });
+    expect(interpretar("Prontuário da Ana")).toMatchObject({ tipo: "abrir", nome: "ana" });
+  });
+});

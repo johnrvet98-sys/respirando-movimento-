@@ -73,7 +73,8 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
         .gte("inicio", localToISO(ini, "00:00"))
         .lt("inicio", localToISO(somaDiasIso(fim, 1), "00:00"))
         .order("inicio")
-        .limit(80);
+        // limite interno maior só para o resumo do mês (a IA usa o padrão de 80)
+        .limit(Math.min(Number(e["limite"]) || 80, 2000));
       if (e["paciente_id"]) q = q.eq("paciente_id", e["paciente_id"]);
       if (e["profissional_id"]) q = q.eq("profissional_id", e["profissional_id"]);
       if (!e["incluir_cancelados"]) q = q.neq("status", "cancelado");
@@ -244,7 +245,8 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
 
   switch (i.tipo) {
     case "agenda": {
-      const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
+      const longo = i.data !== i.ate && somaDiasIso(i.data, 8) <= i.ate;
+      const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional), ...(longo ? { limite: 2000 } : {}) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
       const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
       const quem = i.profissional ? ` de ${i.profissional.split(" ")[0]}` : "";
       const noHorario = (x: { hora: string }) => { const [ini = "", fim = ""] = x.hora.split("–"); return !i.hora || (ini <= i.hora && (fim ? i.hora < fim : ini === i.hora)); };
@@ -262,6 +264,21 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
       }
       if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+      // mês inteiro ("quantos atendimentos fizemos esse mês?"): resumo com totais em vez de centenas de linhas
+      if (longo) {
+        const conta = (st: string) => lista.filter((a) => a.status === st).length;
+        const porProf = new Map<string, number>();
+        for (const a of lista) { const p = a.profissional?.split(" ")[0] || "Sem profissional"; porProf.set(p, (porProf.get(p) ?? 0) + 1); }
+        const partes = [
+          conta("compareceu") && `• Vieram: ${conta("compareceu")}`,
+          conta("faltou") && `• Faltaram: ${conta("faltou")}`,
+          conta("confirmado") && `• Confirmados (a vir): ${conta("confirmado")}`,
+          conta("agendado") && `• Agendados (a vir): ${conta("agendado")}`,
+          conta("solicitado") && `• Aguardando aprovação: ${conta("solicitado")}`,
+        ].filter(Boolean);
+        const profs = !i.profissional && porProf.size > 1 ? `\nPor profissional: ${[...porProf].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(" · ")}` : "";
+        return { texto: `Atendimentos${quem} ${periodo}${turnoTxt}: ${lista.length} no total.${partes.length ? `\n${partes.join("\n")}` : ""}${profs}`, sugestoes: ["Quanto recebemos este mês?", "Quem faltou essa semana?"] };
+      }
       // quantos já confirmaram, para responder "quem confirmou amanhã" de relance
       const confirmados = lista.filter((a) => a.status === "confirmado").length;
       // e quantos já vieram, para responder "quem chegou hoje" / "quantos vieram" de relance

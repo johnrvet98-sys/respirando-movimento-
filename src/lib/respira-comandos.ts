@@ -403,6 +403,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(temMarcado, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "quantos atendimentos fizemos esse mês?", "agenda deste mês", "atendimentos do mês passado": o mês inteiro
+  // (a resposta vira um resumo com totais). Antes mostrava só a agenda de hoje, e "agenda deste mês" abria o
+  // cartão de AGENDAR um paciente chamado "deste mes".
+  if (/^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos)(?: (?:a gente |nos )?(?:fizemos|tivemos|fez|teve|foram|houve|temos|tem|realizad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?atendimentos)(?: (?:da |na )?clinica)? (?:n[oa]|d[oa]|neste|nesse|deste|desse|este|esse|pro|para o) mes(?: (?:atual|passado|anterior))?$/.test(t)) {
+    if (MES_PASSADO.test(t)) return { tipo: "agenda", ...mesPassado(hoje), profissional: null };
+    const fim = mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate;
+    return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate: fim, profissional: null };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -536,6 +544,7 @@ export const EXEMPLOS = [
   "Abrir conversa com a Alice",
   "Quem marcou pelo site?",
   "Evoluções pendentes",
+  "Quantos atendimentos fizemos esse mês?",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
   "Confirmar amanhã",
@@ -601,7 +610,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // "quantos pacientes ativos?", "total de pacientes ativos": contagem de cadastros ativos (só leitura; antes
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
-  if (/^(?:quant[oa]s |total de |numero de )?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b/.test(t)
+  if (/^(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b/.test(t)
     && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
 
   // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
@@ -644,6 +653,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     || /^(?:quais |que )?(?:os )?lembretes? (?:que )?(?:saem|sai|vao sair|vai sair|serao enviados|vao ser enviados)\b/.test(t)) {
     return { tipo: "lembretes", data: data?.data ?? somaDias(hoje, 1) };
   }
+  // "quem mandou mensagem?", "quem mandou mensagem e não respondemos?": conversas esperando resposta (só leitura;
+  // antes abria o cartão de ENVIAR mensagem sem destinatário)
+  if (/^quem (?:me |nos |te )?(?:mandou|enviou|escreveu|mandaram|enviaram|escreveram)\b/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)) {
     const m = separarMensagem(original);
     return { tipo: "mensagem", nome: norm(m.nome), texto: m.texto };
@@ -764,7 +776,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "evoluções pendentes", "quem está sem evolução?", "evoluções atrasadas da semana": atendimentos com presença
   // e sem evolução (só leitura). Antes procurava um paciente chamado "pendentes"/"quem sem".
   // "falta evoluir", "quem falta evoluir?" também (antes abria o cartão de MARCAR FALTA de um paciente "evoluir")
-  if (/\bevolu(?:c\w*|ir)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
+  if (/\b(?:evolu(?:c\w*|ir)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
     && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
@@ -789,7 +801,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
   }
   // "confirmações de amanhã": lista de quem falta confirmar (antes abria cartão de CONFIRMAR sem paciente)
-  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfaltam confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
+  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfalta(?:m)? confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
   if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
     return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };
