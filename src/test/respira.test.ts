@@ -996,3 +996,25 @@ describe("vistoria 25/12 04h: resumo do mês, mensagens sem resposta e confirma�
     expect(interpretar("Prontuário da Ana")).toMatchObject({ tipo: "abrir", nome: "ana" });
   });
 });
+
+describe("vistoria 25/12 05h: faturamento por mês, WhatsApp e quem está agora", () => {
+  it.each([
+    ["Quanto faturamos em novembro?", { tipo: "fin_recebido", data: "2026-11-01", ate: "2026-11-30", rotulo: "em novembro" }],
+    ["Quem pagou em dezembro?", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Faturamento de março", { tipo: "fin_recebido", data: "2026-03-01", ate: "2026-03-31" }],
+    ["Quanto recebemos dia 5 de dezembro?", { tipo: "fin_recebido", data: "2026-12-05", ate: "2026-12-05" }],
+    ["Abrir configurações do WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Conectar o WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
+    ["O WhatsApp está conectado?", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Tem alguém agora?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quem está na sala agora?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quantas sessões restam no pacote da Alice?", { tipo: "consultar_paciente", nome: "alice" }],
+  ])("%s", (frase, esperado) => expect(interpretar(frase)).toMatchObject(esperado));
+
+  it("comandos antigos parecidos continuam iguais", () => {
+    expect(interpretar("Telefone da Alice")).toMatchObject({ tipo: "telefone", nome: "alice" });
+    expect(interpretar("Abrir configurações")).toMatchObject({ tipo: "navegar", pagina: "configuracoes" });
+    expect(interpretar("Faturamento do mês")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-01", rotulo: "este mês" });
+    expect(interpretar("Quantas sessões faltam pra Alice?")).toMatchObject({ tipo: "consultar_paciente", nome: "alice" });
+  });
+});
