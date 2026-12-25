@@ -30,7 +30,7 @@ export type Intencao =
   | { tipo: "ultima_evolucao"; nome: string }
   | { tipo: "ultima_visita"; nome: string }
   | { tipo: "mensagem"; nome: string; texto: string }
-  | { tipo: "lembretes"; data: string }
+  | { tipo: "lembretes"; data: string; nome?: string }
   | { tipo: "link"; nome: string }
   | { tipo: "crm_esperando" }
   | { tipo: "crm_atrasadas" }
@@ -450,6 +450,20 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const d = extrairData(t, hoje) ?? { data: hoje };
     return { tipo: "agenda", data: d.data, ate: somaDias(d.data, 6 - dow(d.data) || 6), profissional: null };
   }
+  // "Como foi ontem?": resumo daquele dia. "Como foi a semana?", "Balanço da semana": atendimentos dos últimos
+  // 7 dias. "Como foi o mês?", "Fechamento do mês (passado)": o mês com totais (antes tudo caía em "não entendi")
+  const comoFoi = /^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |a |os )?(?:dia (?:de )?)?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama) (?:d[aoe] |n[ao] )?)(ontem|anteontem|(?:essa |esta |nessa |nesta |a |ultima )?semana(?: passada)?|(?:esse |este |o )?mes(?: (?:passado|anterior|atual))?)$/.exec(t)?.[1];
+  if (comoFoi) {
+    if (/ontem$/.test(comoFoi)) return { tipo: "resumo", data: somaDias(hoje, comoFoi === "anteontem" ? -2 : -1) };
+    if (/semana/.test(comoFoi)) {
+      const fim = /passada/.test(comoFoi) ? somaDias(hoje, -dow(hoje) - 1) : hoje;
+      return { tipo: "agenda", data: somaDias(fim, -6), ate: fim, profissional: null };
+    }
+    if (MES_PASSADO.test(comoFoi)) return { tipo: "agenda", ...mesPassado(hoje), profissional: null };
+    // "como está o mês?" olha o mês inteiro (inclui o que ainda vem); "como foi o mês?" vai até hoje
+    const ate = /^(?:e )?como (?:esta|ta|anda)\b/.test(t) ? mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate : hoje;
+    return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate, profissional: null };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -552,6 +566,8 @@ export const EXEMPLOS = [
   "Aniversariantes da semana",
   "Aniversariantes de janeiro",
   "Lembretes de amanhã",
+  "Mandar lembrete pra Ana",
+  "Como foi a semana?",
   "Abrir meu perfil",
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
@@ -718,6 +734,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
   // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
   // que mostra quem recebe e quem fica de fora); antes não era entendido
+  // "mandar lembrete pra Ana", "lembrar o Joaquim do horário": lembrete só do próximo horário desse paciente
+  // (antes preparava o lembrete para TODOS os pacientes de amanhã); passa pelo cartão de Confirmar
+  const lembreteDe = /^(?:(?:(?:envi|mand|dispar)\w* (?:o |um |uns )?)?lembretes? (?:para|pra|pro|ao) (?:(?:a|o) )?|lembr(?:ar|a|e) (?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:do|da|de|sobre|que tem|que ela tem|que ele tem) (?:o |a |seu |sua )?(?:horario|consulta|sessao|atendimento|aula|pilates|fisio\w*)\b.*| (?:de |do )?(?:hoje|amanha|depois de amanha))?$/.exec(data ? t.replace(data.trecho, " ").replace(/\s+/g, " ").trim() : t)?.[1];
+  if (lembreteDe && !/\b(?:todos|todas|pacientes|alunos|geral|galera|pessoal|turma|hoje|amanha|semana|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo|mim|me|eu|gente|nos|voce)\b/.test(lembreteDe)) {
+    const n = limparNome(lembreteDe, []);
+    if (n) return { tipo: "lembretes", data: data?.data ?? hoje, nome: n };
+  }
   if (/\b(envi\w*|mand\w*|dispar\w*)\b.*\blembretes?\b/.test(t) || /^(?:os )?lembretes? (?:d[eo]|para|pra) /.test(t) || /^quem (?:recebe|vai receber|recebera) (?:o )?lembretes?\b/.test(t)
     // "quais lembretes saem amanhã?", "lembretes que vão sair amanhã": mesma prévia (antes "não entendi")
     || /^(?:quais |que )?(?:os )?lembretes? (?:que )?(?:saem|sai|vao sair|vai sair|serao enviados|vao ser enviados)\b/.test(t)) {

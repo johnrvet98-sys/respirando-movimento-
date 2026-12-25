@@ -1152,3 +1152,27 @@ describe("vistoria 25/12 12h: evolução que ninguém fez, agenda vazia, anotar 
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 13h: lembrete de um paciente só, como foi ontem/semana/mês", () => {
+  it.each([
+    ["Mandar lembrete pra Ana", { tipo: "lembretes", nome: "ana" }],
+    ["Enviar lembrete para o Joaquim", { tipo: "lembretes", nome: "joaquim" }],
+    ["Lembrar a Ana do horário de amanhã", { tipo: "lembretes", nome: "ana", data: "2026-12-13" }],
+    ["Lembrete pra Alice", { tipo: "lembretes", nome: "alice" }],
+    ["Mandar lembretes de amanhã", { tipo: "lembretes", data: "2026-12-13" }],
+    ["Mandar lembrete pra todos de amanhã", { tipo: "lembretes", data: "2026-12-13" }],
+    ["Enviar lembretes para os pacientes de amanhã", { tipo: "lembretes", data: "2026-12-13" }],
+    ["Como foi ontem?", { tipo: "resumo", data: "2026-12-11" }],
+    ["Como foi a semana?", { tipo: "agenda", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Balanço da semana", { tipo: "agenda", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Como foi o mês?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Fechamento do mês passado", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Como está a semana?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Como foi hoje?", { tipo: "resumo", data: "2026-12-12" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+  it("lembrete geral não leva nome", () => {
+    expect(interpretar("Lembretes de amanhã")).not.toHaveProperty("nome");
+  });
+});

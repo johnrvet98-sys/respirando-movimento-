@@ -580,6 +580,20 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: "Confira a mensagem e confirme o envio:", sugestoes: [] };
     }
     case "lembretes": {
+      // "Mandar lembrete pra Ana": só o próximo horário dessa paciente (mesmo envio e mesmas regras do lembrete
+      // automático), sempre pelo cartão de Confirmar
+      if (i.nome) {
+        const p = await paciente(ctx, i.nome, texto, (n) => trocarNome(texto, i.nome ?? "", n));
+        if (ehResposta(p)) return p;
+        const de = i.data > hoje ? localToISO(i.data, "00:00") : new Date().toISOString();
+        const [a] = await atendimentosDoPaciente(ctx, p.id, de, localToISO(somaDiasIso(i.data, 30), "23:59"), ["agendado", "confirmado"]);
+        if (!a) return { texto: `${p.nome} não tem horário marcado ${i.data > hoje ? `a partir de ${diaTxt(i.data, hoje)}` : "daqui para frente"}.`, sugestoes: [`Agendar ${p.nome}`], links: [fichaLink(p)] };
+        const { data: cad } = await db.from("pacientes").select("telefone_e164, consentimento_whatsapp_at").eq("id", p.id).maybeSingle();
+        if (!cad?.telefone_e164 || !cad.consentimento_whatsapp_at)
+          return { texto: `${p.nome} não pode receber lembrete: falta ${cad?.telefone_e164 ? "a autorização (“Autoriza WhatsApp”)" : "o WhatsApp"} no cadastro.`, sugestoes: [], links: [fichaLink(p)] };
+        acoes.push({ id: novoId(), tipo: "lembretes", resumo: `Enviar agora o lembrete para ${p.nome} do horário de ${fmtDate(a.inicio)} às ${fmtTime(a.inicio)}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`, agendamento_ids: [a.id] });
+        return { texto: "Confira e confirme no cartão abaixo:", sugestoes: [] };
+      }
       const { data } = await db
         .from("agendamentos")
         .select("id, inicio, pacientes(nome, telefone_e164, consentimento_whatsapp_at)")
