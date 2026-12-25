@@ -254,3 +254,9 @@
 - Melhoria: "Como foi a semana?" e "Como foi o mês?" (antes "não entendi") mostram os atendimentos do período com totais; "Como está o mês?" olha o mês inteiro.
 - Obs.: o exemplo "Como foi a semana?" foi tirado da lista de sugestões porque deslocava outro exemplo (teste de CI); o comando continua funcionando.
 - Respira aprendeu: "Lembrar a Ana do horário", "Lembrete pra Alice amanhã", "Disparar lembrete pro Joaquim" (lembrete individual); "Como foi ontem?", "Como foi anteontem?" (resumo do dia); "Balanço da semana", "Como foi a semana passada?", "Fechamento do mês (passado)". 483 frases comparadas antes/depois: nenhuma mudou; testes novos em src/test/respira.test.ts.
+
+## 25/12/2026 14h (vistoria automática)
+- Verificado: último commit (90d06aa) com CI e Publicar na Cloudflare verdes (o CI vermelho do commit anterior já foi corrigido por ele); WhatsApp conectado (1 reconexão normal às 16:48 UTC, código 500, voltou na hora); fila sem falhas nem envios vencidos; nenhuma mensagem de WhatsApp com falha nas últimas 6h e nenhuma recebida nas últimas 24h (sem leads aguardando); sem ERROR/FATAL no Postgres desde 16:00 UTC; advisors de segurança iguais aos anteriores (4 RLS sem política, 10 funções security definer, proteção de senha vazada desligada).
+- Corrigido: "Novos contatos da semana", "Quem entrou em contato essa semana?", "Leads novos essa semana" e "Contatos novos do mês passado" mostravam só os leads de HOJE; agora respeitam o período (semana, mês, mês passado).
+- Melhoria: "Horários da Carla sexta", "Consultas do Bruno amanhã", "Atendimentos da Carla semana que vem" mostram a agenda do profissional no dia/semana pedidos (antes "não entendi"; sem data já funcionava).
+- Respira aprendeu: "Quem me procurou hoje?", "Quem nos procurou esse mês?" (leads novos do período). 1432 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.

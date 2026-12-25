@@ -426,6 +426,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const prof = acharNaLista(horariosDe, ctx.profissionais);
     if (prof) return { tipo: "agenda", data: hoje, ate: hoje, profissional: prof };
   }
+  // "horários da Carla sexta", "atendimentos do Bruno amanhã", "consultas da Carla semana que vem": agenda do
+  // profissional no dia pedido (antes caía em "não entendi")
+  if (horariosDe) {
+    const prof = acharNaLista(horariosDe, ctx.profissionais);
+    const d = extrairData(t, hoje);
+    if (prof && d) return { tipo: "agenda", data: d.data, ate: d.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : d.data, profissional: prof };
+  }
   // "a Ana tem horário marcado?", "o Joaquim tem consulta agendada?": pergunta (só leitura);
   // antes abria o cartão de AGENDAR
   const temMarcado = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?tem (?:algum |alguma |um |uma )?(?:horario|consulta|sessao|atendimento|aula|agendamento)s? (?:marcad|agendad)[oa]s?(?: .*)?$/.exec(t)?.[1];
@@ -807,19 +814,22 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: null };
   }
-  if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos )?(?:entrou em contato|procurou a clinica)\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
+  // "novos contatos da semana", "quem nos procurou esse mês", "contatos novos do mês passado": respeitam o período
+  // (antes mostravam só os de hoje). "Quem me procurou hoje?" também entra aqui.
+  const crmPeriodo = (): Intencao => /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
+  if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos |me )?(?:entrou em contato|procurou(?: a clinica)?(?: (?:hoje|ontem|essa|esta|esse|este|nessa|nesta|nesse|neste|no|na|semana|mes)\b|$))/.test(t)) return crmPeriodo();
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };
   // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
   // "leads da semana" caía em "não entendi")
   // "quantos leads esse mês?", "quantos contatos novos essa semana?": leads do período (antes "não entendi")
   if (/^quant[oa]s (?:leads?|contatos(?: nov[oa]s)?|novos contatos)\b/.test(t) && !/\bmover\b/.test(t)) {
-    return /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
+    return crmPeriodo();
   }
   if (/^(?:os )?(?:leads?|contatos)(?: nov[oa]s| que (?:chegaram|entraram))? (?:d[ao]|dessa|desta|nesta|nessa|deste|neste|no|na) (?:semana|mes)\b/.test(t) && !/\bmover\b/.test(t)) {
     return { tipo: "crm_novos", ...periodoPassado(t, hoje, data) };
   }
-  if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return { tipo: "crm_novos", data: data?.data ?? hoje };
+  if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return crmPeriodo();
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
   if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
     const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);

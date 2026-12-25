@@ -1176,3 +1176,30 @@ describe("vistoria 25/12 13h: lembrete de um paciente só, como foi ontem/semana
     expect(interpretar("Lembretes de amanhã")).not.toHaveProperty("nome");
   });
 });
+
+describe("vistoria 25/12 14h: período nos leads novos, agenda do profissional num dia", () => {
+  it.each([
+    ["Novos contatos da semana", { tipo: "crm_novos", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quem entrou em contato essa semana?", { tipo: "crm_novos", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Contatos novos do mês passado", { tipo: "crm_novos", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Leads novos essa semana", { tipo: "crm_novos", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quem nos procurou esse mês?", { tipo: "crm_novos", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Quem me procurou hoje?", { tipo: "crm_novos", data: "2026-12-12" }],
+    ["Quem procurou a clínica ontem?", { tipo: "crm_novos", data: "2026-12-11" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+  it("leads de um dia não levam 'ate'", () => {
+    expect(interpretar("Leads novos de hoje")).not.toHaveProperty("ate");
+  });
+  const comProf = (texto: string) => entenderComando(texto, hoje, { servicos: ["Pilates"], profissionais: ["Carla", "Bruno"] });
+  it.each([
+    ["Horários da Carla amanhã", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13", profissional: "Carla" }],
+    ["Consultas do Bruno segunda", { tipo: "agenda", data: "2026-12-14", ate: "2026-12-14", profissional: "Bruno" }],
+    ["Atendimentos da Carla semana que vem", { tipo: "agenda", data: "2026-12-14", ate: "2026-12-19", profissional: "Carla" }],
+    ["Horários da Carla", { tipo: "agenda", data: "2026-12-12", profissional: "Carla" }],
+    ["Horários da Ana", { tipo: "consultar_paciente", nome: "ana" }],
+  ])("entende %s com profissionais", (frase, esperado) => {
+    expect(comProf(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
