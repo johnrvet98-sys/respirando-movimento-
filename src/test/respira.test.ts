@@ -1114,3 +1114,21 @@ describe("vistoria 25/12 10h: 'como está a agenda amanhã', semana e débitos",
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 11h: 'quem remarcou?', 'quem não voltou', 'como foi hoje', 'conversas não lidas'", () => {
+  it.each([
+    ["Quem remarcou?", { tipo: "ajuda" }],
+    ["Quantos reagendaram essa semana?", { tipo: "ajuda" }],
+    ["Remarca a Ana pra segunda às 10", { tipo: "remarcar", nome: "ana", hora: "10:00" }],
+    ["Passa a Ana para quinta às 10h", { tipo: "remarcar", nome: "ana", hora: "10:00" }],
+    ["Quem não volta há 2 meses?", { tipo: "inativos", dias: 60 }],
+    ["Quem não retornou?", { tipo: "inativos", dias: 30 }],
+    ["A Ana não vem amanhã", { tipo: "cancelar", nome: "ana" }],
+    ["Como foi hoje?", { tipo: "resumo" }],
+    ["Como estamos hoje?", { tipo: "resumo" }],
+    ["Como está a agenda hoje?", { tipo: "agenda" }],
+    ["Conversas não lidas", { tipo: "crm_esperando" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});

@@ -474,7 +474,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
   // "passa a Ana para quinta às 10h", "joga o Joaquim pra sexta": jeito falado de remarcar (passa pelo cartão de Confirmar)
-  if (/\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)) {
+  // "quem remarcou?", "quantos reagendaram hoje?": pergunta, não pedido (antes abria o cartão de remarcar o paciente "quem")
+  if (!/^(?:quem|quant[oa]s|quais|qual)\b/.test(t) && /\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
@@ -701,7 +702,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // Resumo
-  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
+  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|^como (?:foi|esta|ta|estamos|vai|anda) (?:o dia )?(?:de )?hoje$|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
   // WhatsApp
   // "link do portal da Ana", "gerar acesso ao portal do Joaquim": o link do portal de exercícios é gerado na
@@ -769,7 +770,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "mensagens para responder", "conversas não respondidas", "quem falta responder": quem está esperando resposta
   // "tem mensagem nova?", "chegou mensagem no zap?", "mensagens novas": quem está esperando resposta (antes "não entendi")
   if (/^(?:(?:tem|chegou|chegaram|ha) )?(?:alguma |algum |nova |novas )?(?:mensage(?:m|ns)|msgs?)(?: nova?s?)?(?: no (?:whatsapp|whats|zap))?$/.test(t) && /\b(?:tem|chegou|chegaram|ha|alguma|algum|nova|novas)\b/.test(t)) return { tipo: "crm_esperando" };
-  if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
+  if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) (?:respondid|lid)[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
   // "tem lead esperando?", "algum contato aguardando?", "leads esperando": quem espera resposta (antes "não entendi")
   if (/^(?:(?:tem|temos|ha|existe) )?(?:algum |alguma |novos? )?(?:leads?|contatos?|conversas?) (?:esperando|aguardando|parad[oa]s? esperando)(?: (?:ai|agora|ainda|no (?:whatsapp|whats|zap|crm)))*$/.test(t)) return { tipo: "crm_esperando" };
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
@@ -836,7 +837,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
   // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")
   if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t)
-    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltou|retorna|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
