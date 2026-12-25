@@ -1312,3 +1312,45 @@ describe("Respira: abas do Financeiro e pacientes que pararam (vistoria 25/12 18
     expect(x.ctx.supabase.from).not.toHaveBeenCalled();
   });
 });
+
+describe("Respira: fisioterapeutas, recibos, receber e próximo vago (vistoria 25/12 19h)", () => {
+  it.each(["Cadastrar fisioterapeuta", "Novo profissional", "Adicionar colaboradora"])("%s abre Fisioterapeutas (antes ia para cadastro de paciente)", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "fisioterapeutas" });
+  });
+
+  it("cadastro de paciente continua igual", () => {
+    expect(interpretar("Cadastrar paciente").tipo).toBe("cadastrar_paciente");
+    expect(interpretar("Cadastrar a Maria").tipo).toBe("cadastrar_paciente");
+    expect(interpretar("Novo paciente").tipo).toBe("cadastrar_paciente");
+  });
+
+  it.each([
+    ["Gerar comprovante", undefined],
+    ["Recibos", undefined],
+    ["Recibo da Ana Júlia", "Ana Júlia"],
+    ["Emitir recibo de pagamento para José Silva.", "José Silva"],
+  ])("%s abre o Comprovante", (frase, busca) => {
+    const r = interpretar(frase);
+    expect(r).toMatchObject({ tipo: "navegar", pagina: "comprovante" });
+    expect((r as { busca?: string }).busca).toBe(busca);
+  });
+
+  it("o link do recibo já leva a busca pelo nome", async () => {
+    const x = args("Recibo da Ana Júlia");
+    const r = await responderExtra(x);
+    expect(r?.links?.[0]).toEqual({ rotulo: "Abrir Comprovante", url: "/comprovante?busca=Ana%20J%C3%BAlia" });
+    expect(x.ctx.supabase.from).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Receber da Ana 200 em dinheiro", { tipo: "pagamento", nome: "ana", valor: 200, forma: "dinheiro" }],
+    ["Receba 150 da Ana no pix", { tipo: "pagamento", nome: "ana", valor: 150, forma: "pix" }],
+  ])("%s prepara o cartão de pagamento", (frase, esperado) => {
+    expect(interpretar(frase)).toEqual(esperado);
+  });
+
+  it("'próximo horário vago' procura a próxima vaga", () => {
+    expect(interpretar("Próximo horário vago")).toMatchObject({ tipo: "proximo_livre" });
+    expect(entenderComando("Qual o próximo horário vago da Dra Carla?", hoje, { servicos: [], profissionais: ["Dra Carla"] })).toMatchObject({ tipo: "proximo_livre", profissional: "Dra Carla" });
+  });
+});

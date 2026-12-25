@@ -118,6 +118,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const { rotulo, para, clinico } = PAGINAS_RESPIRA[i.pagina];
       if (clinico && !(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
       // páginas com aba ("/financeiro?aba=despesas") vão pelo link com endereço completo
+      // "recibo da Ana": abre o Comprovante já buscando "Ana" (/comprovante?busca=Ana)
+      if (i.busca) {
+        const url = `${para}${para.includes("?") ? "&" : "?"}busca=${encodeURIComponent(i.busca)}`;
+        return { texto: `Abri a página ${rotulo} já buscando “${i.busca}” — é só escolher o paciente.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo}`, url }] };
+      }
       const link = para.includes("?") ? { rotulo: `Abrir ${rotulo}`, url: para } : { rotulo: `Abrir ${rotulo}`, para };
       return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [link] };
     }

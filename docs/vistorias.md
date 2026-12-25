@@ -284,3 +284,9 @@
 - Corrigido: nenhum erro novo encontrado.
 - Melhoria: o Financeiro agora abre direto na aba pedida pelo endereço (/financeiro?aba=despesas, mensalidades, relatorio); quem não é do financeiro continua vendo só Recebimentos.
 - Respira aprendeu: "Despesas do mês", "Contas a pagar", "Quanto gastei esse mês?", "Lançar despesa" (abrem Financeiro › Despesas); "Lucro do mês", "Relatório financeiro", "Saldo do mês", "Ticket médio" (Financeiro › Relatório); "Mensalidades" (Financeiro › Mensalidades); "Pacientes que pararam de vir", "Quem parou de vir?" (lista de pacientes parados). Só navegam/consultam, nada é gravado. 1222 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.
+
+## 25/12/2026 19h (vistoria automática)
+- Verificado: último commit (9c6b6b8) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 reconexão normal às 21:49 UTC, código 500, voltou na hora); fila sem falhas nas últimas 24h e nenhum envio atrasado; nenhuma mensagem de WhatsApp com falha nas últimas 6h e nenhuma recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres desde 20h UTC; advisors de segurança iguais aos anteriores (só relato).
+- Corrigido: "Cadastrar fisioterapeuta" / "Novo profissional" abria o cadastro de PACIENTE — agora abre a página Fisioterapeutas; "Qual o próximo horário vago da Dra Carla?" mostrava só os livres de hoje — agora procura a próxima vaga.
+- Melhoria: a página Comprovante aceita ?busca= no endereço e já abre com a busca de paciente preenchida (usado pela Respira em "recibo da Ana").
+- Respira aprendeu: "Gerar comprovante", "Emitir recibo", "Recibo da Ana Júlia" (abre Comprovante já buscando o nome, com acento); "Receber da Ana 200 em dinheiro", "Receba 150 da Ana no pix" (cartão de Confirmar pagamento); "Adicionar colaboradora", "Novo profissional" (Fisioterapeutas). 1050 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.

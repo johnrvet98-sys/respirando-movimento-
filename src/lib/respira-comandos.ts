@@ -4,7 +4,7 @@ import type { PainelClinico } from "@/lib/navegacao-paciente";
 
 export type Intencao =
   | { tipo: "catalogo" }
-  | { tipo: "navegar"; pagina: PaginaRespira }
+  | { tipo: "navegar"; pagina: PaginaRespira; busca?: string }
   | { tipo: "buscar_biblioteca"; busca: string; modulo: string | null }
   | { tipo: "abrir_aba_paciente"; aba: AbaPaciente; nome: string }
   | { tipo: "abrir_aba_paciente"; aba: "assistente"; painel: PainelClinico; nome: string }
@@ -130,6 +130,11 @@ function comandoInterno(original: string, t: string): Intencao | null {
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
+  // "cadastrar fisioterapeuta", "novo profissional", "adicionar colaborador": página de Fisioterapeutas
+  // (antes caía em "cadastrar paciente" e abria a lista de Pacientes)
+  if (/^(?:(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? |(?:um |uma )?(?:novo|nova) )(?:fisioterapeutas?|fisios?|profissionais|profissional|colaborador(?:a|es)?|funcionari[oa]s?|instrutor(?:a|es)?|professor(?:a)? de pilates)$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "fisioterapeutas" };
+  }
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
   if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedido)
@@ -196,6 +201,15 @@ function comandoInterno(original: string, t: string): Intencao | null {
     if (/^(?:perfil|minha conta|meus dados)$/.test(destino)) return { tipo: "navegar", pagina: "meu perfil" };
     if (/^(?:equipe|profissionais|fisioterapeuta)$/.test(destino)) return { tipo: "navegar", pagina: "fisioterapeutas" };
     if (/^(?:comprovantes?|recibos?)$/.test(destino)) return { tipo: "navegar", pagina: "comprovante" };
+  }
+  // "gerar recibo", "emitir comprovante", "recibo da Ana": página Comprovante, onde se escolhe o paciente
+  // (só abre a página; antes "não entendi")
+  const recibo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|tirar|imprimir|imprima) )?(?:um |o )?(?:comprovante|recibo)s?(?: de (?:servico|pagamento|atendimento|sessao))?(?: (?:d[aoe]|para|pra|pro) (?:paciente )?([a-z][a-z ]*))?$/.exec(pedido);
+  if (recibo) {
+    // "recibo da Ana Júlia": a página já abre buscando o nome como foi escrito (com acento)
+    const qtd = recibo[1]?.trim().split(/\s+/).length ?? 0;
+    const busca = qtd ? original.trim().replace(/[?!.,;:]+$/, "").split(/\s+/).slice(-qtd).join(" ") : "";
+    return busca ? { tipo: "navegar", pagina: "comprovante", busca } : { tipo: "navegar", pagina: "comprovante" };
   }
   // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
@@ -609,6 +623,7 @@ export const EXEMPLOS = [
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
   "Despesas do mês",
+  "Recibo da Ana Silva",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
@@ -839,13 +854,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // Financeiro
-  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
+  // "receber da Ana 200 em dinheiro", "receba 150 da Ana": também registra pagamento (cartão de Confirmar)
+  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|^(?:receber|receba|recebe)\b.*\d|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
     // valor lido do texto original para manter os centavos ("R$ 80,50")
     const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
     return {
       tipo: "pagamento",
-      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
+      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|receber|receba|recebe|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
       valor: v?.[1] ? Number(v[1].replace(",", ".")) : null,
       forma,
     };
@@ -1068,7 +1084,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
 
   // Próximo horário livre
-  if (/\bproxim\w* (horario |vaga )?(livre|vaga|disponivel)\b|\bprimeira vaga\b/.test(t)) {
+  if (/\bproxim\w* (horario |vaga )?(livre|vaga|vago|disponivel)\b|\bprimeira vaga\b/.test(t)) {
     const prof = /\b(?:do|da|de|com) ([a-z ]+)$/.exec(t);
     return { tipo: "proximo_livre", profissional: prof?.[1] ? acharNaLista(prof[1], ctx.profissionais) : acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
   }

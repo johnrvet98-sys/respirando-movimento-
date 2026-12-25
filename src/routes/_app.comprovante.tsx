@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, PageHeader } from "@/components/kit";
@@ -12,6 +12,9 @@ export const Route = createFileRoute("/_app/comprovante")({ component: Comprovan
 
 function Comprovante() {
   const [escolha, setEscolha] = useState<{ id: string; nome: string } | null>(null);
+  // "/comprovante?busca=Ana" (link da Respira: "recibo da Ana") já abre com a busca preenchida
+  const buscaPedida = useLocation({ select: (l) => (l.search as Record<string, unknown>)["busca"] });
+  const buscaInicial = typeof buscaPedida === "string" ? buscaPedida.slice(0, 80) : "";
   const paciente = useQuery({
     queryKey: ["paciente", escolha?.id],
     enabled: !!escolha,
@@ -21,7 +24,7 @@ function Comprovante() {
     <div className="space-y-4">
       <PageHeader title="Comprovante" subtitle="Selecione um paciente para preparar um recibo de serviço." />
       <Card className="max-w-xl">
-        <PacientePicker value={escolha} onChange={setEscolha} permitirCadastro={false} />
+        <PacientePicker key={buscaInicial} value={escolha} onChange={setEscolha} permitirCadastro={false} buscaInicial={buscaInicial} />
       </Card>
       {escolha && paciente.isPending && <p role="status" className="text-sm">Carregando cadastro…</p>}
       {escolha && paciente.isError && (

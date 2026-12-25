@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 type Sel = { id: string; nome: string };
 
 /** Busca paciente por nome/telefone ou cadastra um novo rapidamente. */
-export function PacientePicker({ value, onChange, permitirCadastro = true }: { value: Sel | null; onChange: (p: Sel | null) => void; permitirCadastro?: boolean }) {
-  const [busca, setBusca] = useState("");
+export function PacientePicker({ value, onChange, permitirCadastro = true, buscaInicial = "" }: { value: Sel | null; onChange: (p: Sel | null) => void; permitirCadastro?: boolean; buscaInicial?: string }) {
+  const [busca, setBusca] = useState(buscaInicial);
   const [novo, setNovo] = useState(false);
   const [nome, setNome] = useState("");
   const [tel, setTel] = useState("");
