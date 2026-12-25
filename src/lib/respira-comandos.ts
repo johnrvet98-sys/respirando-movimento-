@@ -342,7 +342,13 @@ const VERBO_QUEM: Record<string, string> = {
 };
 function quemFez(t: string): string {
   const m = /^(?:(?:quais|quant[oa]s) (?:sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) (?:que )?|(?:quem sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) que )(nao )?(faltaram|faltou|cancelaram|cancelou|desmarcaram|desmarcou|confirmaram|confirmou|vieram|veio|compareceram|compareceu)\b(.*)$/.exec(t);
-  return m ? `quem ${m[1] ?? ""}${VERBO_QUEM[m[2]]}${m[3]}` : t;
+  if (m) return `quem ${m[1] ?? ""}${VERBO_QUEM[m[2]]}${m[3]}`;
+  // "faltou alguém hoje?", "alguém desmarcou ontem?", "teve falta hoje?": também viram "quem faltou…"
+  // (antes abriam o cartão de MARCAR FALTA ou de CANCELAR para o paciente "alguem")
+  const a = /^(?:(?:alguem|algum (?:paciente|aluno)|alguma (?:paciente|aluna)) (nao )?(faltou|cancelou|desmarcou|confirmou|veio|compareceu)|(faltou|cancelou|desmarcou|veio|compareceu) (?:alguem|algum (?:paciente|aluno)|alguma (?:paciente|aluna))|(?:teve|houve|tem|tivemos) (?:alguma |algum )?(falta|faltas|cancelamento|cancelamentos|desmarcacao|desmarcacoes))\b(.*)$/.exec(t);
+  if (!a) return t;
+  const verbo = a[2] ?? a[3] ?? (/^falta/.test(a[4] ?? "") ? "faltou" : "cancelou");
+  return `quem ${a[1] ?? ""}${VERBO_QUEM[verbo] ?? verbo}${a[5]}`;
 }
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
@@ -389,6 +395,12 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const profAgenda = profissional ?? acharNaLista(t, ctx.profissionais, "") ;
   const telefone = /(\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4})/.exec(texto)?.[1] ?? null;
   const remover = [data?.trecho ?? "", hora?.trecho ?? "", servico ? trechoDaLista(t, servico) : "", profTrecho && profissional ? profTrecho[0].trim() : ""];
+  // "agenda dia 2 de janeiro", "agenda 02/01": só a data depois de "agenda" é pedido de VER a agenda
+  // (antes abria o cartão de AGENDAR sem paciente)
+  if (data && /^(?:(?:a|minha|nossa) )?agenda(?: d[aeo]| pra| para| no| na)?$/.test(t.replace(data.trecho, " ").replace(/\s+/g, " ").trim())) {
+    const ate = data.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : data.data;
+    return { tipo: "agenda", data: data.data, ate, profissional: null };
+  }
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
   if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
@@ -697,6 +709,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
       const ano = Number(hoje.slice(0, 4)) + (m < mesAtual ? 1 : 0);
       const base = `${ano}-${String(m).padStart(2, "0")}-`;
       return { tipo: "aniversariantes", data: `${base}01`, ate: `${base}${String(new Date(Date.UTC(ano, m, 0)).getUTCDate()).padStart(2, "0")}` };
+    }
+    // "aniversariantes da semana que vem": a semana seguinte inteira (antes mostrava os próximos 7 dias a partir de hoje)
+    if (data?.semana && /\b(?:semana que vem|proxima semana|semana seguinte)\b/.test(t)) {
+      return { tipo: "aniversariantes", data: data.data, ate: somaDias(data.data, 6) };
     }
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };

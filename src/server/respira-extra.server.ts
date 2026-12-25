@@ -452,7 +452,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .sort((a, b) => ((a.data_nascimento.slice(5) < i.data.slice(5) ? "1" : "0") + a.data_nascimento.slice(5)).localeCompare((b.data_nascimento.slice(5) < i.data.slice(5) ? "1" : "0") + b.data_nascimento.slice(5)));
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
       if (!lista.length) return { texto: `Nenhum aniversariante ${periodo}.`, sugestoes: [] };
-      const idade = (n: string) => Number(i.ate.slice(0, 4)) - Number(n.slice(0, 4)) - (n.slice(5) > i.ate.slice(5) ? 1 : 0);
+      // idade que completa no aniversário dentro do período (vale também quando o período atravessa o ano: 28/12 a 03/01)
+      const idade = (n: string) => Number((n.slice(5) >= i.data.slice(5) ? i.data : i.ate).slice(0, 4)) - Number(n.slice(0, 4));
       return {
         texto: `🎂 Aniversariantes ${periodo}:\n${lista.map((p) => `• ${p.data_nascimento.slice(8)}/${p.data_nascimento.slice(5, 7)} ${p.nome} (${idade(p.data_nascimento)} anos)`).join("\n")}`,
         sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar mensagem para ${p.nome}: Feliz aniversário, ${primeiro(p.nome)}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo pra você! 💙`),

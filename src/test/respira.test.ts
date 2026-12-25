@@ -911,3 +911,23 @@ describe("vistoria 25/12 00h: 'pacientes que…' e pacientes parados", () => {
     }
   });
 });
+
+describe("Respira — vistoria 25/12 01h", () => {
+  it.each([
+    ["Agenda dia 2 de janeiro", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-02" }],
+    ["Agenda 20/12", { tipo: "agenda", data: "2026-12-20", ate: "2026-12-20" }],
+    ["Faltou alguém hoje?", { tipo: "faltas", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Alguém faltou ontem?", { tipo: "faltas", data: "2026-12-11", ate: "2026-12-11" }],
+    ["Teve falta hoje?", { tipo: "faltas", data: "2026-12-12" }],
+    ["Alguém desmarcou hoje?", { tipo: "cancelados", data: "2026-12-12" }],
+    ["Algum aluno cancelou essa semana?", { tipo: "cancelados", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Veio alguém hoje?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Aniversariantes da semana que vem", { tipo: "aniversariantes", data: "2026-12-14", ate: "2026-12-20" }],
+    // comandos antigos continuam iguais
+    ["Agenda dia 2 pra Alice às 10", { tipo: "agendar", nome: "alice", hora: "10:00" }],
+    ["Alice faltou", { tipo: "status", status: "faltou", nome: "alice" }],
+    ["Cancelar Alice amanhã", { tipo: "cancelar", nome: "alice" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
