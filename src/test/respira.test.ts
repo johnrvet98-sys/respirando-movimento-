@@ -884,3 +884,30 @@ describe("vistoria 24/12 23h", () => {
     expect(interpretar("Faltas de ontem")).not.toHaveProperty("nome");
   });
 });
+
+describe("vistoria 25/12 00h: 'pacientes que…' e pacientes parados", () => {
+  it.each([
+    ["Pacientes que faltaram ontem", { tipo: "faltas", data: "2026-12-11", ate: "2026-12-11" }],
+    ["Pacientes que faltaram essa semana", { tipo: "faltas", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quais pacientes faltaram hoje?", { tipo: "faltas", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quantos alunos faltaram ontem?", { tipo: "faltas", data: "2026-12-11" }],
+    ["Pacientes que cancelaram essa semana", { tipo: "cancelados", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quais os pacientes que desmarcaram hoje?", { tipo: "cancelados", data: "2026-12-12" }],
+    ["Pacientes que não confirmaram amanhã", { tipo: "nao_confirmados", data: "2026-12-13" }],
+    ["Pacientes que vieram hoje", { tipo: "agenda", data: "2026-12-12" }],
+    ["Pacientes parados", { tipo: "inativos", dias: 30 }],
+    ["Quem está parado?", { tipo: "inativos", dias: 30 }],
+    ["Quais alunos estão parados há 60 dias?", { tipo: "inativos", dias: 60 }],
+    ["Marcar falta da Alice", { tipo: "status", status: "faltou", nome: "alice" }],
+    ["Cancelar a Alice amanhã", { tipo: "cancelar", nome: "alice" }],
+    ["Quantos pacientes temos?", { tipo: "pacientes_ativos" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("'pacientes que faltaram' não abre cartão de marcar falta nem de cancelar", () => {
+    for (const f of ["Pacientes que faltaram ontem", "Alunos que cancelaram essa semana", "Pacientes que confirmaram amanhã"]) {
+      expect(["status", "cancelar"]).not.toContain(interpretar(f).tipo);
+    }
+  });
+});

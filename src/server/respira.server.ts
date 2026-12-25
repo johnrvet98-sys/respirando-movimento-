@@ -71,7 +71,7 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
         .from("agendamentos")
         .select("id, inicio, fim, status, observacoes, pacientes(id, nome), profissionais(id, nome), servicos(nome)")
         .gte("inicio", localToISO(ini, "00:00"))
-        .lt("inicio", localToISO(fim, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(fim, 1), "00:00"))
         .order("inicio")
         .limit(80);
       if (e["paciente_id"]) q = q.eq("paciente_id", e["paciente_id"]);
@@ -104,7 +104,7 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
       if (e["profissional_id"]) jq = jq.eq("profissional_id", e["profissional_id"]);
       const [{ data: janelas }, { data: ocupados }, { data: profs }] = await Promise.all([
         jq,
-        db.from("agendamentos").select("profissional_id, inicio, fim").neq("status", "cancelado").gte("inicio", localToISO(data, "00:00")).lt("inicio", localToISO(data, "23:59")),
+        db.from("agendamentos").select("profissional_id, inicio, fim").neq("status", "cancelado").gte("inicio", localToISO(data, "00:00")).lt("inicio", localToISO(somaDiasIso(data, 1), "00:00")),
         db.from("profissionais").select("id, nome"),
       ]);
       if (!janelas?.length) return { aviso: "Nenhum horário de atendimento cadastrado para isso (Fisioterapeutas → Editar → Horários). Pode agendar mesmo assim num horário que o usuário escolher." };

@@ -334,9 +334,20 @@ function separarMensagem(original: string): { nome: string; texto: string } {
   return { nome: "", texto: "" };
 }
 
+// "pacientes que faltaram ontem", "alunos que cancelaram essa semana", "pacientes que não confirmaram":
+// vira "quem faltou ontem" etc. (antes abria o cartão de MARCAR FALTA ou de CANCELAR sem paciente)
+const VERBO_QUEM: Record<string, string> = {
+  faltaram: "faltou", faltou: "faltou", cancelaram: "cancelou", cancelou: "cancelou", desmarcaram: "cancelou", desmarcou: "cancelou",
+  confirmaram: "confirmou", confirmou: "confirmou", vieram: "veio", veio: "veio", compareceram: "compareceu", compareceu: "compareceu",
+};
+function quemFez(t: string): string {
+  const m = /^(?:(?:quais|quant[oa]s) (?:sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) (?:que )?|(?:quem sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) que )(nao )?(faltaram|faltou|cancelaram|cancelou|desmarcaram|desmarcou|confirmaram|confirmou|vieram|veio|compareceram|compareceu)\b(.*)$/.exec(t);
+  return m ? `quem ${m[1] ?? ""}${VERBO_QUEM[m[2]]}${m[3]}` : t;
+}
+
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
-  const t = norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente");
+  const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente"));
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
   const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam(?: (?:pra|para|pro))?) )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s))*$/.exec(t)?.[1];
@@ -691,7 +702,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "aniversariantes", ...r };
   }
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
-  if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
+  // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")
+  if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t)
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);

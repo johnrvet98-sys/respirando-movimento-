@@ -203,7 +203,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .select("id, inicio, status, pacientes(nome, telefone_e164), profissionais(nome)")
         .in("status", ["agendado", "solicitado"])
         .gte("inicio", localToISO(i.data, "00:00"))
-        .lt("inicio", localToISO(i.data, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(i.data, 1), "00:00"))
         .order("inicio");
       const lista = (data ?? []) as (Ag & { pacientes: { nome: string; telefone_e164: string | null } | null })[];
       if (!lista.length) return { texto: `Todos os atendimentos de ${diaTxt(i.data, hoje)} estão confirmados (ou não há atendimentos). 👍`, sugestoes: [] };
@@ -221,7 +221,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .select("id, inicio, paciente_id, pacientes(nome), profissionais(nome)")
         .eq("status", "compareceu")
         .gte("inicio", localToISO(i.data, "00:00"))
-        .lt("inicio", localToISO(i.ate, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"))
         .order("inicio");
       const lista = (ags ?? []) as { id: string; inicio: string; paciente_id: string; pacientes: { nome: string } | null; profissionais: { nome: string } | null }[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
@@ -264,7 +264,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
           .eq("paciente_id", p.id)
           .eq("status", "faltou")
           .gte("inicio", localToISO(i.data, "00:00"))
-          .lt("inicio", localToISO(i.ate, "23:59"))
+          .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"))
           .order("inicio", { ascending: false });
         const faltas = (dele ?? []) as Ag[];
         const quando = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
@@ -280,7 +280,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .select("id, inicio, status, pacientes(nome), profissionais(nome), servicos(nome)")
         .eq("status", "faltou")
         .gte("inicio", localToISO(i.data, "00:00"))
-        .lt("inicio", localToISO(i.ate, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"))
         .order("inicio");
       const lista = (data ?? []) as Ag[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
@@ -306,7 +306,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .select("id, inicio, status, pacientes(nome), profissionais(nome), servicos(nome)")
         .eq("status", "cancelado")
         .gte("inicio", localToISO(i.data, "00:00"))
-        .lt("inicio", localToISO(i.ate, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"))
         .order("inicio");
       const lista = (data ?? []) as Ag[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
@@ -582,7 +582,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .select("id, inicio, pacientes(nome, telefone_e164, consentimento_whatsapp_at)")
         .in("status", ["agendado", "confirmado"])
         .gte("inicio", localToISO(i.data, "00:00"))
-        .lt("inicio", localToISO(i.data, "23:59"))
+        .lt("inicio", localToISO(somaDiasIso(i.data, 1), "00:00"))
         .order("inicio");
       const lista = (data ?? []) as { id: string; inicio: string; pacientes: { nome: string; telefone_e164: string | null; consentimento_whatsapp_at: string | null } | null }[];
       if (!lista.length) return { texto: `Não há atendimentos ${diaTxt(i.data, hoje)}.`, sugestoes: [] };
@@ -697,7 +697,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const d = i.data;
       const admin = await ehAdmin(ctx);
       const [ags, pedidos, esperando, atrasadas, aniv, planos] = await Promise.all([
-        db.from("agendamentos").select("status").gte("inicio", localToISO(d, "00:00")).lt("inicio", localToISO(d, "23:59")).neq("status", "cancelado"),
+        db.from("agendamentos").select("status").gte("inicio", localToISO(d, "00:00")).lt("inicio", localToISO(somaDiasIso(d, 1), "00:00")).neq("status", "cancelado"),
         db.from("agendamentos").select("id", { count: "exact", head: true }).eq("status", "solicitado").gte("inicio", agora),
         db.from("leads").select("id, crm_etapas!inner(tipo)", { count: "exact", head: true }).not("aguardando_desde", "is", null).eq("crm_etapas.tipo", "aberta"),
         db.from("leads").select("id, crm_etapas!inner(tipo)", { count: "exact", head: true }).lt("proxima_acao_em", agora).eq("crm_etapas.tipo", "aberta"),
