@@ -464,7 +464,7 @@ export const EXEMPLOS = [
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
   "Pacientes em atraso",
-  "Quanto ganhamos essa semana?",
+  "Quanto a clínica faturou ontem?",
   "Quem pediu horário?",
   "Pacientes sem retorno",
   "Quando a Alice veio pela última vez?",
