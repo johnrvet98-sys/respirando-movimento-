@@ -1225,3 +1225,26 @@ describe("vistoria 25/12 15h: ano no financeiro, mensagem com 'que', 'quem atend
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 16h: cobranças em atraso e link de agendamento", () => {
+  it.each([
+    ["Cobranças em atraso", { tipo: "fin_vencidas" }],
+    ["Quem tem conta em atraso?", { tipo: "fin_vencidas" }],
+    ["Boletos em atraso", { tipo: "fin_vencidas" }],
+    ["Pacientes em atraso", { tipo: "fin_vencidas" }],
+    ["Link da Ana", { tipo: "link", nome: "ana" }],
+    ["O link da Ana Paula", { tipo: "link", nome: "ana paula" }],
+    ["Link pra Ana", { tipo: "link", nome: "ana" }],
+    ["Passa o link pra Ana", { tipo: "link", nome: "ana" }],
+    ["Link de agendamento do João", { tipo: "link", nome: "joao" }],
+    ["Mandar link de agendamento pra Ana", { tipo: "link", nome: "ana" }],
+    ["Mandar link dos exercícios pra Ana", { tipo: "abrir_aba_paciente", painel: "exercicios", nome: "ana" }],
+    ["Passa a Ana pra segunda às 9", { tipo: "remarcar", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+
+  it("'link do site' não vira paciente", () => {
+    expect(interpretar("Link do site").tipo).not.toBe("link");
+  });
+});

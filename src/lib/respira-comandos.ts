@@ -755,7 +755,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const n = nome(/\b(link|portal|acesso|ao|exercicios?|mand\w*|envi\w*|ger\w*|liber\w*|cri\w*)\b/g);
     if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
   }
-  if (/\blink\b/.test(t) && /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: nome(/\b(link|agendamento|agendar|online|mand\w*|envi\w*)\b/g) };
+  // "link da Ana", "passa o link pra Ana", "link de agendamento do João": mesmo cartão de Confirmar do envio do link
+  // (antes "link da Ana" caía em "não entendi" e "passa o link pra Ana" abria o cartão de REMARCAR sem paciente)
+  if (/\blink\b/.test(t) && (/\b(agend\w*|mand\w*|envi\w*|pass\w*)\b/.test(t) || /^(?:o )?link (?:de agendamento )?(?:d[ao]|pr[ao]|para(?: a| o)?) \w/.test(t) && !/^(?:o )?link (?:de agendamento )?(?:d[ao]|pr[ao]|para(?: a| o)?) (?:site|agenda|sistema|clinica|instagram|whatsapp|zap|pagina|app|aplicativo|formulario|google|maps|endereco|pix)\b/.test(t))) {
+    const n = nome(/\b(link|agendamento|agendar|agenda|online|mand\w*|envi\w*|pass\w*)\b/g);
+    if (n || /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: n };
+  }
   // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
   // que mostra quem recebe e quem fica de fora); antes não era entendido
   // "mandar lembrete pra Ana", "lembrar o Joaquim do horário": lembrete só do próximo horário desse paciente
@@ -809,7 +814,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
-  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
