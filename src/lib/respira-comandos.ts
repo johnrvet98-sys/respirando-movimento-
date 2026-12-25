@@ -486,7 +486,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
   }
   // "tem horário amanhã de manhã?", "temos horário na sexta?": horários livres (a pergunta começa por "tem")
-  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
+  // "agenda vazia amanhã?", "buracos na agenda", "janela na agenda da Carla": horários livres
+  // (antes "agenda vazia amanhã" abria o cartão de AGENDAR um paciente chamado "vazia")
+  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite) vazi[oa]|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
   if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
@@ -678,7 +680,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // "quantos pacientes ativos?", "total de pacientes ativos": contagem de cadastros ativos (só leitura; antes
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
-  if (/^(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b/.test(t)
+  if (/^(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b|^(?:(?:o )?total|(?:o )?numero|quantidade) de (?:pacientes|alunos|alunas|cadastros)(?: (?:cadastrad[oa]s|da clinica|no sistema|ao todo))?$|^quant[oa]s (?:pacientes|alunos|alunas|cadastros) (?:cadastrad[oa]s|no sistema|ao todo|na clinica)$/.test(t)
     && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
 
   // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
@@ -849,6 +851,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "escrever evolução da Alice", "nova evolução para o Joaquim": abre a aba Evoluções (nada é gravado);
   // antes mostrava a última evolução de um paciente chamado "escrever alice"
+  // "anotar na ficha da Ana: dor melhorou", "escrever no prontuário do Joaquim": abre a aba Evoluções do paciente
+  // (nada é gravado; antes abria a ficha de um paciente chamado "anotar ana: dor melhorou")
+  const anotarFicha = /^(?:anotar|anote|anota|escrever|escreva|registrar|registre|colocar|coloque|coloca) (?:isso |algo |uma nota |uma observacao )?(?:na|no) (?:ficha|prontuario) d[aoe] (?:paciente )?([a-z][a-z ]*?)(?: ?:.*)?$/.exec(t)?.[1];
+  if (anotarFicha) {
+    const n = limparNome(anotarFicha, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
+  }
   const novaEvolucao = /^(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
   if (novaEvolucao) {
     const n = limparNome(novaEvolucao, []);
@@ -857,7 +866,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "evoluções pendentes", "quem está sem evolução?", "evoluções atrasadas da semana": atendimentos com presença
   // e sem evolução (só leitura). Antes procurava um paciente chamado "pendentes"/"quem sem".
   // "falta evoluir", "quem falta evoluir?" também (antes abria o cartão de MARCAR FALTA de um paciente "evoluir")
-  if (/\b(?:evolu(?:c\w*|ir)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
+  // "quem ainda não fez evolução hoje?", "quem não evoluiu?": também (antes mostrava a última evolução do paciente "quem nao fez")
+  if (/\b(?:evolu(?:c\w*|ir|iu|i|imos|iram)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?|fez|fiz|fizemos|fizeram|escreveu|escrevi|escrevemos|registrou|registrei|lancou|lancei|evoluiu|evolui|evoluimos|evoluiram))\b/.test(t)
     && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };

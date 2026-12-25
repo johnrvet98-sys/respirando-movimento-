@@ -1132,3 +1132,23 @@ describe("vistoria 25/12 11h: 'quem remarcou?', 'quem não voltou', 'como foi ho
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 12h: evolução que ninguém fez, agenda vazia, anotar na ficha, total de pacientes", () => {
+  it.each([
+    ["Quem ainda não fez evolução hoje?", { tipo: "evolucoes_pendentes", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quem não evoluiu essa semana?", { tipo: "evolucoes_pendentes" }],
+    ["Evolução da Ana", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["Escrever evolução da Alice", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "alice" }],
+    ["Agenda vazia amanhã?", { tipo: "livres", data: "2026-12-13" }],
+    ["Tem buraco na agenda?", { tipo: "livres", data: "2026-12-12" }],
+    ["Horários vazios amanhã", { tipo: "livres", data: "2026-12-13" }],
+    ["Agendar Ana amanhã às 9", { tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "09:00" }],
+    ["Anotar na ficha da Ana: dor melhorou", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Escrever no prontuário do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["Ficha da Ana", { tipo: "abrir", nome: "ana" }],
+    ["Total de pacientes", { tipo: "pacientes_ativos" }],
+    ["Quantos pacientes cadastrados?", { tipo: "pacientes_ativos" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
