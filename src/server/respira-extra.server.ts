@@ -693,11 +693,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         admin && planos.count ? `💰 ${planos.count} mensalidade(s) vencida(s)` : "",
         (aniv.data ?? []).length ? `🎂 Aniversário: ${((aniv.data ?? []) as { nome: string }[]).map((p) => p.nome).join(", ")}` : "",
       ].filter(Boolean);
+      // Sem nada a resolver, diz isso com clareza (útil para "pendências?" / "o que tenho pendente?")
+      if (!pedidos.count && !esperando.count && !atrasadas.count && !(admin && planos.count)) linhas.push("✅ Nenhuma pendência: sem pedidos para aprovar, conversas esperando ou ações atrasadas.");
       const sug = [
         `Agenda de ${d === hoje ? "hoje" : `dia ${ddmm(d)}`}`,
         (st["agendado"] ?? 0) + (st["solicitado"] ?? 0) ? `Quem não confirmou ${d === hoje ? "hoje" : `dia ${ddmm(d)}`}?` : "",
         pedidos.count ? "Tem pedido para aprovar?" : "",
         esperando.count ? "Quem está esperando resposta?" : "",
+        atrasadas.count ? "Ações atrasadas no CRM" : "",
         admin && planos.count ? "Mensalidades vencidas" : "",
       ].filter(Boolean);
       const saudacao = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }).format(new Date());

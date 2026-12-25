@@ -568,6 +568,18 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "pacientes_novos", ...p };
   }
 
+  // "tem buraco na agenda amanhã?", "brechas na agenda da Ana": horários livres (só leitura; antes abria o
+  // cartão de AGENDAR um paciente chamado "buraco")
+  if (/\b(?:buracos?|brechas?|janelas?|espacos?|horarios? sobrando) (?:na|da|de) agenda\b|\bagenda (?:tem|com) (?:algum |alguma )?(?:buraco|brecha|espaco|janela)\b/.test(t)) {
+    return { tipo: "livres", data: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, ""), servico: acharNaLista(t, ctx.servicos) };
+  }
+
+  // "pendências", "o que tenho pendente?", "o que falta resolver hoje?": o resumo do dia já lista pedidos,
+  // conversas esperando, tarefas do CRM atrasadas e mensalidades vencidas (antes caía em "não entendi")
+  if (/^(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b/.test(t)) {
+    return { tipo: "resumo", data: data?.data ?? hoje };
+  }
+
   // Resumo
   if (/^(bom dia|boa tarde|boa noite|ola|oi)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
@@ -691,7 +703,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "evoluções pendentes", "quem está sem evolução?", "evoluções atrasadas da semana": atendimentos com presença
   // e sem evolução (só leitura). Antes procurava um paciente chamado "pendentes"/"quem sem".
-  if (/\bevoluc\w*/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
+  // "falta evoluir", "quem falta evoluir?" também (antes abria o cartão de MARCAR FALTA de um paciente "evoluir")
+  if (/\bevolu(?:c\w*|ir)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?))\b/.test(t)
     && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };

@@ -838,3 +838,22 @@ describe("vistoria 24/12 21h", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 24/12 22h", () => {
+  it.each([
+    ["Falta evoluir", { tipo: "evolucoes_pendentes" }],
+    ["Quem falta evoluir hoje?", { tipo: "evolucoes_pendentes" }],
+    ["A Alice faltou", { tipo: "status", status: "faltou", nome: "alice" }],
+    ["Tem buraco na agenda amanhã?", { tipo: "livres" }],
+    ["Brechas na agenda de sexta", { tipo: "livres" }],
+    ["A agenda tem algum espaço hoje?", { tipo: "livres" }],
+    ["Pendências", { tipo: "resumo" }],
+    ["Quais são as pendências de hoje?", { tipo: "resumo" }],
+    ["O que tenho pendente?", { tipo: "resumo" }],
+    ["O que falta resolver?", { tipo: "resumo" }],
+    ["Evoluções pendentes", { tipo: "evolucoes_pendentes" }],
+    ["Pagamentos pendentes", { tipo: "fin_nao_pagou" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
