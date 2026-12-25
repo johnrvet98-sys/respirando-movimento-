@@ -821,3 +821,20 @@ describe("vistoria 24/12 20h: leads do período, link de exercícios e lembretes
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 24/12 21h", () => {
+  it.each([
+    ["Quanto ganhei essa semana?", { tipo: "fin_recebido", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quanto a clínica faturou ontem?", { tipo: "fin_recebido", data: "2026-12-11", ate: "2026-12-11", rotulo: "ontem" }],
+    ["Quanto arrecadamos hoje", { tipo: "fin_recebido", data: "2026-12-12", rotulo: "hoje" }],
+    ["Quem pediu horário?", { tipo: "pedidos" }],
+    ["Quem solicitou agendamento?", { tipo: "pedidos" }],
+    ["Quem marcou hoje?", { tipo: "agenda" }],
+    ["Pacientes sem retorno", { tipo: "inativos", dias: 30 }],
+    ["Alunos que não voltaram", { tipo: "inativos", dias: 30 }],
+    ["Pacientes sem retorno há 60 dias", { tipo: "inativos", dias: 60 }],
+    ["Leads sem retorno", { tipo: "crm_atrasadas" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});

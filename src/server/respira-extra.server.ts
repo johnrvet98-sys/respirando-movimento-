@@ -475,7 +475,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const corte = localToISO(somaDiasIso(hoje, -i.dias), "00:00");
       const [{ data: pacs }, { data: ags }] = await Promise.all([
         db.from("pacientes").select("id, nome, telefone_e164").eq("ativo", true).limit(10000),
-        db.from("agendamentos").select("paciente_id, inicio, status").neq("status", "cancelado").gte("inicio", localToISO(somaDiasIso(hoje, -365), "00:00")).limit(20000),
+        db.from("agendamentos").select("paciente_id, inicio, status").neq("status", "cancelado").gte("inicio", localToISO(somaDiasIso(hoje, -365), "00:00")).order("inicio", { ascending: false }).limit(20000),
       ]);
       const ultimo = new Map<string, string>();
       const futuro = new Set<string>();
@@ -488,8 +488,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .sort((a, b) => ultimo.get(b.id)!.localeCompare(ultimo.get(a.id)!));
       if (!lista.length) return { texto: `Nenhum paciente parado há mais de ${i.dias} dias. 👏`, sugestoes: [] };
       return {
-        texto: `Pacientes sem atendimento há mais de ${i.dias} dias e sem nada marcado (${lista.length}):\n${lista.slice(0, 20).map((p) => `• ${p.nome} – último em ${fmtDate(ultimo.get(p.id)!)}`).join("\n")}${lista.length > 20 ? "\n…" : ""}`,
+        texto: `Pacientes sem atendimento há mais de ${i.dias} dias e sem nada marcado (${lista.length}):\n${lista.slice(0, 20).map((p) => `• ${p.nome} – último em ${fmtDate(ultimo.get(p.id)!)}`).join("\n")}${lista.length > 20 ? `\n…e mais ${lista.length - 20} na lista de Pacientes` : ""}`,
         sugestoes: lista.slice(0, 2).map((p) => `Mandar mensagem para ${p.nome}: Oi, ${primeiro(p.nome)}! Sentimos sua falta aqui na Respirando Movimento 💙 Vamos marcar um horário para continuar seu tratamento?`),
+        links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
       };
     }
     case "ultima_evolucao": {

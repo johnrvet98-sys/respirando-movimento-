@@ -464,6 +464,9 @@ export const EXEMPLOS = [
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
   "Pacientes em atraso",
+  "Quanto ganhamos essa semana?",
+  "Quem pediu horário?",
+  "Pacientes sem retorno",
   "Quando a Alice veio pela última vez?",
   "Próximo cliente",
   "Mostrar a Alice",
@@ -611,7 +614,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (recebemos|recebi|entrou|faturamos|faturei|ganhamos)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia)\b/.test(t)) {
+  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia)\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
@@ -627,7 +630,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem marcou hoje?", "quem agendou essa semana?": consulta (só leitura); antes abria o cartão de AGENDAR
   // para um paciente chamado "quem". "Quem marcou pelo site?" mostra os pedidos de agendamento online.
   if (/^quem (?:ja )?(?:marcou|agendou|pediu horario|solicitou)\b/.test(t)) {
-    if (/\b(?:site|online|internet|portal|link|app|aplicativo)\b/.test(t)) return { tipo: "pedidos" };
+    // "quem pediu horário?", "quem solicitou agendamento?": pedidos aguardando aprovação (antes mostrava a agenda)
+    if (/\b(?:site|online|internet|portal|link|app|aplicativo)\b/.test(t) || /^quem (?:ja )?(?:pediu horario|solicitou)\b/.test(t)) return { tipo: "pedidos" };
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: null };
   }
@@ -667,7 +671,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
   }
-  if (/\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
+  // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
+  if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|aparece\w*)\b|\breativar\b/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);
