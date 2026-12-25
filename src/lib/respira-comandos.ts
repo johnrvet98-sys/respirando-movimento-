@@ -567,7 +567,6 @@ export const EXEMPLOS = [
   "Aniversariantes de janeiro",
   "Lembretes de amanhã",
   "Mandar lembrete pra Ana",
-  "Como foi a semana?",
   "Abrir meu perfil",
   "Mandar mensagem para Alice: chego 10 min atrasado",
   "Quem está esperando resposta?",
