@@ -88,7 +88,7 @@ export function extrairTurno(t: string): Turno | null {
 }
 
 type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
-type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes";
+type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes" | "financeiro";
 
 const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp)(?:$| )/;
 const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp)(?:$|\s+)/iu;
@@ -455,7 +455,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
 
 function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
-  const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente"));
+  // "alunos/alunas" (Pilates) também: "alunos de amanhã" mostra a agenda. "Pacientes com sessão hoje" = agendados hoje.
+  const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
+    .replace(/\balun[oa]s\b/g, "pacientes")
+    .replace(/\bpacientes com (?:sessao|sessoes|atendimento|atendimentos|consulta|consultas|horario|horarios|aula|aulas)\b/g, "pacientes agendados"));
   // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
@@ -463,6 +466,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     && /\b(?:online|site|internet|pendentes?|aguardando|esperando aprovacao)\b/.test(semPrefixo)
     && !/\b(?:agend(?:ar|e|a)|marc(?:ar|e|a)|aprov(?:ar|e|a))\b/.test(semPrefixo)) {
     return { tipo: "pedidos" };
+  }
+  // "Ana pagou?", "a Ana já pagou?", "pagamentos da Ana", "financeiro do Joaquim": abre a aba Financeiro do
+  // paciente (só leitura; antes não entendia). "Quem pagou hoje?", "Ana não pagou" e "pagamento da Ana 200" seguem como antes.
+  const finPaciente = /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo)?$/.exec(semPrefixo)?.[1]
+    ?? /^(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
+  if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|dia|empresa|consultorio|studio|estudio)\b/.test(finPaciente)) {
+    const n = limparNome(finPaciente, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "financeiro", nome: n };
   }
   // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
   // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
@@ -688,6 +699,8 @@ export const EXEMPLOS = [
   "Abrir conversa com a Alice",
   "Quem marcou pelo site?",
   "Evoluções pendentes",
+  "A Alice já pagou?",
+  "Alunos de amanhã",
   "Quantos atendimentos fizemos esse mês?",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
@@ -1006,7 +1019,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
-  if (/\b(ultima )?evoluc\w*\b/.test(t)) return { tipo: "ultima_evolucao", nome: nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g) };
+  if (/\b(ultima )?evoluc\w*\b/.test(t)) {
+    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g);
+    if (n) return { tipo: "ultima_evolucao", nome: n };
+    // "Evoluções de hoje", "evoluções da semana", "evoluções": sem paciente, mostra as evoluções pendentes do período
+    // (antes pedia o nome de um paciente vazio)
+    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
+    return { tipo: "evolucoes_pendentes", ...p };
+  }
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
   // "histórico da Alice", "situação do Joaquim", "paciente Alice": também abrem a ficha

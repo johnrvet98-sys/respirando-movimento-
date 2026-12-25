@@ -51,7 +51,7 @@ async function ehClinico(ctx: Ctx) {
   return Boolean(data);
 }
 
-const ABAS_PACIENTE = { evolucoes: "Evoluções", documentos: "Documentos", avaliacoes: "Avaliações" } as const;
+const ABAS_PACIENTE = { evolucoes: "Evoluções", documentos: "Documentos", avaliacoes: "Avaliações", financeiro: "Financeiro" } as const;
 const ACESSO_CLINICO = "Esse recurso está disponível para a equipe clínica.";
 
 /** Resolve o paciente ou devolve a resposta de "não encontrei / qual deles". */
@@ -156,7 +156,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       };
     }
     case "abrir_aba_paciente": {
-      if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
+      // Financeiro é aba da equipe (recepção também vê); as outras são clínicas
+      if (i.aba !== "financeiro" && !(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
       const rotulo = i.aba === "assistente" ? rotulosPaineisClinicos[i.painel] : ABAS_PACIENTE[i.aba];
       const p = await paciente(ctx, i.nome, texto, (n) => `Abrir ${rotulo} do paciente ${n}`);
       if (ehResposta(p)) return p;

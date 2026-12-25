@@ -1354,3 +1354,44 @@ describe("Respira: fisioterapeutas, recibos, receber e próximo vago (vistoria 2
     expect(entenderComando("Qual o próximo horário vago da Dra Carla?", hoje, { servicos: [], profissionais: ["Dra Carla"] })).toMatchObject({ tipo: "proximo_livre", profissional: "Dra Carla" });
   });
 });
+
+describe("Respira — vistoria 25/12 20h", () => {
+  it.each([
+    ["Evoluções de hoje", { tipo: "evolucoes_pendentes", data: hoje, ate: hoje }],
+    ["Evoluções da semana", { tipo: "evolucoes_pendentes" }],
+    ["Evoluções", { tipo: "evolucoes_pendentes" }],
+  ])("%s sem paciente mostra as evoluções pendentes", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("'Evolução da Ana' continua mostrando a última evolução", () => {
+    expect(interpretar("Evolução da Ana")).toEqual({ tipo: "ultima_evolucao", nome: "ana" });
+  });
+
+  it.each([
+    ["Ana pagou?", "ana"],
+    ["A Ana já pagou?", "ana"],
+    ["O Joaquim acertou tudo?", "joaquim"],
+    ["Pagamentos da Ana", "ana"],
+    ["Abrir financeiro da Ana Júlia", "ana julia"],
+    ["Situação financeira da Maria", "maria"],
+  ])("%s abre o Financeiro do paciente", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome });
+  });
+
+  it.each([
+    ["Quem pagou hoje?", "fin_recebido"],
+    ["Ana não pagou", "fin_nao_pagou"],
+    ["Débitos da Ana", "fin_nao_pagou"],
+    ["Ana pagou 100 no débito", "pagamento"],
+  ])("%s continua como antes", (frase, tipo) => {
+    expect(interpretar(frase).tipo).toBe(tipo);
+  });
+
+  it.each([
+    ["Pacientes com sessão hoje", hoje],
+    ["Alunos de amanhã", "2026-12-13"],
+  ])("%s mostra a agenda do dia", (frase, data) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "agenda", data, ate: data });
+  });
+});
