@@ -444,6 +444,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const fim = mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate;
     return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate: fim, profissional: null };
   }
+  // "Como está a semana?", "Como fica a semana que vem?", "Como tá a próxima semana?": agenda da semana
+  // (antes "não entendi")
+  if (/^(?:e )?como (?:esta|ta|vai|fica|ficou|anda) (?:a )?(?:(?:minha|nossa) )?(?:agenda (?:d[aeo] |pra |para )?)?(?:essa |esta |a )?(?:semana(?: que vem)?|proxima semana)$/.test(t)) {
+    const d = extrairData(t, hoje) ?? { data: hoje };
+    return { tipo: "agenda", data: d.data, ate: somaDias(d.data, 6 - dow(d.data) || 6), profissional: null };
+  }
   const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -491,6 +497,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if ((novoSemVerbo || /\b(agend\w*|marc\w*|encaix\w*)\b/.test(t)) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
     const novo = /\b(novo|nova) paciente\b|\bpaciente (novo|nova)\b/.test(t);
     const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|encaix\w*|novo paciente|nova paciente|paciente novo|paciente nova)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
+    // "Como está a agenda amanhã?", "Ver agenda amanhã", "Agenda amanhã à tarde": "agenda" é o substantivo, sem
+    // paciente nem verbo de marcar; mostra a agenda (antes abria o cartão de AGENDAR sem paciente)
+    if (!nome && !novo && /\bagenda\b/.test(t) && !/\b(?:agend(?:ar|e|em|amos)|marc\w*|encaix\w*)\b/.test(t)) {
+      const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
+      return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
+    }
     return { tipo: "agendar", nome, novo, data: data?.data ?? null, hora: hora?.hora ?? null, servico, profissional, telefone: novo ? telefone : null };
   }
   if (/\b(agenda|atendimentos|pacientes de|quem (?:vem|tem))\b/.test(t)) {
@@ -740,7 +752,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
-  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia)\b/.test(t)) {

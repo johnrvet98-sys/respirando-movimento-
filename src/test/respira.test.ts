@@ -1097,3 +1097,20 @@ describe("vistoria 25/12 09h: leads esperando, confirmações pendentes e bloque
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 10h: 'como está a agenda amanhã', semana e débitos", () => {
+  it.each([
+    ["Como está a agenda amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["Ver agenda amanhã", { tipo: "agenda", data: "2026-12-13" }],
+    ["Agenda amanhã à tarde", { tipo: "agenda", data: "2026-12-13", turno: "tarde" }],
+    ["Como está a semana?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Como fica a semana que vem?", { tipo: "agenda", data: "2026-12-14", ate: "2026-12-19" }],
+    ["Débitos da Ana", { tipo: "fin_nao_pagou" }],
+    ["Dívidas", { tipo: "fin_nao_pagou" }],
+    ["Agendar Ana amanhã", { tipo: "agendar", nome: "ana", data: "2026-12-13" }],
+    ["Agende amanhã às 9", { tipo: "agendar", nome: "", hora: "09:00" }],
+    ["Ana pagou 100 no débito", { tipo: "pagamento", nome: "ana", valor: 100, forma: "debito" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});

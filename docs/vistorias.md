@@ -229,3 +229,9 @@
 - Corrigido: "Confirmações pendentes (de amanhã)" e "Pendentes de confirmação" abriam o cartão de CONFIRMAR um paciente chamado "pendentes"; agora mostram quem falta confirmar.
 - Melhoria: pedidos de bloqueio com dia ("Bloquear amanhã", "Bloquear sexta à tarde", "Preciso bloquear um horário") agora recebem a orientação de bloqueio com o botão da Agenda, em vez de "não entendi".
 - Respira aprendeu: "Tem lead esperando?", "Algum contato aguardando?", "Leads esperando" (antes "não entendi" ou busca de telefone do paciente "algum aguardando"). 1043 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.
+
+## 25/12/2026 10h (vistoria automática)
+- Verificado: último commit (f79c06e) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma reconexão normal às 12:38 UTC, código 500, voltou na hora); fila sem falhas e sem envios vencidos; nenhuma mensagem de WhatsApp com falha nas últimas 6h e nenhuma recebida nas últimas 24h (sem leads aguardando); sem ERROR/FATAL no Postgres desde 11:30 UTC; advisors de segurança iguais aos anteriores (4 RLS sem política, 10 funções security definer, proteção de senha vazada desligada).
+- Corrigido: "Como está a agenda amanhã?", "Ver agenda amanhã", "Me mostra a agenda amanhã", "Agenda amanhã à tarde" e "Agenda amanhã com a Carla" abriam o cartão de AGENDAR sem paciente; agora mostram a agenda do dia (com turno/profissional quando citados). "Agendar/Agende amanhã às 9" continua abrindo o cartão de agendar.
+- Melhoria: "Como está a semana?", "Como fica a semana que vem?", "Como tá a próxima semana?" mostram a agenda da semana (antes "não entendi").
+- Respira aprendeu: "Débitos da Ana", "Dívidas", "Dívida da Ana" mostram quem está com pagamento em aberto (antes "não entendi"); "pagou no débito" segue registrando pagamento. 1184 frases comparadas antes/depois: só mudaram as pretendidas; testes novos em src/test/respira.test.ts.
