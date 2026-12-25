@@ -1063,3 +1063,20 @@ describe("vistoria 25/12 07h: pedidos online, encaixe, agendamentos do dia e des
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 08h: 'não vem' desmarca, 'me leva pro' navega, nomes sem 'já'/'como'", () => {
+  it.each([
+    ["A Ana não vem amanhã", { tipo: "cancelar", nome: "ana", data: "2026-12-13" }],
+    ["O Joaquim não pode vir amanhã", { tipo: "cancelar", nome: "joaquim", data: "2026-12-13" }],
+    ["A Alice avisou que não vem", { tipo: "cancelar", nome: "alice", data: null }],
+    ["Quem não vem há 30 dias?", { tipo: "inativos", dias: 30 }],
+    ["Pacientes que não vem", { tipo: "inativos", dias: 30 }],
+    ["Me leva pro CRM", { tipo: "navegar", pagina: "crm" }],
+    ["Me leve ao financeiro", { tipo: "navegar", pagina: "financeiro" }],
+    ["Quero ir para os pacientes", { tipo: "navegar", pagina: "pacientes" }],
+    ["Marcar a Ana como presente", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["A Alice já chegou", { tipo: "status", status: "compareceu", nome: "alice" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});

@@ -111,7 +111,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
 
   // "voltar ao início", "página inicial", "ir pro CRM", "voltar para a agenda": navegação (antes "não entendi")
   if (/^(?:(?:a )?(?:pagina|tela) (?:inicial|principal)|painel inicial)$/.test(pedido)) return { tipo: "navegar", pagina: "inicio" };
-  const voltarPara = /^(?:voltar|volte|volta|ir|va|vai)(?: (?:para|pra|pro|ao|a|para o|para a|pra o|pra a|no|na))? (?:o |a |os )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|configuracoes|meu perfil)$/.exec(pedido)?.[1];
+  // "me leva pro CRM", "leve-me à agenda", "quero ir para os pacientes": mesma navegação (antes "me leva pro CRM" caía na ajuda)
+  const voltarPara = /^(?:voltar|volte|volta|ir|va|vai|(?:me )?(?:leva|leve|levar)(?: me)?|quero ir)(?: (?:para|pra|pro|ao|a|para o|para a|pra o|pra a|no|na))? (?:o |a |os )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|configuracoes|meu perfil)$/.exec(pedido)?.[1];
   if (voltarPara) return { tipo: "navegar", pagina: voltarPara === "zap" ? "whatsapp" : voltarPara as PaginaRespira };
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
@@ -296,7 +297,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe manha tarde noite cedo ainda pacote atraso atrasado atrasada").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -809,6 +810,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     }
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
+  }
+  // "a Ana não vem amanhã", "o Joaquim não pode vir hoje", "a Alice avisou que não vem sexta": desmarcar ESSE
+  // atendimento (sempre pelo cartão de Confirmar). Antes caía na lista de pacientes inativos.
+  const naoVem = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir)\b(?! mais\b)/.exec(t)?.[1];
+  if (naoVem && !/^(?:quem|quant|pacientes?|alun[oa]s?|os|as|ninguem|alguem|gente|ele|ela|eles|elas|voce|eu)\b|\b(?:que|ha|faz)\b/.test(naoVem)) {
+    const n = limparNome(naoVem, [data?.trecho ?? ""]);
+    if (n) return { tipo: "cancelar", nome: n, data: data?.data ?? null };
   }
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
   // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")
