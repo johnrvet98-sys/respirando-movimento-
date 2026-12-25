@@ -103,7 +103,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
   if (/^(?:tchau|tchauzinho|xau|ate (?:amanha|mais|logo|depois|segunda|a proxima)|bom (?:trabalho|descanso|fim de semana)|boa semana|fui)(?: (?:respira|pra voce|para voce|entao))*$/.test(pedido)) return { tipo: "despedida" };
   // "bloquear a agenda sexta à tarde", "fechar a agenda", "folga na sexta": a Respira ainda não bloqueia horários;
   // antes preparava o cartão de AGENDAR para um paciente chamado "bloquear tarde"/"fechar"
-  if (/^(?:bloque\w*|trav\w*) (?:a |o |os |as |minha |meus |meu )?(?:agenda|horarios?|periodo|dia|tarde|manha)\b/.test(pedido)
+  // "bloquear amanhã", "bloquear sexta à tarde", "preciso bloquear um horário": mesma resposta (antes "não entendi")
+  if (/^(?:preciso |vou |quero )?(?:bloque\w*|trav\w*) (?:a |o |os |as |um |uma |minha |meus |meu |esse |este |essa |esta )?(?:agenda|horarios?|periodo|dia|tarde|manha|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(pedido)
     || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
     || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)) {
     return { tipo: "bloquear_agenda" };
@@ -757,6 +758,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "tem mensagem nova?", "chegou mensagem no zap?", "mensagens novas": quem está esperando resposta (antes "não entendi")
   if (/^(?:(?:tem|chegou|chegaram|ha) )?(?:alguma |algum |nova |novas )?(?:mensage(?:m|ns)|msgs?)(?: nova?s?)?(?: no (?:whatsapp|whats|zap))?$/.test(t) && /\b(?:tem|chegou|chegaram|ha|alguma|algum|nova|novas)\b/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
+  // "tem lead esperando?", "algum contato aguardando?", "leads esperando": quem espera resposta (antes "não entendi")
+  if (/^(?:(?:tem|temos|ha|existe) )?(?:algum |alguma |novos? )?(?:leads?|contatos?|conversas?) (?:esperando|aguardando|parad[oa]s? esperando)(?: (?:ai|agora|ainda|no (?:whatsapp|whats|zap|crm)))*$/.test(t)) return { tipo: "crm_esperando" };
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
   // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
   // "quem marcou hoje?", "quem agendou essa semana?": consulta (só leitura); antes abria o cartão de AGENDAR
@@ -867,7 +870,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
   }
   // "confirmações de amanhã": lista de quem falta confirmar (antes abria cartão de CONFIRMAR sem paciente)
-  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfalta(?:m)? confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
+  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfalta(?:m)? confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: pendentes?| em aberto| abertas?| que faltam)?(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)|^(?:(?:os|as|quem (?:esta|ta|estao|tao)) )?pendentes? (?:de|da) confirmac\w*/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
   if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
     return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };

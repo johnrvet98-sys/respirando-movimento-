@@ -1080,3 +1080,20 @@ describe("vistoria 25/12 08h: 'não vem' desmarca, 'me leva pro' navega, nomes s
     expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 25/12 09h: leads esperando, confirmações pendentes e bloquear dia", () => {
+  it.each([
+    ["Tem lead esperando?", { tipo: "crm_esperando" }],
+    ["Algum contato aguardando?", { tipo: "crm_esperando" }],
+    ["Leads esperando", { tipo: "crm_esperando" }],
+    ["Confirmações pendentes de amanhã", { tipo: "nao_confirmados", data: "2026-12-13" }],
+    ["Pendentes de confirmação", { tipo: "nao_confirmados", data: "2026-12-13" }],
+    ["Bloquear sexta à tarde", { tipo: "bloquear_agenda" }],
+    ["Bloquear amanhã", { tipo: "bloquear_agenda" }],
+    ["Preciso bloquear um horário", { tipo: "bloquear_agenda" }],
+    ["Leads novos", { tipo: "crm_novos" }],
+    ["A Ana confirmou", { tipo: "status", status: "confirmado", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
