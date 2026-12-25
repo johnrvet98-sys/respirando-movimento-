@@ -497,7 +497,6 @@ export const EXEMPLOS = [
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
-  "Passa a Ana para quinta às 10h",
   "Cancelar Joaquim Vilela amanhã",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
