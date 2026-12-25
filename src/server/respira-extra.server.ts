@@ -254,6 +254,27 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
       };
     case "faltas": {
+      // "quantas faltas a Alice tem?": só as faltas desse paciente no período (só leitura)
+      if (i.nome) {
+        const p = await paciente(ctx, i.nome, texto, (n) => `Faltas de ${n}`);
+        if (ehResposta(p)) return p;
+        const { data: dele } = await db
+          .from("agendamentos")
+          .select("id, inicio, status, servicos(nome)")
+          .eq("paciente_id", p.id)
+          .eq("status", "faltou")
+          .gte("inicio", localToISO(i.data, "00:00"))
+          .lt("inicio", localToISO(i.ate, "23:59"))
+          .order("inicio", { ascending: false });
+        const faltas = (dele ?? []) as Ag[];
+        const quando = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+        if (!faltas.length) return { texto: `${p.nome} não faltou nenhuma vez ${quando}. 🎉`, sugestoes: [`Quando ${p.nome} veio pela última vez?`], links: [fichaLink(p)] };
+        return {
+          texto: `${p.nome} faltou ${faltas.length === 1 ? "1 vez" : `${faltas.length} vezes`} ${quando}:\n${faltas.slice(0, 15).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${faltas.length > 15 ? `\n• … e mais ${faltas.length - 15}` : ""}`,
+          sugestoes: [`Telefone de ${p.nome}`, `Horários de ${p.nome}`],
+          links: [fichaLink(p)],
+        };
+      }
       const { data } = await db
         .from("agendamentos")
         .select("id, inicio, status, pacientes(nome), profissionais(nome), servicos(nome)")

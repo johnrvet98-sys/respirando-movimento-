@@ -19,7 +19,7 @@ export type Intencao =
   | { tipo: "proximo_livre"; profissional: string | null; servico: string | null }
   | { tipo: "status"; status: "confirmado" | "faltou" | "compareceu"; nome: string; data: string | null }
   | { tipo: "nao_confirmados"; data: string }
-  | { tipo: "faltas"; data: string; ate: string }
+  | { tipo: "faltas"; data: string; ate: string; nome?: string }
   | { tipo: "cancelados"; data: string; ate: string }
   | { tipo: "pedidos" }
   | { tipo: "aprovar"; nome: string }
@@ -158,7 +158,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
   }
   // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
-  if (/^(?:mensagens nao lidas|conversas(?: do whatsapp)?|quem mandou mensagem)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
+  // "quantas mensagens não lidas?", "tem mensagem não lida?": abre o WhatsApp (antes "não entendi")
+  if (/^(?:(?:quant[oa]s|tem|ha|alguma) )?(?:mensage(?:m|ns) nao lidas?|conversas(?: do whatsapp)?|quem mandou mensagem)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
   const abaSemVerbo = /^(?:os |as |o |a )?(documentos?|avaliacoes|avaliacao|fichas? de avaliacao|exercicios|plano de exercicios|acompanhamento(?: funcional)?|mapa corporal|escalas e medidas|prontuario) (?:d[ao] (?:paciente )?|de paciente )([a-z][a-z ]+)$/.exec(pedido);
   if (!destino && abaSemVerbo?.[1] && abaSemVerbo[2] && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|ombro|joelho|coluna|lombar|quadril|tornozelo|punho|cotovelo|cervical)\b/.test(abaSemVerbo[2])) {
@@ -397,7 +398,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?))\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\bagenda (de|do|da)\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -636,6 +637,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // CRM
   // "mensagens para responder", "conversas não respondidas", "quem falta responder": quem está esperando resposta
+  // "tem mensagem nova?", "chegou mensagem no zap?", "mensagens novas": quem está esperando resposta (antes "não entendi")
+  if (/^(?:(?:tem|chegou|chegaram|ha) )?(?:alguma |algum |nova |novas )?(?:mensage(?:m|ns)|msgs?)(?: nova?s?)?(?: no (?:whatsapp|whats|zap))?$/.test(t) && /\b(?:tem|chegou|chegaram|ha|alguma|algum|nova|novas)\b/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) respondid[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia
   // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
@@ -652,6 +655,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };
   // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
   // "leads da semana" caía em "não entendi")
+  // "quantos leads esse mês?", "quantos contatos novos essa semana?": leads do período (antes "não entendi")
+  if (/^quant[oa]s (?:leads?|contatos(?: nov[oa]s)?|novos contatos)\b/.test(t) && !/\bmover\b/.test(t)) {
+    return /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
+  }
   if (/^(?:os )?(?:leads?|contatos)(?: nov[oa]s| que (?:chegaram|entraram))? (?:d[ao]|dessa|desta|nesta|nessa|deste|neste|no|na) (?:semana|mes)\b/.test(t) && !/\bmover\b/.test(t)) {
     return { tipo: "crm_novos", ...periodoPassado(t, hoje, data) };
   }
@@ -743,6 +750,15 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\bfaltos[oa]s?\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
     return { tipo: "faltas", ...p };
+  }
+  // "quantas faltas a Alice tem?", "faltas do Joaquim", "quantas vezes a Alice faltou?": faltas DESSE paciente
+  // (antes mostrava as faltas da clínica no dia). Sem período: últimos 90 dias.
+  const faltasDe = /^(?:quant[oa]s |(?:as |ver |mostr(?:ar|e|a) (?:as )?)?)faltas (?:d[aoe] |(?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:ja )?(?:tem|teve|tem tido))?(?: (?:na|nesta|nessa|essa|esta|no|neste|nesse|este|esse) (?:semana|mes))?$/.exec(t)?.[1]
+    ?? /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:faltou|falta)\b/.exec(t)?.[1];
+  if (faltasDe && !/\b(?:hoje|amanha|ontem|anteontem|semana|mes|dia|clinica|pilates|fisioterapia|pacientes|alunos|alunas|gente|quem|segunda|terca|quarta|quinta|sexta|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^\d/.test(faltasDe) && !acharNaLista(faltasDe, ctx.profissionais)) {
+    const n = limparNome(faltasDe, []);
+    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -89), ate: hoje };
+    if (n) return { tipo: "faltas", ...p, nome: n };
   }
   // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
   if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {

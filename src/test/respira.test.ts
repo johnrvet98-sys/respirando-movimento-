@@ -857,3 +857,30 @@ describe("vistoria 24/12 22h", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 24/12 23h", () => {
+  it.each([
+    ["O que tem na agenda hoje?", { tipo: "agenda", data: "2026-12-12" }],
+    ["O que tem na minha agenda amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+    ["Agenda a Alice amanhã às 10h", { tipo: "agendar", nome: "alice", hora: "10:00" }],
+    ["Quantas faltas a Alice tem?", { tipo: "faltas", nome: "alice", data: "2026-09-14", ate: "2026-12-12" }],
+    ["Faltas do Joaquim Vilela no mês", { tipo: "faltas", nome: "joaquim vilela", data: "2026-12-01" }],
+    ["Quantas vezes a Alice faltou?", { tipo: "faltas", nome: "alice" }],
+    ["Faltas de ontem", { tipo: "faltas", data: "2026-12-11", ate: "2026-12-11" }],
+    ["Faltas da semana", { tipo: "faltas", data: "2026-12-06", ate: "2026-12-12" }],
+    ["A Alice faltou?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Marcar falta da Alice", { tipo: "status", status: "faltou", nome: "alice" }],
+    ["Quantos leads esse mês?", { tipo: "crm_novos", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Quantos contatos novos essa semana?", { tipo: "crm_novos" }],
+    ["Tem mensagem nova?", { tipo: "crm_esperando" }],
+    ["Chegou mensagem no zap?", { tipo: "crm_esperando" }],
+    ["Quantas mensagens não lidas?", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Mandar mensagem para Alice: oi", { tipo: "mensagem", nome: "alice", texto: "oi" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("faltas da clínica no dia não levam nome de paciente", () => {
+    expect(interpretar("Faltas de ontem")).not.toHaveProperty("nome");
+  });
+});
