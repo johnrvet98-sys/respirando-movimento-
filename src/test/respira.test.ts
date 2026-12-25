@@ -1248,3 +1248,33 @@ describe("vistoria 25/12 16h: cobranças em atraso e link de agendamento", () =>
     expect(interpretar("Link do site").tipo).not.toBe("link");
   });
 });
+
+describe("Respira: telefone sem 'para', mensagem sem texto e biblioteca sem verbo (vistoria 25/12 17h)", () => {
+  it.each([
+    ["Atualizar telefone da Ana 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["Atualizar telefone da Ana (31) 99999-8888", { tipo: "atualizar_telefone", nome: "ana", telefone: "(31) 99999-8888" }],
+    ["Trocar celular do Joaquim 31 98888 7777", { tipo: "atualizar_telefone", nome: "joaquim", telefone: "31 98888 7777" }],
+    ["Atualizar telefone da Ana para 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["Mandar mensagem pra Ana", { tipo: "mensagem", nome: "ana", texto: "" }],
+    ["Mensagem pra Ana Silva", { tipo: "mensagem", nome: "ana silva", texto: "" }],
+    ["Mandar mensagem pra Ana: chego 10 min atrasada", { tipo: "mensagem", nome: "ana", texto: "chego 10 min atrasada" }],
+    ["Manda um zap pro Joaquim: chego já", { tipo: "mensagem", nome: "joaquim", texto: "chego já" }],
+    ["Exercícios de ombro", { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "ombro" }],
+    ["Protocolos de joelho", { tipo: "buscar_biblioteca", modulo: "Protocolos", busca: "joelho" }],
+    ["Testes para lombar", { tipo: "buscar_biblioteca", modulo: "Testes especiais", busca: "lombar" }],
+    ["Escalas de dor", { tipo: "buscar_biblioteca", modulo: "Escalas clínicas", busca: "dor" }],
+    ["Biblioteca de exercícios", { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "" }],
+    ["Exercícios da Ana", { tipo: "abrir_aba_paciente", painel: "exercicios", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado as Partial<Intencao>);
+  });
+
+  it("a resposta depois de 'mandar mensagem pra Ana' vira o texto (passa pelo cartão de Confirmar)", () => {
+    const comando = completarComandoRespira("Amanhã não vai ter aula", "Mandar mensagem pra Ana");
+    expect(interpretar(comando)).toMatchObject({ tipo: "mensagem", nome: "ana", texto: "Amanhã não vai ter aula" });
+    expect(completarComandoRespira("deixa", "Mandar mensagem pra Ana")).toBe("deixa");
+    expect(completarComandoRespira("Agenda de amanhã", "Mandar mensagem pra Ana")).toBe("Agenda de amanhã");
+    expect(completarComandoRespira("Oi", "Mandar link pra Ana")).toBe("Oi");
+    expect(completarComandoRespira("Oi", "Mandar mensagem pra Ana: tudo bem?")).toBe("Oi");
+  });
+});

@@ -554,6 +554,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
 
     // ------------------------------------------------------------ WhatsApp
     case "mensagem": {
+      if (i.nome && !i.texto) return { texto: `O que você quer dizer para ${i.nome.replace(/\b\w/g, (c) => c.toUpperCase())}? Escreva só o texto; antes de enviar aparece o cartão para você confirmar.`, sugestoes: [] };
       if (!i.nome || !i.texto) return { texto: "Diga para quem e o quê. Ex.: “Mandar mensagem para Alice: chego 10 minutos atrasado”.", sugestoes: [] };
       const p = await paciente(ctx, i.nome, texto, (n) => trocarNome(texto, i.nome, n));
       if (ehResposta(p)) {

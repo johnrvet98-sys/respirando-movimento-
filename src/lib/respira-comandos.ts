@@ -130,7 +130,11 @@ function comandoInterno(original: string, t: string): Intencao | null {
       .replace(/[, ]+por favor[.!?]*$/iu, "").replace(ATUALIZAR_TELEFONE_ORIGINAL, "")
       .replace(/^d[aoe]\s+/iu, "")
       .replace(/^paciente\s+/iu, "");
-    const [nome = "", telefone] = complemento.split(/\s+(?:para|pra|pro)\b\s*/iu, 2);
+    let [nome = "", telefone] = complemento.split(/\s+(?:para|pra|pro)\b\s*/iu, 2);
+    // "Atualizar telefone da Ana 31 99999-8888" (sem "para"): o número no fim é o telefone novo
+    // (antes o número entrava no nome e a Respira perguntava o telefone de novo)
+    const noFim = telefone === undefined ? /^(.*?)[\s,:]+(\+?\(?\d[\d() .-]{7,}\d)[.!?]*$/u.exec(nome) : null;
+    if (noFim?.[1] && noFim[2]) [nome, telefone] = [noFim[1], noFim[2]];
     return { tipo: "atualizar_telefone", nome: norm(nome), telefone: telefone?.trim().replace(/[!?]+$/, "") || null };
   }
 
@@ -203,14 +207,43 @@ function comandoInterno(original: string, t: string): Intencao | null {
     return { tipo: "buscar_biblioteca", modulo, busca: busca[2] ?? "" };
   }
 
+  // "Exercícios de ombro", "Protocolos de joelho", "Testes para lombar", "Biblioteca de exercícios": busca na
+  // biblioteca sem o verbo (antes "não entendi"). "Exercícios da Ana" continua abrindo a aba do paciente.
+  const semVerbo = /^(?:(?:a )?biblioteca (?:clinica )?(?:de |dos |das )?)?(protocolos?|testes?(?: especiais)?|exercicios?|escalas?(?: clinicas)?|guias?(?: rapidos)?)(?: (de|do|da|para|pra|pro|sobre|no|na) (.+))?$/.exec(pedido);
+  const daBiblioteca = /^(?:a )?biblioteca\b/.test(pedido);
+  if (semVerbo?.[1] && (daBiblioteca || semVerbo[3])
+    && (daBiblioteca || !semVerbo[1].startsWith("exercicio") || /^(?:para|pra|pro|sobre)$/.test(semVerbo[2] ?? "") || TEMA_CLINICO.test(semVerbo[3] ?? ""))) {
+    const [categoria] = semVerbo[1].split(" ");
+    const modulo = categoria?.startsWith("protocolo") ? "Protocolos"
+      : categoria?.startsWith("teste") ? "Testes especiais"
+      : categoria?.startsWith("exercicio") ? "Exercícios"
+      : categoria?.startsWith("escala") ? "Escalas clínicas" : "Guias rápidos";
+    return { tipo: "buscar_biblioteca", modulo, busca: semVerbo[3] ?? "" };
+  }
+
   const assunto = /^(?:procure|procurar|busque|buscar|pesquise|pesquisar|encontre|encontrar) (?:na biblioteca(?: clinica)? (?:por )?(.+)|(.+) na biblioteca(?: clinica)?)$/.exec(pedido);
   return assunto ? { tipo: "buscar_biblioteca", modulo: null, busca: assunto[1] || assunto[2] || "" } : null;
 }
 
-/** Completa a troca de telefone quando a equipe responde apenas com o número. */
+const TEMA_CLINICO = /\b(?:ombros?|joelhos?|coluna|lombar|lombalgia|quadril|tornozelos?|punhos?|cotovelos?|cervical|toracica|pes?|maos?|core|gluteos?|abdom\w*|respirac\w*|respiratori\w*|postura\w*|equilibrio|alongamentos?|fortalecimento|mobilidade|gestantes?|idosos?|escoliose|hernia|tendinite|tendinopatia|fascite|avc|parkinson|dor|dores|ciatico|ciatalgia|lca|menisco|manguito|entorse|fratura\w*|pos operatorio)\b/;
+
+// "Mandar mensagem pra Ana" sem o texto: a Respira pergunta o que dizer e a próxima resposta vira o texto
+const RESPOSTA_NAO_E_TEXTO = /^(?:nao|cancela|cancelar|deixa|deixa pra la|esquece|esquece isso|nada|ok|tchau)$|^(?:mand|envi|agend|marc|remarc|cancel|desmarc|abr|mostr|quem |quant|quais |agenda\b|atualiz|lembr|link\b|ajuda|obrigad|valeu)/;
+function mensagemSemTexto(anterior: string): string | null {
+  const t = norm(anterior);
+  if (!/\b(?:mensagem|msg|whats\w*|zap)\b/.test(t) || /\b(?:link|lembretes?)\b/.test(t)) return null;
+  if (!/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) && !/^(?:uma )?(?:mensagem|msg) (para|pra|pro) (?!(?:a )?respira\b)[a-z]/.test(t)) return null;
+  const m = separarMensagem(anterior);
+  return m.nome && !m.texto ? m.nome : null;
+}
+
+/** Completa a troca de telefone quando a equipe responde apenas com o número, e a mensagem sem texto. */
 export function completarComandoRespira(ultima: string, anterior: string | undefined): string {
   const resposta = ultima.trim();
-  if (!anterior || !NUMERO_DIGITADO.test(resposta)) return ultima;
+  if (!anterior) return ultima;
+  const para = mensagemSemTexto(anterior);
+  if (para && resposta && !RESPOSTA_NAO_E_TEXTO.test(norm(resposta))) return `Mandar mensagem para ${para}: ${resposta}`;
+  if (!NUMERO_DIGITADO.test(resposta)) return ultima;
   const pedido = comandoInterno(anterior, norm(anterior));
   return pedido?.tipo === "atualizar_telefone" && pedido.nome && !pedido.telefone
     ? `Atualizar telefone de ${pedido.nome} para ${resposta}`
@@ -349,7 +382,7 @@ function numeroPalavra(s: string): number | null {
 
 /** "para Alice: texto" / "pra Alice dizendo que texto" — usa o texto original para manter maiúsculas e acentos. */
 function separarMensagem(original: string): { nome: string; texto: string } {
-  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:(?:mand\w*|envi\w*|escrev\w*)\s+|(?=mensagem|msg))(?:uma\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
+  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:(?:mand\w*|envi\w*|escrev\w*)\s+|(?=mensagem|msg))(?:uma?\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
   const m = /^(?:para|pra|pro|ao|à|a)\s+(.+?)(?:\s*[:\-–]\s*|\s+(?:dizendo|falando|avisando|perguntando)(?:\s+que)?\s+)([\s\S]+)$/i.exec(semComando);
   // "para a Ana: oi": sem o artigo no nome (antes procurava "a ana" e não achava leads do CRM)
   if (m?.[1] && m[2]) return { nome: m[1].trim().replace(/^(?:a|o)\s+(?=\S)/i, ""), texto: m[2].trim() };
@@ -357,6 +390,9 @@ function separarMensagem(original: string): { nome: string; texto: string } {
   // (antes o cartão abria sem paciente e sem texto)
   const q = /^(?:para|pra|pro|ao|à|a)\s+(?:(?:a|o)\s+)?(.+?)\s+que\s+([\s\S]+)$/i.exec(semComando);
   if (q?.[1] && q[2]) return { nome: q[1].trim(), texto: q[2].trim() };
+  // "mandar mensagem pra Ana" (sem o texto): guarda só o nome; a Respira pergunta o que escrever
+  const s = /^(?:para|pra|pro|ao|à|a)\s+(?:(?:a|o)\s+)?(?:paciente\s+)?([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+){0,3})\s*[.!?]*$/i.exec(semComando.trim());
+  if (s?.[1] && !/^(?:respira|mim|ela|ele|eles|elas|todos|todas|geral)$/i.test(s[1])) return { nome: s[1].trim(), texto: "" };
   return { nome: "", texto: "" };
 }
 
