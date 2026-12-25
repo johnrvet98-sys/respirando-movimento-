@@ -1018,3 +1018,26 @@ describe("vistoria 25/12 05h: faturamento por mês, WhatsApp e quem está agora"
     expect(interpretar("Quantas sessões faltam pra Alice?")).toMatchObject({ tipo: "consultar_paciente", nome: "alice" });
   });
 });
+
+describe("vistoria 25/12 06h: ficha com verbo, remarcar falado e novo paciente", () => {
+  it.each([
+    ["Ver histórico da Ana", { tipo: "abrir", nome: "ana" }],
+    ["Mostrar os dados da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Me mostra o CPF da Alice", { tipo: "abrir", nome: "alice" }],
+    ["Mostre o histórico do Joaquim", { tipo: "abrir", nome: "joaquim" }],
+    ["Passa a Ana para quinta às 10h", { tipo: "remarcar", nome: "ana", data: "2026-12-17", hora: "10:00" }],
+    ["Joga o Joaquim pra sexta", { tipo: "remarcar", nome: "joaquim", data: "2026-12-18", hora: null }],
+    ["Empurra a Alice pra segunda às 9", { tipo: "remarcar", nome: "alice", data: "2026-12-14", hora: "09:00" }],
+    ["Novo paciente", { tipo: "cadastrar_paciente" }],
+    ["Nova aluna", { tipo: "cadastrar_paciente" }],
+    ["Mostrar os dados da clínica", { tipo: "ajuda" }],
+  ])("%s", (frase, esperado) => expect(interpretar(frase)).toMatchObject(esperado));
+
+  it("comandos antigos parecidos continuam iguais", () => {
+    expect(interpretar("Me passa o telefone da Ana")).toMatchObject({ tipo: "telefone", nome: "ana" });
+    expect(interpretar("Novo paciente Pedro amanhã às 10h")).toMatchObject({ tipo: "agendar", nome: "pedro", novo: true });
+    expect(interpretar("Remarcar Ana para sexta 9h")).toMatchObject({ tipo: "remarcar", nome: "ana", hora: "09:00" });
+    expect(interpretar("Ver a Alice")).toMatchObject({ tipo: "abrir", nome: "alice" });
+    expect(interpretar("Histórico da Ana")).toMatchObject({ tipo: "abrir", nome: "ana" });
+  });
+});

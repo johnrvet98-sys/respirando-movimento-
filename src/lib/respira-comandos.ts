@@ -114,6 +114,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // a Respira não cria cadastro sozinha
   if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedido)
     || /^(?:novo|fazer|faca|fazer um) cadastro$/.test(pedido)
+    // "novo paciente", "nova aluna" sozinhos (sem data/hora): também levam ao botão "Novo paciente"
+    || /^(?:(?:um|uma) )?(?:(?:novo|nova) (?:paciente|aluno|aluna)|(?:paciente|aluno|aluna) (?:novo|nova))$/.test(pedido)
     || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedido)) {
     return { tipo: "cadastrar_paciente" };
   }
@@ -439,12 +441,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda, hora: hora.hora };
   }
   // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
-  if (/\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t)) {
+  // "passa a Ana para quinta às 10h", "joga o Joaquim pra sexta": jeito falado de remarcar (passa pelo cartão de Confirmar)
+  if (/\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar))\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -474,7 +477,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "mostrar a Alice", "ver o Joaquim": sem outro pedido reconhecido, abre a ficha (só leitura)
   const verPaciente = /^(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
-  if (verPaciente && !/^(?:lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|meus?|minhas?|perfil|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
+  if (verPaciente && !/^(?:(?:os|as) )?(?:dados|informac\w*|infos?|historico|situacao|lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|meus?|minhas?|perfil|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
   return { tipo: "ajuda" };
 }
 
@@ -494,6 +497,7 @@ export const EXEMPLOS = [
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
+  "Passa a Ana para quinta às 10h",
   "Cancelar Joaquim Vilela amanhã",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
@@ -816,7 +820,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
   // "histórico da Alice", "situação do Joaquim", "paciente Alice": também abrem a ficha
   // "endereço da Alice", "e-mail do Joaquim", "CPF da Alice", "convênio da Alice": dados de cadastro, na ficha
-  const fichaPergunta = /^(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao|endereco|e ?mail|cpf|convenio|plano de saude)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
+  // "ver histórico da Ana", "mostrar os dados da Alice": o verbo na frente não entra no nome (antes buscava "historico ana")
+  const fichaPergunta = /^(?:(?:quero |queria |pode )?(?:ver|veja|mostr(?:a|e|ar)|abr(?:a|e|ir)|me (?:mostra|mostre|passa|passe))(?: (?:pra|para) mim)? )?(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao|endereco|e ?mail|cpf|convenio|plano de saude)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
     ?? /^(?:a |o )?paciente (?!nov[oa]\b)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (fichaPergunta && !/\b(?:proxim\w*|primeir\w*|ultim\w*|agora|hoje|amanha|ontem|semana|mes|clinica|caixa|agenda|financeiro|avaliac\w*|evoluc\w*|sessao|consulta|pacientes|servicos?|pagamentos?|lead\w*)\b/.test(fichaPergunta) && !acharNaLista(fichaPergunta, ctx.profissionais)) {
     const n = limparNome(fichaPergunta, []);
