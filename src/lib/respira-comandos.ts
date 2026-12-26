@@ -826,7 +826,7 @@ export const EXEMPLOS = [
   "Quem pagou hoje?",
   "Quem confirmou amanhã?",
   "Quanto falta receber?",
-  "O que vence essa semana?",
+  "O que vence hoje?",
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
   "Pacientes em atraso",

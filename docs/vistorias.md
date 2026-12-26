@@ -354,5 +354,5 @@
 ## 26/12/2026 06h (vistoria automática)
 - Verificado: último commit (064df11) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (reconexão normal, código 500, às 08:40 UTC, voltou na hora); fila sem falhas e nenhum envio pendente atrasado (214 lembretes agendados para 28/12 em diante); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); advisors do Supabase sem novidades (só os avisos já conhecidos: funções SECURITY DEFINER, proteção de senha vazada desligada, 4 tabelas internas sem policy).
 - Corrigido: "Quem tem que pagar essa semana?" mostrava a AGENDA da semana; agora abre as Mensalidades. "Quem tem que pagar?" (sem data) lista quem não pagou.
-- Melhoria: sugestões parecidas incluem "O que vence essa semana?" quando a pessoa fala de vencimentos.
+- Melhoria: sugestões parecidas incluem "O que vence hoje?" quando a pessoa fala de vencimentos.
 - Respira aprendeu: "O que vence hoje/essa semana?", "Vencimentos da semana", "Mensalidades que vencem amanhã", "Quem paga hoje?", "Cobranças de hoje", "O que tenho pra receber hoje?" (abrem a aba Mensalidades, só navegação); "Contas/boletos que vencem amanhã" (abrem as Despesas); "O que tenho pra receber?" sem data lista quem não pagou. 1237 comparações antes/depois: só as frases novas mudaram.

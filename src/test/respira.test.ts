@@ -1663,6 +1663,6 @@ describe("vistoria 26/12 06h: vencimentos e cobranças do dia", () => {
     expect(interpretar("Contas a pagar")).toEqual({ tipo: "navegar", pagina: "despesas" });
   });
   it("sugestões parecidas mostram o atalho de vencimentos", () => {
-    expect(exemplosParecidos("vence semana")).toContain("O que vence essa semana?");
+    expect(exemplosParecidos("vencimento vence")).toContain("O que vence hoje?");
   });
 });
