@@ -625,8 +625,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
-  const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam|restam|sobram)(?: (?:pra|para|pro|no pacote d[aoe]|do pacote d[aoe]|d[aoe]))? )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s|ja fez|fez|ja teve|teve|fez ate agora|ja fez ate agora))*$/.exec(t)?.[1];
-  if (qtdPaciente && !/\b(?:eu|voce|nos|gente|tenho|temos|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
+  const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam|restam|sobram)(?: (?:pra|para|pro|no pacote d[aoe]|do pacote d[aoe]|d[aoe]))? )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s|ja fez|fez|ja teve|teve|fez ate agora|ja fez ate agora))*(?: (?:n[oa]|neste|nesse|nesta|nessa|este|esse|esta|essa) (?:semana|mes|ano))?$/.exec(t)?.[1];
+  if (qtdPaciente && !/\b(?:eu|voce|nos|gente|tenho|temos|tivemos|fizemos|tiveram|fizeram|foram|houve|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
     const n = limparNome(qtdPaciente, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
@@ -773,7 +773,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   const novoSemVerbo = /^(?:novo paciente|nova paciente|paciente novo|paciente nova) /.test(t) && Boolean(data || hora);
   if ((novoSemVerbo || /\b(agend\w*|marc\w*|encaix\w*)\b/.test(t)) && !/\b(quando|que horas|qual horario|em que horario|esta agendad|ta agendad|esta marcad)\b/.test(t)) {
     const novo = /\b(novo|nova) paciente\b|\bpaciente (novo|nova)\b/.test(t);
-    const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|encaix\w*|novo paciente|nova paciente|paciente novo|paciente nova)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
+    // "marcar reavaliação da Ana", "agendar retorno do Joaquim": o tipo de consulta não entra no nome (antes o cartão
+    // procurava a paciente "reavaliacao ana"); o serviço é escolhido no cartão
+    const nome = limparNome(t.replace(/\b(agend\w*|marc\w*|encaix\w*|novo paciente|nova paciente|paciente novo|paciente nova|reavaliacao|retorno|revisao)\b/g, " ").replace(/\(?\d{2}\)?\s?9?\d{4}[ -]?\d{4}/g, " "), remover);
     // "Como está a agenda amanhã?", "Ver agenda amanhã", "Agenda amanhã à tarde": "agenda" é o substantivo, sem
     // paciente nem verbo de marcar; mostra a agenda (antes abria o cartão de AGENDAR sem paciente)
     if (!nome && !novo && /\bagenda\b/.test(t) && !/\b(?:agend(?:ar|e|em|amos)|marc\w*|encaix\w*)\b/.test(t)) {
@@ -1290,7 +1292,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   const faltasDe = /^(?:quant[oa]s |(?:as |ver |mostr(?:ar|e|a) (?:as )?)?)faltas (?:d[aoe] |(?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:ja )?(?:tem|teve|tem tido))?(?: (?:na|nesta|nessa|essa|esta|no|neste|nesse|este|esse) (?:semana|mes))?$/.exec(t)?.[1]
     ?? /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:faltou|falta)\b/.exec(t)?.[1]
     // "a Ana faltou quantas vezes?" (antes mostrava só a última vinda)
-    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?faltou quant[oa]s vezes\b/.exec(t)?.[1];
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?faltou quant[oa]s vezes\b/.exec(t)?.[1]
+    // "a Ana falta muito?", "o Joaquim faltou demais?", "a Ana costuma faltar?" (antes abria o cartão de MARCAR FALTA
+    // para "ana muito" ou mostrava só a última vinda)
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:(?:ja )?(?:falta|faltou|faltava|tem faltado) (?:muito|demais|bastante|com frequencia|toda hora|sempre)|costuma faltar)$/.exec(t)?.[1];
   if (faltasDe && !/\b(?:hoje|amanha|ontem|anteontem|semana|mes|dia|clinica|pilates|fisioterapia|pacientes|alunos|alunas|gente|quem|segunda|terca|quarta|quinta|sexta|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^\d/.test(faltasDe) && !acharNaLista(faltasDe, ctx.profissionais)) {
     const n = limparNome(faltasDe, []);
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -89), ate: hoje };

@@ -293,8 +293,18 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const faltas = (dele ?? []) as Ag[];
         const quando = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
         if (!faltas.length) return { texto: `${p.nome} não faltou nenhuma vez ${quando}. 🎉`, sugestoes: [`Quando ${p.nome} veio pela última vez?`], links: [fichaLink(p)] };
+        // presenças no mesmo período: mostra a proporção ("2 de 10 atendimentos") para saber se a falta é frequente
+        const { count: veio } = await db
+          .from("agendamentos")
+          .select("id", { count: "exact", head: true })
+          .eq("paciente_id", p.id)
+          .eq("status", "compareceu")
+          .gte("inicio", localToISO(i.data, "00:00"))
+          .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"));
+        const total = faltas.length + (veio ?? 0);
+        const proporcao = veio != null ? ` (${faltas.length} de ${total} ${total === 1 ? "atendimento" : "atendimentos"}, ${Math.round((faltas.length / total) * 100)}%)` : "";
         return {
-          texto: `${p.nome} faltou ${faltas.length === 1 ? "1 vez" : `${faltas.length} vezes`} ${quando}:\n${faltas.slice(0, 15).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${faltas.length > 15 ? `\n• … e mais ${faltas.length - 15}` : ""}`,
+          texto: `${p.nome} faltou ${faltas.length === 1 ? "1 vez" : `${faltas.length} vezes`} ${quando}${proporcao}:\n${faltas.slice(0, 15).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${faltas.length > 15 ? `\n• … e mais ${faltas.length - 15}` : ""}`,
           sugestoes: [`Telefone de ${p.nome}`, `Horários de ${p.nome}`],
           links: [fichaLink(p)],
         };

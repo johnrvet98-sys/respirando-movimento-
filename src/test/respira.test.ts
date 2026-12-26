@@ -1746,3 +1746,20 @@ describe("vistoria 26/12 09h: cadastro na ficha, horário com dia e quem respond
     expect(interpretar(texto)).toEqual(esperado);
   });
 });
+
+describe("vistoria 26/12 10h: faltas do paciente, reavaliação e sessões do mês", () => {
+  it.each([
+    ["A Ana falta muito?", { tipo: "faltas", nome: "ana" }],
+    ["O Joaquim faltou demais?", { tipo: "faltas", nome: "joaquim" }],
+    ["A Ana costuma faltar?", { tipo: "faltas", nome: "ana" }],
+    ["O Joaquim tem faltado muito?", { tipo: "faltas", nome: "joaquim" }],
+    ["Marcar reavaliação da Ana", { tipo: "agendar", nome: "ana" }],
+    ["Agendar retorno do Joaquim sexta 14h", { tipo: "agendar", nome: "joaquim", hora: "14:00" }],
+    ["Quantas aulas o Joaquim fez esse mês?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["Quantas aulas tivemos esse mês?", { tipo: "agenda" }],
+    ["Quem falta muito?", { tipo: "faltas" }],
+    ["Marcar falta da Ana", { tipo: "status", status: "faltou", nome: "ana" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+});
