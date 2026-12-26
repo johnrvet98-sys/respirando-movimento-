@@ -1693,3 +1693,35 @@ describe("vistoria 26/12 07h: vencimento do pacote e sessões restantes", () => 
     expect(interpretar("O que vence hoje?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
   });
 });
+
+describe("vistoria 26/12 08h: aniversário/idade da paciente e laudo", () => {
+  it.each([
+    ["Aniversário da Ana", "ana"],
+    ["Quando é o aniversário do Joaquim?", "joaquim"],
+    ["Data de nascimento da Ana", "ana"],
+    ["Idade da Ana", "ana"],
+    ["Quantos anos a Ana tem?", "ana"],
+    ["Quando a Ana faz aniversário?", "ana"],
+    ["Quando nasceu o Joaquim?", "joaquim"],
+  ])("%s abre a ficha da paciente (antes listava aniversariantes ou dava 'não entendi')", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir", nome });
+  });
+  it.each([
+    ["Laudo da Ana", "ana"],
+    ["Emitir laudo pra Ana", "ana"],
+    ["Relatório do Joaquim", "joaquim"],
+  ])("%s abre os Documentos da paciente (só abre)", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "documentos", nome });
+  });
+  it("laudo já sugere o modelo Relatório fisioterapêutico", () => {
+    expect(tipoDocumentoPedido("Laudo da Ana")).toBe("Relatório fisioterapêutico");
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Aniversariantes da semana").tipo).toBe("aniversariantes");
+    expect(interpretar("Aniversário de hoje")).toEqual({ tipo: "aniversariantes", data: hoje, ate: hoje });
+    expect(interpretar("Quem faz aniversário hoje?").tipo).toBe("aniversariantes");
+    expect(interpretar("Aniversariantes de janeiro").tipo).toBe("aniversariantes");
+    expect(interpretar("Relatório financeiro")).toEqual({ tipo: "navegar", pagina: "relatorio financeiro" });
+    expect(interpretar("Relatório do mês").tipo).toBe("agenda");
+  });
+});

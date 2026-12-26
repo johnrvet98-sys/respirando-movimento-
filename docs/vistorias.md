@@ -362,3 +362,9 @@
 - Corrigido: "Quando acaba o pacote da Ana?", "Quando vence a mensalidade do Joaquim?" e "Pacote da Ana acaba quando?" procuravam um paciente chamado "acaba ana"/"vence mensalidade"/"ana acaba"; agora abrem o Financeiro da paciente. "Quando vence a mensalidade do pilates/dos alunos?" abre as Mensalidades.
 - Melhoria: quando a paciente não tem atendimentos marcados, a Respira também sugere "Pacote de <nome>" (abre o Financeiro dela) além de agendar e última visita.
 - Respira aprendeu: "Sessões restantes da Ana", "Saldo de sessões do Joaquim", "Aulas que faltam da Ana" (mostram os próximos atendimentos, só leitura); variações de "quando acaba/termina/vence o pacote/plano/mensalidade da X". 858 frases comparadas antes/depois: nenhuma mudou.
+
+## 26/12/2026 08h (vistoria automática)
+- Verificado: último commit (08ffe2a) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (reconexões normais código 500 às 09:30 e 10:20 UTC, voltou na hora); fila sem falhas e nenhum envio atrasado; nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres nas últimas 6h; advisors do Supabase sem novidades (só os avisos já conhecidos).
+- Corrigido: "Aniversário da Ana" e "Quando é o aniversário do Joaquim?" listavam os aniversariantes da semana inteira; agora abrem a ficha da paciente (onde fica a data de nascimento). "Aniversariantes da semana/de janeiro" e "Aniversário de hoje" continuam listando.
+- Melhoria: pedir "laudo" da paciente já pré-seleciona o modelo "Relatório fisioterapêutico" em "+ Emitir documento…" (só abre, nada é gravado).
+- Respira aprendeu: "Data de nascimento da Ana", "Idade da Ana", "Quantos anos a Ana tem?", "Quando a Ana faz aniversário?", "Quando nasceu o Joaquim?" (abrem a ficha); "Laudo da Ana", "Emitir laudo pra Ana", "Relatório do Joaquim" (abrem os Documentos). 1606 frases comparadas antes/depois: só as novas mudaram.

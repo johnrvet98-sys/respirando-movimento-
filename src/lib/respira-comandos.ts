@@ -242,6 +242,22 @@ function comandoInterno(original: string, t: string): Intencao | null {
   if (frequencia && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|todos?|pacientes|turma|grupo)\b/.test(frequencia)) {
     return { tipo: "ultima_visita", nome: frequencia };
   }
+  // "aniversário da Ana", "quando é o aniversário do Joaquim?", "data de nascimento da Ana", "idade da Ana",
+  // "quantos anos a Ana tem?": abre a ficha da paciente, onde fica a data de nascimento (só leitura). Antes
+  // "aniversário da Ana" listava os aniversariantes da semana e o resto dava "não entendi".
+  // "Aniversariantes da semana/de janeiro", "aniversário de hoje" continuam listando.
+  const SEM_PACIENTE = /\b(?:hoje|amanha|ontem|semana|mes|ano|dia|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|clinica|pilates|fisioterapia|todos?|quem|pacientes|alunos|alunas|turma|grupo|equipe|eu|voce|nos|gente)\b/;
+  const nascimento = /^(?:(?:quando|qual) (?:e |eh |sera |cai )?)?(?:o |a )?(?:aniversario|data de nascimento|nascimento|idade|dia do aniversario) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim()
+    ?? /^quantos anos (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?)(?: tem| vai fazer| faz| completa)?$/.exec(pedido)?.[1]?.trim()
+    ?? /^quando (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:faz aniversario|nasceu|faz anos)$/.exec(pedido)?.[1]?.trim()
+    ?? /^quando nasceu (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
+  if (nascimento && !SEM_PACIENTE.test(nascimento)) return { tipo: "abrir", nome: nascimento };
+  // "laudo da Ana", "relatório do Joaquim", "emitir laudo pra Ana": aba Documentos da paciente, onde se escolhe o
+  // modelo em "+ Emitir documento…" (só abre; nada é gravado). Antes "não entendi".
+  const laudo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|imprimir|imprima|abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|criar|crie) )?(?:um |uma |o |a )?(?:laudo(?: fisioterapeutico)?|relatorio(?: clinico| de evolucao| de alta)?) (?:d[aoe]|para|pra|pro|ao) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
+  if (laudo && !SEM_PACIENTE.test(laudo) && !/\b(?:financeiro|despesas?|receitas?|faturamento|vendas|atendimentos|sessoes|leads|crm|whatsapp|caixa)\b/.test(laudo)) {
+    return { tipo: "abrir_aba_paciente", aba: "documentos", nome: laudo };
+  }
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
   const abaSemVerbo = /^(?:os |as |o |a )?(documentos?|avaliacoes|avaliacao|fichas? de avaliacao|exercicios|plano de exercicios|acompanhamento(?: funcional)?|mapa corporal|escalas e medidas|prontuario) (?:d[ao] (?:paciente )?|de paciente )([a-z][a-z ]+)$/.exec(pedido);
   if (!destino && abaSemVerbo?.[1] && abaSemVerbo[2] && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|ombro|joelho|coluna|lombar|quadril|tornozelo|punho|cotovelo|cervical)\b/.test(abaSemVerbo[2])) {
@@ -787,7 +803,7 @@ export function tipoDocumentoPedido(texto: string): string | null {
   if (/\bencaminhamento\b/.test(t)) return "Encaminhamento";
   if (/\b(?:solicitacao|pedido) de exames?\b/.test(t)) return "Solicitação de exames";
   if (/\bparecer\b/.test(t)) return "Parecer fisioterapêutico";
-  if (/\brelatorio fisioterapeutico\b/.test(t)) return "Relatório fisioterapêutico";
+  if (/\brelatorio fisioterapeutico\b|\blaudo\b/.test(t)) return "Relatório fisioterapêutico";
   if (/\btermo de uso de imagem\b/.test(t)) return "Termo de uso de imagem";
   if (/\btermo de consentimento\b/.test(t)) return "Termo de consentimento";
   if (/\borientacoes domiciliares\b/.test(t)) return "Orientações domiciliares";
