@@ -883,7 +883,6 @@ export const EXEMPLOS = [
   "Agenda de amanhã à tarde",
   "Horários livres na sexta",
   "A agenda está folgada amanhã?",
-  "A semana que vem tá como?",
   "A Ana Silva desistiu",
   "Quem está às 17h hoje?",
   "Em que horário está a Alice Silva?",

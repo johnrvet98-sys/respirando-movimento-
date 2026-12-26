@@ -420,5 +420,5 @@
 ## 26/12/2026 17h (BRT)
 - Verificado: último commit (d1c6a00) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma queda normal código 500 às 19:31 UTC, reconectou em seguida); fila sem falhas (os 214 pendentes são os lembretes já conhecidos, agendados para 28/12 em diante); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 6h (sem leads aguardando); sem erros no Postgres desde 18h30 UTC; advisors de segurança sem novidades (só os avisos já conhecidos).
 - Corrigido: "Agenda limpa amanhã?" abria o cartão de AGENDAR um paciente chamado "limpa". Agora mostra os horários livres.
-- Melhoria: sugestões de "não entendi" ganharam "A agenda está folgada amanhã?", "A semana que vem tá como?" e "A Ana Silva desistiu".
+- Melhoria: sugestões de "não entendi" ganharam "A agenda está folgada amanhã?" e "A Ana Silva desistiu" (um primeiro envio com "A semana que vem tá como?" quebrou um teste das sugestões de caixa e foi corrigido na mesma vistoria).
 - Respira aprendeu: agenda/tarde "limpa", "folgada", "tranquila", "corrida" = horários livres; "A semana que vem tá como?", "Próxima semana tá como?", "E a próxima semana?" = agenda da semana; "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã" = desmarcar (com Confirmar; "desistiu do tratamento" não vira desmarcar). 1542 frases comparadas antes/depois: só mudaram as novas.
