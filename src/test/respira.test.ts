@@ -1725,3 +1725,24 @@ describe("vistoria 26/12 08h: aniversário/idade da paciente e laudo", () => {
     expect(interpretar("Relatório do mês").tipo).toBe("agenda");
   });
 });
+
+describe("vistoria 26/12 09h: cadastro na ficha, horário com dia e quem respondeu", () => {
+  it.each([
+    ["A Ana tem horário amanhã?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["O Joaquim tem sessão hoje?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["A Ana tem consulta na sexta-feira?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["A Ana tem horário marcado?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Qual o email da Ana?", { tipo: "abrir", nome: "ana" }],
+    ["Qual é o endereço do Joaquim?", { tipo: "abrir", nome: "joaquim" }],
+    ["Origem da Ana", { tipo: "abrir", nome: "ana" }],
+    ["Contato de emergência do Joaquim", { tipo: "abrir", nome: "joaquim" }],
+    ["Quem indicou a Ana?", { tipo: "abrir", nome: "ana" }],
+    ["Como o Joaquim conheceu a clínica?", { tipo: "abrir", nome: "joaquim" }],
+    ["Quem respondeu no WhatsApp?", { tipo: "crm_esperando" }],
+    ["Quem chamou no zap hoje?", { tipo: "crm_esperando" }],
+    ["Qual o telefone da Ana?", { tipo: "telefone", nome: "ana" }],
+    ["Contato da Ana", { tipo: "telefone", nome: "ana" }],
+  ] as [string, Intencao][])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual(esperado);
+  });
+});

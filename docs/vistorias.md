@@ -368,3 +368,9 @@
 - Corrigido: "Aniversário da Ana" e "Quando é o aniversário do Joaquim?" listavam os aniversariantes da semana inteira; agora abrem a ficha da paciente (onde fica a data de nascimento). "Aniversariantes da semana/de janeiro" e "Aniversário de hoje" continuam listando.
 - Melhoria: pedir "laudo" da paciente já pré-seleciona o modelo "Relatório fisioterapêutico" em "+ Emitir documento…" (só abre, nada é gravado).
 - Respira aprendeu: "Data de nascimento da Ana", "Idade da Ana", "Quantos anos a Ana tem?", "Quando a Ana faz aniversário?", "Quando nasceu o Joaquim?" (abrem a ficha); "Laudo da Ana", "Emitir laudo pra Ana", "Relatório do Joaquim" (abrem os Documentos). 1606 frases comparadas antes/depois: só as novas mudaram.
+
+## 26/12/2026 09h (vistoria automática)
+- Verificado: último commit (e566d48) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (reconexões normais código 500 às 11:10 e 12:00 UTC, voltou na hora); fila sem falhas e nenhum envio atrasado; nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres desde 06h UTC; advisors do Supabase sem novidades (só os avisos já conhecidos).
+- Corrigido: "Quem respondeu no WhatsApp?" procurava o telefone de um paciente chamado "quem respondeu"; agora mostra as conversas esperando resposta. "Contato de emergência do Joaquim" buscava o telefone de "emergencia joaquim"; agora abre a ficha (onde fica o contato de emergência).
+- Melhoria: perguntas de cadastro com "qual" ("Qual o e-mail da Ana?", "Qual é o endereço do Joaquim?") e "origem/profissão da Ana" abrem a ficha em vez de "não entendi".
+- Respira aprendeu: "A Ana tem horário amanhã?", "O Joaquim tem sessão hoje?", "A Ana tem aula sexta?" (próximos atendimentos); "Quem indicou a Ana?", "Como o Joaquim conheceu a clínica?" (ficha); "Quem chamou no zap hoje?", "Quem falou com a gente?" (conversas esperando resposta). 791 frases comparadas antes/depois: só as novas mudaram.

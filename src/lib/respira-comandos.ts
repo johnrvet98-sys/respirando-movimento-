@@ -652,7 +652,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "a Ana tem horário marcado?", "o Joaquim tem consulta agendada?": pergunta (só leitura);
   // antes abria o cartão de AGENDAR
-  const temMarcado = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?tem (?:algum |alguma |um |uma )?(?:horario|consulta|sessao|atendimento|aula|agendamento)s? (?:marcad|agendad)[oa]s?(?: .*)?$/.exec(t)?.[1];
+  // "a Ana tem horário amanhã?", "o Joaquim tem sessão hoje?", "a Ana tem aula sexta?": a mesma pergunta com o dia
+  // (antes "não entendi")
+  const temMarcado = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?tem (?:algum |alguma |um |uma )?(?:horario|consulta|sessao|atendimento|aula|agendamento)s? (?:(?:marcad|agendad)[oa]s?(?: .*)?|(?:(?:pra |para )?(?:hoje|amanha|depois de amanha|essa semana|esta semana|semana que vem|na semana que vem|(?:na |no |nessa |nesse |nesta |neste )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[ -]feira)?)))$/.exec(t)?.[1];
   if (temMarcado && !/\b(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica)\b/.test(temMarcado)) {
     const prof = acharNaLista(temMarcado, ctx.profissionais);
     const dia = extrairData(t, hoje)?.data ?? hoje;
@@ -1057,6 +1059,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem mandou mensagem?", "quem mandou mensagem e não respondemos?": conversas esperando resposta (só leitura;
   // antes abria o cartão de ENVIAR mensagem sem destinatário)
   if (/^quem (?:me |nos |te )?(?:mandou|enviou|escreveu|mandaram|enviaram|escreveram)\b/.test(t)) return { tipo: "crm_esperando" };
+  // "quem respondeu no WhatsApp?", "quem chamou no zap?", "quem falou com a gente hoje?": conversas esperando resposta
+  // (antes procurava o telefone de um paciente chamado "quem respondeu")
+  if (/^quem (?:me |nos |te )?(?:respondeu|responderam|chamou|chamaram|falou|falaram|ligou|ligaram)(?: (?:com a gente|com a clinica|com voce|comigo))?(?: (?:no|pelo) (?:whatsapp|whats|zap|crm))?(?: (?:hoje|agora|ai|ainda))?$/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)
     // "mensagem pra Ana: chego em 10 min" (sem o verbo): mesmo cartão de Confirmar (antes "não entendi")
     || /^(?:uma )?(?:mensagem|msg) (para|pra|pro) (?!(?:a )?respira\b)[a-z]/.test(t)) {
@@ -1235,12 +1240,22 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
+  // "contato de emergência do Joaquim": fica na ficha (antes buscava o telefone de "emergencia joaquim")
+  const emergencia = /^(?:(?:qual|quem) (?:e )?)?(?:o )?(?:contato|telefone|numero) de emergencia d[ao] (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (emergencia) {
+    const n = limparNome(emergencia, []);
+    if (n) return { tipo: "abrir", nome: n };
+  }
   if ((/\b(telefone|numero|celular|contato|whatsapp|whats|zap|fone)\b/.test(t) || /^(?:ligar|ligue|liga|telefonar|telefone) (?:para|pra|pro)\b/.test(t)) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "telefone", nome: nome(/\b(qual|telefone|numero|celular|contato|whatsapp|whats|zap|fone|passa|me|ligar|ligue|liga|telefonar)\b/g) };
   // "dados da Alice", "informações do Joaquim", "quem é a Alice?", "cadê a Alice": abre a ficha (só leitura)
   // "histórico da Alice", "situação do Joaquim", "paciente Alice": também abrem a ficha
   // "endereço da Alice", "e-mail do Joaquim", "CPF da Alice", "convênio da Alice": dados de cadastro, na ficha
   // "ver histórico da Ana", "mostrar os dados da Alice": o verbo na frente não entra no nome (antes buscava "historico ana")
-  const fichaPergunta = /^(?:(?:quero |queria |pode )?(?:ver|veja|mostr(?:a|e|ar)|abr(?:a|e|ir)|me (?:mostra|mostre|passa|passe))(?: (?:pra|para) mim)? )?(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao|endereco|e ?mail|cpf|convenio|plano de saude)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
+  // "qual o e-mail da Ana?", "qual é o endereço do Joaquim?", "origem da Ana", "contato de emergência do Joaquim",
+  // "quem indicou a Ana?", "como o Joaquim conheceu a clínica?": também na ficha (antes "não entendi")
+  const fichaPergunta = /^(?:(?:quero |queria |pode )?(?:ver|veja|mostr(?:a|e|ar)|abr(?:a|e|ir)|me (?:mostra|mostre|passa|passe))(?: (?:pra|para) mim)? |(?:qual|quais) (?:e |eh |sao )?)?(?:(?:os |as |o |a )?(?:dados|informac\w*|infos?|historico|situacao|endereco|e ?mail|cpf|convenio|plano de saude|origem|contato de emergencia|profissao)|quem e|cade) (?:d[ao] |a |o )(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1]
+    ?? /^quem (?:indicou|encaminhou|mandou) (?:a |o )?(?:paciente )?([a-z][a-z ]+?)(?: (?:pra|para) (?:a )?(?:gente|clinica|nos))?$/.exec(t)?.[1]
+    ?? /^como (?:a |o )?(?:paciente )?([a-z][a-z ]+?) (?:nos )?(?:conheceu|chegou ate|achou|encontrou) (?:a )?(?:gente|clinica|nos|voces)$/.exec(t)?.[1]
     ?? /^(?:a |o )?paciente (?!nov[oa]\b)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (fichaPergunta && !/\b(?:proxim\w*|primeir\w*|ultim\w*|agora|hoje|amanha|ontem|semana|mes|clinica|caixa|agenda|financeiro|avaliac\w*|evoluc\w*|sessao|consulta|pacientes|servicos?|pagamentos?|lead\w*)\b/.test(fichaPergunta) && !acharNaLista(fichaPergunta, ctx.profissionais)) {
     const n = limparNome(fichaPergunta, []);
