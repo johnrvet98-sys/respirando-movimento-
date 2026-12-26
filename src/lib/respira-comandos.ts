@@ -513,7 +513,16 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "quanto a Ana deve?", "a Ana está devendo?", "quanto falta o Joaquim pagar?", "pendências financeiras da Ana", "pacote da Ana",
   // "qual a mensalidade do Joaquim?": também a aba Financeiro DESSE paciente (antes "quanto a Ana deve" listava todos
   // que não pagaram, e "pacote/mensalidade da Ana" dava "não entendi"). "Quem está devendo?" continua listando todos.
-  const finPaciente = /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo)?$/.exec(semPrefixo)?.[1]
+  // "quando acaba o pacote da Ana?", "quando vence a mensalidade do Joaquim?", "pacote da Ana acaba quando?":
+  // aba Financeiro da paciente (antes procurava um paciente chamado "acaba ana" / "ana acaba").
+  // "quando vence a mensalidade do pilates?" (sem paciente): abre a aba Mensalidades.
+  const vencePacote = /^quando (?:acaba|termina|vence|expira|renova|finaliza|vai acabar|vai vencer) (?:o |a )?(?:pacote|mensalidade|plano|contrato)(?: de (?:sessoes|aulas|pilates|fisioterapia))? d[aoe]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:o |a )?(?:pacote|mensalidade|plano|contrato) d[aoe] (?:paciente )?([a-z][a-z ]*?) (?:acaba|termina|vence|expira|renova|finaliza|vai acabar|vai vencer)(?: quando| em que dia| que dia)?$/.exec(semPrefixo)?.[1];
+  if (vencePacote && (/\b(?:pilates|fisioterapia|rpg|clinica|todos?|pacientes|alunos|alunas|mes|semana)\b/.test(vencePacote) || acharNaLista(vencePacote, ctx.servicos))) {
+    return { tipo: "navegar", pagina: "mensalidades" };
+  }
+  const finPaciente = vencePacote ??
+    /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo devedor|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
     ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
@@ -590,6 +599,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
       const ate = d.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : d.data;
       return { tipo: "agenda", data: d.data, ate, profissional: null };
     }
+  }
+  // "sessões restantes da Ana", "saldo de sessões do Joaquim", "aulas que faltam da Ana": os próximos atendimentos
+  // da paciente, igual a "quantas sessões a Ana ainda tem?" (só leitura; antes "não entendi")
+  const restantes = /^(?:(?:o|os|as) )?(?:(?:sessoes|aulas|atendimentos|consultas) (?:restantes|que faltam|que restam|que sobram|em aberto)|saldo de (?:sessoes|aulas|atendimentos)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(t)?.[1];
+  if (restantes && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|pacote|mensalidade|todos?|quem)\b/.test(restantes) && !acharNaLista(restantes, ctx.profissionais)) {
+    const n = limparNome(restantes, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
   }
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)

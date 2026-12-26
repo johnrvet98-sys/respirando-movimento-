@@ -356,3 +356,9 @@
 - Corrigido: "Quem tem que pagar essa semana?" mostrava a AGENDA da semana; agora abre as Mensalidades. "Quem tem que pagar?" (sem data) lista quem não pagou.
 - Melhoria: sugestões parecidas incluem "O que vence hoje?" quando a pessoa fala de vencimentos.
 - Respira aprendeu: "O que vence hoje/essa semana?", "Vencimentos da semana", "Mensalidades que vencem amanhã", "Quem paga hoje?", "Cobranças de hoje", "O que tenho pra receber hoje?" (abrem a aba Mensalidades, só navegação); "Contas/boletos que vencem amanhã" (abrem as Despesas); "O que tenho pra receber?" sem data lista quem não pagou. 1237 comparações antes/depois: só as frases novas mudaram.
+
+## 26/12/2026 07h (vistoria automática)
+- Verificado: último commit (226a21e) com CI e Publicar na Cloudflare verdes (a falha de CI das 06h foi corrigida no commit seguinte); WhatsApp conectado (reconexões normais código 500 às 08:40 e 09:30 UTC, voltou na hora); fila sem falhas e nenhum envio atrasado (214 lembretes agendados a partir de 28/12); nenhuma mensagem de WhatsApp nas últimas 24h (sem leads aguardando); advisors do Supabase sem novidades (só os avisos já conhecidos).
+- Corrigido: "Quando acaba o pacote da Ana?", "Quando vence a mensalidade do Joaquim?" e "Pacote da Ana acaba quando?" procuravam um paciente chamado "acaba ana"/"vence mensalidade"/"ana acaba"; agora abrem o Financeiro da paciente. "Quando vence a mensalidade do pilates/dos alunos?" abre as Mensalidades.
+- Melhoria: quando a paciente não tem atendimentos marcados, a Respira também sugere "Pacote de <nome>" (abre o Financeiro dela) além de agendar e última visita.
+- Respira aprendeu: "Sessões restantes da Ana", "Saldo de sessões do Joaquim", "Aulas que faltam da Ana" (mostram os próximos atendimentos, só leitura); variações de "quando acaba/termina/vence o pacote/plano/mensalidade da X". 858 frases comparadas antes/depois: nenhuma mudou.

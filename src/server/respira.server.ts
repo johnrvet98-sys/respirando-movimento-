@@ -310,7 +310,7 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       }
       const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: hoje, data_fim: somaDiasIso(hoje, 120), paciente_id: a.um.id }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
       const lista = r.atendimentos ?? [];
-      if (!lista.length) return { texto: `${a.um.nome} não tem atendimentos marcados a partir de hoje.`, sugestoes: [`Agendar ${a.um.nome}`, `Quando ${a.um.nome} veio pela última vez?`] };
+      if (!lista.length) return { texto: `${a.um.nome} não tem atendimentos marcados a partir de hoje.`, sugestoes: [`Agendar ${a.um.nome}`, `Quando ${a.um.nome} veio pela última vez?`, `Pacote de ${a.um.nome}`] };
       const total = lista.length === 1 ? "1 atendimento marcado" : `${lista.length} atendimentos marcados`;
       const resto = lista.length > 6 ? `\n… e mais ${lista.length - 6}. Veja todos na ficha.` : "";
       return { texto: `${a.um.nome} tem ${total} a partir de hoje:\n${linhasAgenda(lista.slice(0, 6), true)}${resto}`, sugestoes: lista.length > 6 ? [`Abrir ficha de ${a.um.nome}`] : [] };

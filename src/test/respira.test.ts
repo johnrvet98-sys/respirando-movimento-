@@ -1666,3 +1666,30 @@ describe("vistoria 26/12 06h: vencimentos e cobranças do dia", () => {
     expect(exemplosParecidos("vencimento vence")).toContain("O que vence hoje?");
   });
 });
+
+describe("vistoria 26/12 07h: vencimento do pacote e sessões restantes", () => {
+  it.each([
+    ["Quando acaba o pacote da Ana?", "ana"],
+    ["Quando vence a mensalidade do Joaquim?", "joaquim"],
+    ["Mensalidade da Ana vence quando?", "ana"],
+    ["Pacote da Ana acaba quando?", "ana"],
+    ["O plano do Joaquim termina em que dia?", "joaquim"],
+  ])("%s abre o Financeiro da paciente (antes o nome vinha com 'acaba'/'vence')", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome });
+  });
+  it.each(["Quando vence a mensalidade do pilates?", "Quando vence a mensalidade dos alunos?"])("%s abre as Mensalidades", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+  });
+  it.each([
+    ["Sessões restantes da Ana", "ana"],
+    ["Saldo de sessões do Joaquim", "joaquim"],
+    ["Aulas que faltam da Ana", "ana"],
+  ])("%s mostra os próximos atendimentos (só leitura)", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "consultar_paciente", nome });
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Pacote da Ana")).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" });
+    expect(interpretar("Quantas sessões a Ana ainda tem?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+    expect(interpretar("O que vence hoje?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+  });
+});
