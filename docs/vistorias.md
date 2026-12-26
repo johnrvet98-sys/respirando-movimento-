@@ -422,3 +422,9 @@
 - Corrigido: "Agenda limpa amanhã?" abria o cartão de AGENDAR um paciente chamado "limpa". Agora mostra os horários livres.
 - Melhoria: sugestões de "não entendi" ganharam "A agenda está folgada amanhã?" e "A Ana Silva desistiu" (um primeiro envio com "A semana que vem tá como?" quebrou um teste das sugestões de caixa e foi corrigido na mesma vistoria).
 - Respira aprendeu: agenda/tarde "limpa", "folgada", "tranquila", "corrida" = horários livres; "A semana que vem tá como?", "Próxima semana tá como?", "E a próxima semana?" = agenda da semana; "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã" = desmarcar (com Confirmar; "desistiu do tratamento" não vira desmarcar). 1542 frases comparadas antes/depois: só mudaram as novas.
+
+## 26/12/2026 18h (BRT)
+- Verificado: último commit (7596f22) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma queda normal código 500 às 20:21 UTC, reconectou no mesmo segundo); fila sem falhas (214 pendentes = lembretes já conhecidos, a partir de 28/12); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 6h (sem leads aguardando); sem erros no Postgres desde 19h30 UTC; advisors de segurança só com os avisos já conhecidos.
+- Corrigido: "A Ana quer trocar de horário" e "A Ana pediu pra remarcar" procuravam pacientes chamados "ana quer"/"ana pediu". Agora acham "ana".
+- Melhoria: remarcar só com a hora nova (sem dia) agora mantém o dia do próximo atendimento, em vez de perguntar "Para quando?" (continua com cartão de Confirmar).
+- Respira aprendeu: "Troca a Ana das 10 pras 11", "Muda o Joaquim das 9h para as 10:30" = remarcar a hora (com Confirmar); "Quem atende hoje?", "Quem trabalha amanhã?" = agenda do dia; "A Ana vai se atrasar", "O Joaquim avisou que vai atrasar", "A Ana tá atrasada" = mostra o próximo horário do paciente (não grava nada). 2240 frases comparadas antes/depois: só mudaram as novas.

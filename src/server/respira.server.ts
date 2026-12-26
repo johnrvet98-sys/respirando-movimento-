@@ -392,11 +392,17 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         await executarFerramenta(ctx, "propor_cancelamento", { agendamento_id: alvo.agendamento_id }, acoes);
         return { texto: "Confira e confirme no cartão abaixo:", sugestoes: [] };
       }
-      if (!i.data || !i.hora) return { texto: `Para quando? Ex.: “Remarcar ${a.um.nome} para sexta às 10h”.`, sugestoes: [] };
-      const rr = (await executarFerramenta(ctx, "propor_remarcacao", { agendamento_id: alvo.agendamento_id, data: i.data, hora: i.hora }, acoes)) as { ok?: boolean; erro?: string };
+      // "troca a Ana das 10 pras 11": só a hora nova, sem dia → mantém o dia do próximo atendimento
+      let novaData = i.data;
+      if (!novaData && i.hora) {
+        const [dd, mm, aa] = alvo.data.split("/");
+        if (dd && mm && aa) novaData = `${aa}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
+      }
+      if (!novaData || !i.hora) return { texto: `Para quando? Ex.: “Remarcar ${a.um.nome} para sexta às 10h”.`, sugestoes: [] };
+      const rr = (await executarFerramenta(ctx, "propor_remarcacao", { agendamento_id: alvo.agendamento_id, data: novaData, hora: i.hora }, acoes)) as { ok?: boolean; erro?: string };
       return rr.ok
         ? { texto: `Vou remarcar o próximo atendimento (${alvo.data.slice(0, 5)} ${alvo.hora.split("–")[0]}). Confira e confirme:`, sugestoes: [] }
-        : { texto: rr.erro ?? "Não foi possível remarcar.", sugestoes: [`Horários livres dia ${ddmm(i.data)}`] };
+        : { texto: rr.erro ?? "Não foi possível remarcar.", sugestoes: [`Horários livres dia ${ddmm(novaData)}`] };
     }
 
     default: {

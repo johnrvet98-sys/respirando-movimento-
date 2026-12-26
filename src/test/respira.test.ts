@@ -1912,3 +1912,33 @@ describe("vistoria 26/12 17h: agenda limpa/folgada, semana tá como?, desistiu",
     expect(interpretar(frase).tipo).not.toBe("cancelar");
   });
 });
+
+describe("vistoria 26/12 18h: troca das 10 pras 11, quem atende, atraso, 'a Ana quer trocar'", () => {
+  it.each([
+    ["Troca a Ana das 10 pras 11", "ana", "11:00"],
+    ["Muda o Joaquim das 9h para as 10:30", "joaquim", "10:30"],
+    ["Passa a Ana das 14h pra 15h", "ana", "15:00"],
+  ])("%s remarca só a hora (com Confirmar)", (frase, nome, hora) => {
+    expect(interpretar(frase)).toEqual({ tipo: "remarcar", nome, data: null, hora });
+  });
+
+  it.each(["A Ana quer trocar de horário", "A Ana pediu pra remarcar"])("%s remarca a paciente 'ana' (antes nome 'ana quer'/'ana pediu')", (frase) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "remarcar", nome: "ana" });
+  });
+
+  it.each(["Quem atende hoje?", "Quem trabalha amanhã?"])("%s mostra a agenda do dia", (frase) => {
+    expect(interpretar(frase).tipo).toBe("agenda");
+  });
+
+  it("'Quem atende agora?' continua como antes (agenda)", () => {
+    expect(interpretar("Quem atende agora?").tipo).toBe("agenda");
+  });
+
+  it.each(["A Ana vai se atrasar", "O Joaquim avisou que vai atrasar 15 minutos", "A Ana tá atrasada"])("%s mostra o próximo horário do paciente", (frase) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "consultar_paciente" });
+  });
+
+  it.each(["Pagamentos atrasados", "Mensalidade atrasada"])("%s continua nas cobranças vencidas", (frase) => {
+    expect(interpretar(frase).tipo).toBe("fin_vencidas");
+  });
+});
