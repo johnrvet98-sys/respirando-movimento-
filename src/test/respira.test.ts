@@ -1590,6 +1590,21 @@ describe("vistoria 26/12 03h: agenda de um mês, nova aluna e paciente novo só 
     ["Nova aluna", { tipo: "cadastrar_paciente" }],
     ["Marcar Ana dia 5 de janeiro às 9h", { tipo: "agendar", nome: "ana", data: "2027-01-05", hora: "09:00" }],
     ["Quanto recebi em janeiro?", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-01-31" }],
+    // vistoria 26/12 04h: débito/pacote de UM paciente abre o Financeiro dele; "quantas vezes veio" é só leitura
+    ["Quanto a Ana deve?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["A Ana está devendo?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Quanto falta o Joaquim pagar?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Débitos da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Qual o pacote da Ana?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Mensalidade do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Quem está devendo?", { tipo: "fin_nao_pagou" }],
+    ["Quanto a gente deve?", { tipo: "fin_nao_pagou" }],
+    ["Mensalidades vencidas", { tipo: "fin_vencidas" }],
+    ["Quantas vezes a Ana veio?", { tipo: "ultima_visita", nome: "ana" }],
+    ["O Joaquim veio quantas vezes?", { tipo: "ultima_visita", nome: "joaquim" }],
+    ["A Ana faltou quantas vezes?", { tipo: "faltas", nome: "ana" }],
+    ["Quantas vezes alguém veio?", { tipo: "ajuda" }],
+    ["Ana chegou", { tipo: "status", status: "compareceu", nome: "ana" }],
   ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
 
   it("paciente novo só com nome não cria nada e sugere marcar com o nome", async () => {

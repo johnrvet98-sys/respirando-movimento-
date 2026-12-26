@@ -510,9 +510,15 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "Ana pagou?", "a Ana já pagou?", "pagamentos da Ana", "financeiro do Joaquim": abre a aba Financeiro do
   // paciente (só leitura; antes não entendia). "Quem pagou hoje?", "Ana não pagou" e "pagamento da Ana 200" seguem como antes.
+  // "quanto a Ana deve?", "a Ana está devendo?", "quanto falta o Joaquim pagar?", "débitos da Ana", "pacote da Ana",
+  // "qual a mensalidade do Joaquim?": também a aba Financeiro DESSE paciente (antes "quanto a Ana deve" listava todos
+  // que não pagaram, e "pacote/mensalidade da Ana" dava "não entendi"). "Quem está devendo?" continua listando todos.
   const finPaciente = /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo)?$/.exec(semPrefixo)?.[1]
-    ?? /^(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
-  if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|dia|empresa|consultorio|studio|estudio)\b/.test(finPaciente)) {
+    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|debitos?|dividas?|pendencias? financeiras?|saldo devedor|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
+    ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1];
+  if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|dia|empresa|consultorio|studio|estudio|gente|eu|voce|nos|pacientes|alunos|alunas|pilates|fisioterapia|rpg|sessoes|aulas|vencid\w*|atrasad\w*|pendentes?|abert[oa]s?)\b/.test(finPaciente)) {
     const n = limparNome(finPaciente, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "financeiro", nome: n };
   }
@@ -1196,11 +1202,21 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quantas faltas a Alice tem?", "faltas do Joaquim", "quantas vezes a Alice faltou?": faltas DESSE paciente
   // (antes mostrava as faltas da clínica no dia). Sem período: últimos 90 dias.
   const faltasDe = /^(?:quant[oa]s |(?:as |ver |mostr(?:ar|e|a) (?:as )?)?)faltas (?:d[aoe] |(?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:ja )?(?:tem|teve|tem tido))?(?: (?:na|nesta|nessa|essa|esta|no|neste|nesse|este|esse) (?:semana|mes))?$/.exec(t)?.[1]
-    ?? /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:faltou|falta)\b/.exec(t)?.[1];
+    ?? /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:faltou|falta)\b/.exec(t)?.[1]
+    // "a Ana faltou quantas vezes?" (antes mostrava só a última vinda)
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?faltou quant[oa]s vezes\b/.exec(t)?.[1];
   if (faltasDe && !/\b(?:hoje|amanha|ontem|anteontem|semana|mes|dia|clinica|pilates|fisioterapia|pacientes|alunos|alunas|gente|quem|segunda|terca|quarta|quinta|sexta|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^\d/.test(faltasDe) && !acharNaLista(faltasDe, ctx.profissionais)) {
     const n = limparNome(faltasDe, []);
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -89), ate: hoje };
     if (n) return { tipo: "faltas", ...p, nome: n };
+  }
+  // "quantas vezes a Ana veio?", "o Joaquim veio quantas vezes?": última vinda, última falta e próximo horário (só leitura;
+  // antes abria o cartão de MARCAR PRESENÇA para "quantas ana")
+  const vezesVeio = /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:veio|vem|compareceu|esteve aqui|apareceu|frequentou)\b.*$/.exec(t)?.[1]
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:veio|compareceu|apareceu) quant[oa]s vezes\b.*$/.exec(t)?.[1];
+  if (vezesVeio && !/\b(?:quem|alguem|ninguem|gente|voce|eu|nos|pacientes|alunos|alunas|todos?|hoje|amanha|ontem|semana|mes)\b/.test(vezesVeio)) {
+    const n = limparNome(vezesVeio, []);
+    if (n) return { tipo: "ultima_visita", nome: n };
   }
   // "quem não veio ontem", "quantos faltaram essa semana": lista de faltas (antes virava "marcar falta" do paciente "quem")
   if (/\bfaltas\b|\bquem faltou\b|\b(?:quem|quantos?|quantas?) (?:nao (?:veio|vieram|compareceu|compareceram|apareceu|apareceram)|falt(?:ou|aram))\b/.test(t)) {
@@ -1237,7 +1253,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|dar|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
   if (/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*) (a )?presenca\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*|presenca)\b/g), data: data?.data ?? null };
-  if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
+  // "quantas vezes alguém veio?" é pergunta: não abre cartão de presença para "quantas alguem"
+  if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t) && !/^quant[oa]s\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
 
   // Próximo horário livre
   if (/\bproxim\w* (horario |vaga )?(livre|vaga|vago|disponivel)\b|\bprimeira vaga\b/.test(t)) {

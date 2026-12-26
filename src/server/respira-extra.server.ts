@@ -563,10 +563,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const p = await paciente(ctx, i.nome, texto, (n) => `Quando ${n} veio pela última vez?`);
       if (ehResposta(p)) return p;
       const agora = new Date().toISOString();
-      const [{ data: veio }, { data: faltou }, { data: prox }] = await Promise.all([
+      // "quantas vezes a Ana veio?": também conta presenças e faltas dos últimos 90 dias (contagem, sem baixar linhas)
+      const desde90 = new Date(Date.now() - 90 * 86400000).toISOString();
+      const [{ data: veio }, { data: faltou }, { data: prox }, { count: nPres }, { count: nFaltas }] = await Promise.all([
         db.from("agendamentos").select("id, inicio, fim, status, profissionais(nome), servicos(nome)").eq("paciente_id", p.id).in("status", ["compareceu", "agendado", "confirmado"]).lte("inicio", agora).order("inicio", { ascending: false }).limit(1),
         db.from("agendamentos").select("id, inicio, fim, status").eq("paciente_id", p.id).eq("status", "faltou").lte("inicio", agora).order("inicio", { ascending: false }).limit(1),
         db.from("agendamentos").select("id, inicio, fim, status").eq("paciente_id", p.id).in("status", ["agendado", "confirmado"]).gte("inicio", agora).order("inicio").limit(1),
+        db.from("agendamentos").select("id", { count: "exact", head: true }).eq("paciente_id", p.id).eq("status", "compareceu").gte("inicio", desde90).lte("inicio", agora),
+        db.from("agendamentos").select("id", { count: "exact", head: true }).eq("paciente_id", p.id).eq("status", "faltou").gte("inicio", desde90).lte("inicio", agora),
       ]);
       const u = ((veio ?? []) as Ag[])[0];
       const f = ((faltou ?? []) as Ag[])[0];
@@ -576,6 +580,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         u ? `${p.nome} veio pela última vez ${quando(u)}${u.servicos?.nome ? ` (${u.servicos.nome})` : ""}${u.profissionais?.nome ? ` com ${primeiro(u.profissionais.nome)}` : ""}${u.status === "compareceu" ? "" : " (presença não marcada)"} — ${haQuantoTempo(-diasAte(todayISO(new Date(u.inicio))))}.` : `Não encontrei atendimento anterior de ${p.nome}.`,
         f && (!u || f.inicio > u.inicio) ? `Depois disso faltou ${quando(f)}.` : "",
         n ? `Próximo horário: ${quando(n)}.` : "Não tem horário marcado daqui para frente.",
+        (nPres ?? 0) + (nFaltas ?? 0) > 0 ? `Últimos 90 dias: ${nPres ?? 0} ${nPres === 1 ? "presença marcada" : "presenças marcadas"} e ${nFaltas ?? 0} ${nFaltas === 1 ? "falta" : "faltas"}.` : "",
       ].filter(Boolean);
       // veio mas a presença não foi marcada: sugere marcar (passa pelo cartão de Confirmar)
       const sugestoes = [u && u.status !== "compareceu" ? `Marcar presença de ${p.nome} ${fmtDate(u.inicio)}` : "", n ? "" : `Agendar ${p.nome}`].filter(Boolean);
