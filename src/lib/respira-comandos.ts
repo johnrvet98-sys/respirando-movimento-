@@ -510,11 +510,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "Ana pagou?", "a Ana já pagou?", "pagamentos da Ana", "financeiro do Joaquim": abre a aba Financeiro do
   // paciente (só leitura; antes não entendia). "Quem pagou hoje?", "Ana não pagou" e "pagamento da Ana 200" seguem como antes.
-  // "quanto a Ana deve?", "a Ana está devendo?", "quanto falta o Joaquim pagar?", "débitos da Ana", "pacote da Ana",
+  // "quanto a Ana deve?", "a Ana está devendo?", "quanto falta o Joaquim pagar?", "pendências financeiras da Ana", "pacote da Ana",
   // "qual a mensalidade do Joaquim?": também a aba Financeiro DESSE paciente (antes "quanto a Ana deve" listava todos
   // que não pagaram, e "pacote/mensalidade da Ana" dava "não entendi"). "Quem está devendo?" continua listando todos.
   const finPaciente = /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo)?$/.exec(semPrefixo)?.[1]
-    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|debitos?|dividas?|pendencias? financeiras?|saldo devedor|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo devedor|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
     ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1];

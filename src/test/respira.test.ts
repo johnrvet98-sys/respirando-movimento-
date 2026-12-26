@@ -1594,7 +1594,7 @@ describe("vistoria 26/12 03h: agenda de um mês, nova aluna e paciente novo só 
     ["Quanto a Ana deve?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
     ["A Ana está devendo?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
     ["Quanto falta o Joaquim pagar?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
-    ["Débitos da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Pendências financeiras da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
     ["Qual o pacote da Ana?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
     ["Mensalidade do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
     ["Quem está devendo?", { tipo: "fin_nao_pagou" }],
