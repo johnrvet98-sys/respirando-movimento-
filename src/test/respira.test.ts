@@ -1763,3 +1763,21 @@ describe("vistoria 26/12 10h: faltas do paciente, reavaliação e sessões do m�
     expect(interpretar(texto)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 26/12 11h: pagamento da paciente e próximo horário", () => {
+  it.each([
+    ["A Ana pagou a mensalidade?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["O Joaquim já pagou o pacote?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["A Ana já pagou esse mês?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["A Ana pagou a sessão de hoje?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["A Ana tá em dia?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["O Joaquim está em dia com a mensalidade?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Qual o próximo horário?", { tipo: "agenda" }],
+    // continuam como antes
+    ["Quem pagou esse mês?", { tipo: "fin_recebido" }],
+    ["Ana pagou 200", { tipo: "pagamento", nome: "ana", valor: 200 }],
+    ["Próximo horário livre", { tipo: "proximo_livre" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+});
