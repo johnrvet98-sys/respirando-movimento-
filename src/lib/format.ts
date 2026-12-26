@@ -178,3 +178,14 @@ export function diasAte(dateISO: string): number {
   return Math.round((new Date(dateISO + "T00:00:00Z").getTime() - hoje) / 86400000);
 }
 
+
+/** "hoje", "ontem", "há 8 dias", "há 3 semanas", "há 2 meses": quanto tempo faz desde uma data (dias >= 0). */
+export function haQuantoTempo(dias: number): string {
+  if (dias <= 0) return "hoje";
+  if (dias === 1) return "ontem";
+  if (dias < 14) return `há ${dias} dias`;
+  if (dias < 60) return `há ${Math.floor(dias / 7)} semanas`;
+  if (dias < 365) return `há ${Math.floor(dias / 30)} meses`;
+  const anos = Math.floor(dias / 365);
+  return anos === 1 ? "há mais de 1 ano" : `há mais de ${anos} anos`;
+}

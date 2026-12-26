@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { completarComandoRespira, entenderComando, exemplosParecidos, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
+import { haQuantoTempo } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
 import type { AcaoRespira } from "@/server/respira.server";
 
@@ -1518,5 +1519,31 @@ describe("vistoria 26/12 01h: falta avisada, primeiro horário e biblioteca", ()
     ["Biblioteca de exercícios", "buscar_biblioteca"],
   ])("%s continua como antes", (frase, tipo) => {
     expect(interpretar(frase).tipo).toBe(tipo);
+  });
+});
+
+describe("vistoria 26/12 01h: 'quando a Ana veio', 'mudar a Ana pra quinta', 'mudar o lead Ana para agendado'", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-23", { servicos: [], profissionais: [] });
+  it("'quando a Ana veio' é só leitura (antes abria o cartão de MARCAR PRESENÇA)", () => {
+    expect(ler("Quando a Ana veio?")).toEqual({ tipo: "ultima_visita", nome: "ana" });
+    expect(ler("quando foi que a Ana veio")).toEqual({ tipo: "ultima_visita", nome: "ana" });
+    expect(ler("quando o Joaquim compareceu")).toEqual({ tipo: "ultima_visita", nome: "joaquim" });
+    expect(ler("a Ana veio hoje")).toEqual({ tipo: "status", status: "compareceu", nome: "ana", data: "2026-12-23" });
+  });
+  it("mudar/adiantar/antecipar/atrasar com data ou hora remarcam", () => {
+    expect(ler("mudar a Ana pra quinta")).toEqual({ tipo: "remarcar", nome: "ana", data: "2026-12-24", hora: null });
+    expect(ler("adiantar o Joaquim para 9h")).toEqual({ tipo: "remarcar", nome: "joaquim", data: null, hora: "09:00" });
+    expect(ler("antecipar a Alice pra amanhã")).toEqual({ tipo: "remarcar", nome: "alice", data: "2026-12-24", hora: null });
+    expect(ler("atrasar a Ana pra 11h")).toEqual({ tipo: "remarcar", nome: "ana", data: null, hora: "11:00" });
+  });
+  it("'mudar o lead Ana para agendado' move de etapa (antes abria o cartão de AGENDAR)", () => {
+    expect(ler("mudar o lead Ana para agendado")).toEqual({ tipo: "mover_lead", nome: "ana", etapa: "agendado" });
+    expect(ler("leva o lead Joaquim pra perdido")).toEqual({ tipo: "mover_lead", nome: "joaquim", etapa: "perdido" });
+  });
+});
+
+describe("haQuantoTempo (resposta de 'quando a Ana veio')", () => {
+  it("diz quanto tempo faz em palavras", () => {
+    expect([0, 1, 8, 20, 75, 400, 800].map(haQuantoTempo)).toEqual(["hoje", "ontem", "há 8 dias", "há 2 semanas", "há 2 meses", "há mais de 1 ano", "há mais de 2 anos"]);
   });
 });

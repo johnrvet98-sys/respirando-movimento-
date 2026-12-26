@@ -3,7 +3,7 @@
 import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
 import { PAGINAS_RESPIRA, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
-import { fmtDate, fmtMoney, fmtTime, formatPhone, localToISO, normalizePhoneBR } from "@/lib/format";
+import { diasAte, fmtDate, fmtMoney, fmtTime, formatPhone, haQuantoTempo, localToISO, normalizePhoneBR, todayISO } from "@/lib/format";
 import {
   acharPaciente,
   comandoAgendar,
@@ -561,7 +561,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const n = ((prox ?? []) as Ag[])[0];
       const quando = (a: Ag) => `${diaSemana(a.inicio).split("-")[0]} ${fmtDate(a.inicio)} às ${fmtTime(a.inicio)}`;
       const linhas = [
-        u ? `${p.nome} veio pela última vez ${quando(u)}${u.servicos?.nome ? ` (${u.servicos.nome})` : ""}${u.profissionais?.nome ? ` com ${primeiro(u.profissionais.nome)}` : ""}${u.status === "compareceu" ? "" : " (presença não marcada)"}.` : `Não encontrei atendimento anterior de ${p.nome}.`,
+        u ? `${p.nome} veio pela última vez ${quando(u)}${u.servicos?.nome ? ` (${u.servicos.nome})` : ""}${u.profissionais?.nome ? ` com ${primeiro(u.profissionais.nome)}` : ""}${u.status === "compareceu" ? "" : " (presença não marcada)"} — ${haQuantoTempo(-diasAte(todayISO(new Date(u.inicio))))}.` : `Não encontrei atendimento anterior de ${p.nome}.`,
         f && (!u || f.inicio > u.inicio) ? `Depois disso faltou ${quando(f)}.` : "",
         n ? `Próximo horário: ${quando(n)}.` : "Não tem horário marcado daqui para frente.",
       ].filter(Boolean);

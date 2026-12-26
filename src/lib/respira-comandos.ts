@@ -366,6 +366,14 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
 }
 
 /** Hora no texto: 15h, 15:30, 15h30, às 15, 3 da tarde, três e meia da tarde. */
+// "mudar a Ana pra quinta", "adiantar o Joaquim para 9h", "antecipar a Alice pra amanhã", "atrasar a Ana pra 11h":
+// remarcar (passa pelo cartão de Confirmar). Só vale com data ou hora depois de "para", senão "mudar o lead Ana
+// para contato" viraria remarcar.
+function mudarPara(t: string, hoje: string): boolean {
+  const m = /^(?:mud|adiant|antecip|atras)(?:a|e|ar) (?:a |o )?(?:paciente )?[a-z][a-z ]*? (?:para|pra|pro) (.+)$/.exec(t);
+  return !!m?.[1] && (!!extrairData(m[1], hoje) || !!extrairHora(m[1]));
+}
+
 export function extrairHora(t: string): { hora: string; trecho: string } | null {
   const num = (s: string) => (/^\d+$/.test(s) ? Number(s) : NUMEROS[s]);
   const palavrasNum = Object.keys(NUMEROS).join("|");
@@ -629,12 +637,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
   // "passa a Ana para quinta às 10h", "joga o Joaquim pra sexta": jeito falado de remarcar (passa pelo cartão de Confirmar)
   // "quem remarcou?", "quantos reagendaram hoje?": pergunta, não pedido (antes abria o cartão de remarcar o paciente "quem")
-  if (!/^(?:quem|quant[oa]s|quais|qual)\b/.test(t) && /\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)) {
+  if (!/^(?:quem|quant[oa]s|quais|qual)\b/.test(t) && /\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)
+    || mudarPara(t, hoje)) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar))\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar))\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -753,6 +762,8 @@ export const EXEMPLOS = [
   "Quem pediu horário?",
   "Pacientes sem retorno",
   "Quando a Alice veio pela última vez?",
+  "Mudar a Alice pra quinta às 10h",
+  "Mudar o lead Joaquim para agendado",
   "Próximo cliente",
   "Mostrar a Alice",
   "Quantas sessões a Alice tem?",
@@ -1025,9 +1036,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return crmPeriodo();
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
-  if (/\b(mover|mova|passar|passe)\b/.test(t) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
+  // "mudar o lead Ana para agendado", "leva o lead Joaquim pra perdido": também move de etapa (antes abria o cartão
+  // de AGENDAR "mudar ana" ou buscava o telefone); sem a palavra "lead", "mudar a Ana pra sexta" segue sendo remarcar
+  if ((/\b(mover|mova|passar|passe)\b/.test(t) || /^(?:mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)) (?:o |a )?lead\b/.test(t)) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
     const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);
-    return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead)\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
+    return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e))\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
   }
 
   // Pedidos de agendamento online
@@ -1082,8 +1095,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
   }
   // "quando foi a última vez que a Alice veio", "última sessão da Alice": só leitura (antes abria "marcar presença")
-  if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:pela )?ultima\b/.test(t) && !/\bevoluc\w*/.test(t)) {
-    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|qual|teve|tem)\b/g) };
+  if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:pela )?ultima\b|^quando (?:foi (?:que )?)?(?:[a-z]+ )+(?:veio|compareceu|esteve aqui|apareceu)(?: aqui| na clinica| no studio| no estudio)?$/.test(t) && !/\bevoluc\w*/.test(t)) {
+    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|qual|teve|tem|apareceu|na|no|clinica|studio|estudio)\b/g) };
   }
   // "escrever evolução da Alice", "nova evolução para o Joaquim": abre a aba Evoluções (nada é gravado);
   // antes mostrava a última evolução de um paciente chamado "escrever alice"
