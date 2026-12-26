@@ -392,3 +392,9 @@
 - Corrigido: "A agenda tá cheia amanhã?" abria o cartão de AGENDAR um paciente chamado "cheia"; agora mostra os horários livres do dia (também "lotada", "apertada", com turno e profissional). "Emitir recibo para o Joaquim" abria o Comprovante buscando "o Joaquim" (sem achar ninguém); agora busca "Joaquim".
 - Melhoria: a resposta de "bloquear agenda/folga/feriado" agora cita também férias.
 - Respira aprendeu: "Saldo da Ana", "Qual o saldo do Joaquim?" (Financeiro do paciente; "saldo do mês" continua no Relatório); "Férias da Carla", "Vou tirar férias semana que vem", "A Carla vai entrar de férias" (orientação para organizar a Agenda). 1855 frases comparadas antes/depois: só as novas mudaram.
+
+## 26/12/2026 13h (vistoria automática)
+- Verificado: último commit (9ee7afd) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma queda normal código 500 às 15:20 UTC, reconectou em 3s); fila sem falhas e sem envios atrasados; nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres desde 15h UTC; advisors do Supabase sem novidades (só os avisos já conhecidos).
+- Corrigido: nada quebrado encontrado. "Conversa com o grupo" deixou de buscar um paciente chamado "grupo".
+- Melhoria: quando perguntam por mensagens/lembretes de um paciente, a resposta da Respira explica que o histórico fica na página WhatsApp e traz o botão "Abrir página WhatsApp", além de "Abrir no WhatsApp" e da ficha.
+- Respira aprendeu: "Renovar pacote da Ana", "Renovação da mensalidade do Joaquim", "Novo pacote para a Ana", "Fechar outro pacote de pilates do Joaquim" (Financeiro do paciente; nada é gravado); "Mensagens da Ana", "A Ana recebeu o lembrete?", "O Joaquim viu a mensagem?" (contato + WhatsApp); "Lembrete da Ana" (prepara o lembrete do próximo horário dela, pelo cartão de Confirmar). 1633 frases comparadas antes/depois: nenhuma antiga mudou.

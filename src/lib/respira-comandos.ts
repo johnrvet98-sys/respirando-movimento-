@@ -173,8 +173,12 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "abrir conversa com a Alice", "conversa da Alice", "chamar a Alice no zap": mostra o contato com o botão
   // "Abrir no WhatsApp" (nada é enviado); antes caía em "não entendi"
   const conversaCom = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|iniciar|comecar) (?:a |uma )?)?conversa (?:com|d[aoe]) (?:a |o )?(?:paciente )?([a-z][a-z ]*?)(?: no (?:whatsapp|whats|zap))?$/.exec(pedido)?.[1]
-    ?? /^(?:chamar|chame|chama|falar com) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) no (?:whatsapp|whats|zap)$/.exec(pedido)?.[1];
-  if (conversaCom) return { tipo: "telefone", nome: conversaCom };
+    ?? /^(?:chamar|chame|chama|falar com) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) no (?:whatsapp|whats|zap)$/.exec(pedido)?.[1]
+    // "mensagens da Ana", "conversas do Joaquim no zap", "a Ana recebeu o lembrete?", "o Joaquim viu a mensagem?":
+    // o mesmo contato com "Abrir no WhatsApp" e o atalho para a página WhatsApp (antes "não entendi"; nada é enviado)
+    ?? /^(?:as )?(?:mensagens|conversas) (?:com|d[aoe]) (?:a |o )?(?:paciente )?([a-z][a-z ]*?)(?: no (?:whatsapp|whats|zap))?$/.exec(pedido)?.[1]
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:recebeu|viu|leu|respondeu) (?:o |a |meu |minha |nosso |nossa )?(?:lembrete|mensagem|recado|confirmacao|aviso)(?: d[aoe] (?:hoje|amanha|horario|consulta|sessao|aula))?$/.exec(pedido)?.[1];
+  if (conversaCom && !/\b(?:quem|ninguem|alguem|todos?|pacientes?|alunos|gente|voce|eu|nos|whatsapp|whats|zap|clinica|grupo|equipe|leads?|site|instagram)\b/.test(conversaCom)) return { tipo: "telefone", nome: conversaCom };
 
   // "configurações do WhatsApp", "conectar o WhatsApp", "QR code do zap": as opções do WhatsApp ficam na página
   // WhatsApp (antes buscava o TELEFONE de um paciente chamado "configuracoes"); só navega, não muda nada
@@ -547,7 +551,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
     ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
-    ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1];
+    ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1]
+    // "renovar o pacote da Ana", "renovação da mensalidade do Joaquim", "novo pacote da Ana", "fechar outro plano do
+    // Joaquim": abre a aba Financeiro da paciente para lançar a renovação (antes "não entendi"; nada é gravado aqui)
+    ?? /^(?:(?:renov(?:ar|e|a)|fech(?:ar|e|a)|vend(?:er|e|a)|lanc(?:ar|e|a)|cri(?:ar|e|a)) (?:o |a |um |uma )?(?:(?:novo|nova|outro|outra) )?|(?:a )?renovacao (?:d[oa] )?|(?:um |o )?(?:novo|nova|outro|outra) )(?:pacote|mensalidade|plano|contrato)(?: de (?:sessoes|aulas|pilates|fisioterapia))? (?:d[aoe]|para|pra|pro) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
   if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|dia|empresa|consultorio|studio|estudio|gente|eu|voce|nos|pacientes|alunos|alunas|pilates|fisioterapia|rpg|sessoes|aulas|vencid\w*|atrasad\w*|pendentes?|abert[oa]s?)\b/.test(finPaciente)) {
     const n = limparNome(finPaciente, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "financeiro", nome: n };
@@ -1055,8 +1062,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // que mostra quem recebe e quem fica de fora); antes não era entendido
   // "mandar lembrete pra Ana", "lembrar o Joaquim do horário": lembrete só do próximo horário desse paciente
   // (antes preparava o lembrete para TODOS os pacientes de amanhã); passa pelo cartão de Confirmar
-  const lembreteDe = /^(?:(?:(?:envi|mand|dispar)\w* (?:o |um |uns )?)?lembretes? (?:para|pra|pro|ao) (?:(?:a|o) )?|lembr(?:ar|a|e) (?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:do|da|de|sobre|que tem|que ela tem|que ele tem) (?:o |a |seu |sua )?(?:horario|consulta|sessao|atendimento|aula|pilates|fisio\w*)\b.*| (?:de |do )?(?:hoje|amanha|depois de amanha))?$/.exec(data ? t.replace(data.trecho, " ").replace(/\s+/g, " ").trim() : t)?.[1];
-  if (lembreteDe && !/\b(?:todos|todas|pacientes|alunos|geral|galera|pessoal|turma|hoje|amanha|semana|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo|mim|me|eu|gente|nos|voce)\b/.test(lembreteDe)) {
+  // "lembrete da Ana", "o lembrete do Joaquim": o mesmo lembrete do próximo horário desse paciente (antes "não entendi")
+  const lembreteDe = /^(?:(?:(?:envi|mand|dispar)\w* (?:o |um |uns )?)?lembretes? (?:para|pra|pro|ao) (?:(?:a|o) )?|lembr(?:ar|a|e) (?:a|o) |(?:o )?lembretes? d[ao] )(?:paciente )?([a-z][a-z ]*?)(?: (?:do|da|de|sobre|que tem|que ela tem|que ele tem) (?:o |a |seu |sua )?(?:horario|consulta|sessao|atendimento|aula|pilates|fisio\w*)\b.*| (?:de |do )?(?:hoje|amanha|depois de amanha))?$/.exec(data ? t.replace(data.trecho, " ").replace(/\s+/g, " ").trim() : t)?.[1];
+  if (lembreteDe && !/\b(?:todos|todas|pacientes|alunos|geral|galera|pessoal|turma|hoje|amanha|semana|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo|mim|me|eu|gente|nos|voce|pilates|fisioterapia|rpg|clinica|grupo|whatsapp|zap)\b/.test(lembreteDe)) {
     const n = limparNome(lembreteDe, []);
     if (n) return { tipo: "lembretes", data: data?.data ?? hoje, nome: n };
   }

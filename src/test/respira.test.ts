@@ -1799,3 +1799,22 @@ describe("vistoria 26/12 12h: agenda cheia, recibo, saldo e férias", () => {
     expect(interpretar(texto)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 26/12 13h: renovar pacote, mensagens e lembrete do paciente", () => {
+  it.each([
+    ["Renovar pacote da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Renovação da mensalidade do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Fechar outro pacote de pilates do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Mensagens da Ana", { tipo: "telefone", nome: "ana" }],
+    ["A Ana recebeu o lembrete?", { tipo: "telefone", nome: "ana" }],
+    ["O Joaquim viu a mensagem?", { tipo: "telefone", nome: "joaquim" }],
+    ["Lembrete da Ana", { tipo: "lembretes", nome: "ana" }],
+    // continuam como antes
+    ["Conversas do WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Quem respondeu no WhatsApp?", { tipo: "crm_esperando" }],
+    ["Lembretes de amanhã", { tipo: "lembretes" }],
+    ["Pacote da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+});
