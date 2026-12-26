@@ -1861,3 +1861,29 @@ describe("vistoria 26/12 15h: adiar/postergar e cadastrar com nome", () => {
     expect(interpretar("Adia a reunião").tipo).not.toBe("remarcar");
   });
 });
+
+describe("vistoria 26/12 16h: bolo/furou/ausente, bota/coloca/põe com hora, gastei", () => {
+  it.each(["A Ana deu bolo", "A Ana furou", "Ana ausente hoje", "Bota falta na Ana"])("%s marca falta da Ana (com Confirmar)", (frase) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "status", status: "faltou", nome: "ana" });
+  });
+
+  it("'quem está ausente hoje?' lista as faltas do dia", () => {
+    expect(interpretar("Quem está ausente hoje?")).toMatchObject({ tipo: "faltas", data: hoje });
+  });
+
+  it.each([
+    ["Bota a Ana amanhã às 15h", "15:00"],
+    ["Coloca a Ana segunda 9h", "09:00"],
+    ["Põe a Ana amanhã 10h", "10:00"],
+  ])("%s agenda a Ana (com Confirmar)", (frase, hora) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "agendar", nome: "ana", hora });
+  });
+
+  it("'coloca presença na Ana' continua marcando presença", () => {
+    expect(interpretar("Coloca presença na Ana")).toMatchObject({ tipo: "status", status: "compareceu", nome: "ana" });
+  });
+
+  it.each(["Gastei 80 com material", "Gastamos R$ 200 de luz", "Gastei 35,50 no mercado"])("%s abre Despesas", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+});

@@ -410,3 +410,9 @@
 - Corrigido: "Adia a Ana para segunda" respondia "não entendi" (caía na ajuda). Agora remarca, pelo cartão de Confirmar.
 - Melhoria: "Cadastra a Ana Souza" / "Cadastrar paciente Maria" agora guardam o nome e a resposta já sugere "Paciente novo Ana Souza amanhã às 10h" para agendar (antes só mandava abrir Pacientes). Sugestões de "não entendi" ganharam "Adiar Ana Silva para segunda".
 - Respira aprendeu: "Adiar/adia", "postergar/posterga" e "prorrogar/prorroga" a Ana para (data/hora) = remarcar (com Confirmar); cadastrar com nome. 1638 frases comparadas antes/depois: só mudaram as frases de cadastrar com nome e "adia a Ana para segunda".
+
+## 26/12/2026 16h (BRT)
+- Verificado: último commit (5281fb9) com CI, Publicar na Cloudflare e Fila do WhatsApp verdes; WhatsApp conectado (uma queda normal código 500 às 18:40 UTC, reconectou em 3s); fila sem falhas (os 214 pendentes são os lembretes já conhecidos, agendados para 28/12 em diante); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 6h (sem leads aguardando); sem erros no Postgres desde 17h30 UTC; advisors de segurança sem novidades (só os avisos já conhecidos).
+- Corrigido: "Bota falta na Ana" abria o cartão de falta para um paciente chamado "bota ana". Agora reconhece a Ana.
+- Melhoria: sugestões de "não entendi" ganharam "A Ana deu bolo", "Bota a Ana amanhã às 15h" e "Gastei 80 com material".
+- Respira aprendeu: "a Ana deu bolo", "o Joaquim furou", "Ana ausente hoje" = marcar falta (com Confirmar); "quem está ausente hoje?" = lista de faltas; "bota/coloca/põe a Ana amanhã às 15h" = agendar (com Confirmar, só quando tem hora); "gastei 80 com material", "gastamos R$ 200 de luz" = abre Despesas (não lança nada sozinha). 2208 frases comparadas antes/depois: só mudaram as novas.

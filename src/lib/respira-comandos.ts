@@ -139,7 +139,9 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
   if (/^(?:lancar|lance|registrar|registre|cadastrar|cadastre|anotar|anote|adicionar|adicione|incluir|inclua|nova|uma) (?:uma |a |nova )?(?:despesa|gasto|conta a pagar|saida) .+$/.test(pedido)
     || /^(?:pagar|paguei|pague|pagamos|vou pagar) (?:a |o )?(?:conta|boleto|fatura)s? (?:de |da |do )(?:luz|energia|agua|internet|telefone|aluguel|condominio|cartao)\b.*$/.test(pedido)
-    || /^(?:paguei|pagamos|pagar|pague|vou pagar) (?:o |a )?(?:aluguel|condominio|contador|contadora|luz|energia|internet)\b.*$/.test(pedido)) {
+    || /^(?:paguei|pagamos|pagar|pague|vou pagar) (?:o |a )?(?:aluguel|condominio|contador|contadora|luz|energia|internet)\b.*$/.test(pedido)
+    // "gastei 80 com material", "gastamos R$ 200 de luz", "tive um gasto de 50 com limpeza": também só abre Despesas
+    || /^(?:gastei|gastamos|gastou|tive um gasto de|tivemos um gasto de) (?:r ?)?\d+(?:[ .,]\d{1,2})?(?: reais)?(?: (?:com|de|em|no|na|n[oa]s|do|da|pra|para) .+)?$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:o )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou))$/.test(pedido)) {
@@ -539,7 +541,15 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "tira a Ana da agenda amanhã", "remover o Joaquim da agenda", "exclui o horário da Ana", "apaga o agendamento do
     // Joaquim": é desmarcar (passa pelo cartão de Confirmar). Antes mostrava a agenda do dia ou buscava "exclui ana".
     .replace(/^(?:tir|remov|retir)(?:a|e|ar|er) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) d[oa] (?:agenda|horario)\b/, "desmarcar $1")
-    .replace(/^(?:exclu(?:i|a|ir)|apag(?:a|ue|ar)|remov(?:e|a|er)|tir(?:a|e|ar)) (?:o |a )?(?:horario|agendamento|consulta|sessao|aula|atendimento) d[aoe] (?:paciente )?/, "desmarcar "));
+    .replace(/^(?:exclu(?:i|a|ir)|apag(?:a|ue|ar)|remov(?:e|a|er)|tir(?:a|e|ar)) (?:o |a )?(?:horario|agendamento|consulta|sessao|aula|atendimento) d[aoe] (?:paciente )?/, "desmarcar ")
+    // "a Ana deu bolo", "o Joaquim furou", "Ana ausente hoje": é falta (cartão de Confirmar). Antes "não entendi".
+    // Perguntas ("quem está ausente?") não são reescritas.
+    .replace(/^quem (?:esta|ta|ficou|estava|estavam|estao) ausentes?\b/, "quem faltou")
+    .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\b(?:deu (?:o |um )?bolo|ausente|furou(?: a (?:sessao|aula|consulta))?)\b/, "$1faltou")
+    // "bota a Ana amanhã às 15h", "coloca o Joaquim sexta 9h", "põe a Ana segunda 10h": é agendar (com Confirmar).
+    // Só com hora no texto e sem falta/presença/lembrete/mensagem (esses seguem como antes).
+    .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha) /, (m: string, _i: number, str: string) =>
+      /\b\d{1,2}(?:h\d{0,2}|:\d{2}| ?horas?)\b/.test(str) && !/\b(?:falta|presenca|lembretes?|mensagens?|msg|etapa|lead|crm)\b/.test(str) ? "agendar " : m));
   // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
@@ -860,6 +870,7 @@ export const EXEMPLOS = [
   "Plano de tratamento da Ana Silva",
   "Lançar despesa",
   "Despesas do mês",
+  "Gastei 80 com material",
   "Recibo da Ana Silva",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
@@ -872,9 +883,11 @@ export const EXEMPLOS = [
   "Cancelar Joaquim Vilela amanhã",
   "Tirar Ana Silva da agenda amanhã",
   "Adiar Ana Silva para segunda",
+  "Bota a Ana amanhã às 15h",
   "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
+  "A Ana deu bolo",
   "Marcar presença da Alice hoje",
   "O que tem pra amanhã?",
   "Quem não confirmou amanhã?",
@@ -1378,7 +1391,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\bfalt\w*\b/.test(t) && data && !/\b(?:marc|registr|lanc|coloc|bot)\w*\b|^d(?:ar|a|e) falta\b/.test(t) && !nome(/\b(falt\w*|nao|veio|compareceu|apareceu)\b/g)) {
     return { tipo: "faltas", ...periodoPassado(t, hoje, data) };
   }
-  if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|dar|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
+  if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|bot\w*|coloc\w*|dar|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
   if (/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*) (a )?presenca\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*|presenca)\b/g), data: data?.data ?? null };
   // "quantas vezes alguém veio?" é pergunta: não abre cartão de presença para "quantas alguem"
   if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t) && !/^quant[oa]s\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
