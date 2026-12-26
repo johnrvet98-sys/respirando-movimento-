@@ -123,6 +123,12 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "me leva pro CRM", "leve-me à agenda", "quero ir para os pacientes": mesma navegação (antes "me leva pro CRM" caía na ajuda)
   const voltarPara = /^(?:voltar|volte|volta|ir|va|vai|(?:me )?(?:leva|leve|levar)(?: me)?|quero ir)(?: (?:para|pra|pro|ao|a|para o|para a|pra o|pra a|no|na))? (?:o |a |os )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|configuracoes|meu perfil)$/.exec(pedido)?.[1];
   if (voltarPara) return { tipo: "navegar", pagina: voltarPara === "zap" ? "whatsapp" : voltarPara as PaginaRespira };
+  // "onde fica o CRM?", "cadê o financeiro?", "onde vejo as despesas?", "onde ficam as configurações?": leva à página
+  // (antes caía na ajuda). "Cadê a agenda" continua mostrando a agenda de hoje.
+  const ondeFica = /^(?:onde (?:fica|ficam|esta|estao|ta|tao|vejo|acho|encontro)|cade) (?:o |a |os |as |minha |minhas |meu |meus )?(inicio|agenda|pacientes|crm|whatsapp|zap|financeiro|despesas|mensalidades|configuracoes|meu perfil|fisioterapeutas|relatorio financeiro)$/.exec(pedido)?.[1];
+  if (ondeFica && !(ondeFica === "agenda" && pedido.startsWith("cade"))) {
+    return { tipo: "navegar", pagina: ondeFica === "zap" ? "whatsapp" : ondeFica as PaginaRespira };
+  }
   // "despesas do mês", "contas a pagar", "quanto gastei esse mês?", "lançar despesa": aba Despesas do Financeiro;
   // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
   // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
@@ -521,7 +527,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     .replace(/\balun[oa]s\b/g, "pacientes")
     // "nova aluna Júlia sexta 9h", "aluno novo Pedro amanhã": o mesmo que paciente novo (antes "não entendi")
     .replace(/\b(novo|nova) alun[oa]\b/g, "$1 paciente").replace(/\balun[oa] (novo|nova)\b/g, "paciente $1")
-    .replace(/\bpacientes com (?:sessao|sessoes|atendimento|atendimentos|consulta|consultas|horario|horarios|aula|aulas)\b/g, "pacientes agendados"));
+    .replace(/\bpacientes com (?:sessao|sessoes|atendimento|atendimentos|consulta|consultas|horario|horarios|aula|aulas)\b/g, "pacientes agendados")
+    // "tira a Ana da agenda amanhã", "remover o Joaquim da agenda", "exclui o horário da Ana", "apaga o agendamento do
+    // Joaquim": é desmarcar (passa pelo cartão de Confirmar). Antes mostrava a agenda do dia ou buscava "exclui ana".
+    .replace(/^(?:tir|remov|retir)(?:a|e|ar|er) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) d[oa] (?:agenda|horario)\b/, "desmarcar $1")
+    .replace(/^(?:exclu(?:i|a|ir)|apag(?:a|ue|ar)|remov(?:e|a|er)|tir(?:a|e|ar)) (?:o |a )?(?:horario|agendamento|consulta|sessao|aula|atendimento) d[aoe] (?:paciente )?/, "desmarcar "));
   // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
@@ -852,6 +862,8 @@ export const EXEMPLOS = [
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
   "Cancelar Joaquim Vilela amanhã",
+  "Tirar Ana Silva da agenda amanhã",
+  "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
   "Marcar presença da Alice hoje",

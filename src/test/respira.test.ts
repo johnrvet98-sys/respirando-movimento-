@@ -1818,3 +1818,22 @@ describe("vistoria 26/12 13h: renovar pacote, mensagens e lembrete do paciente",
     expect(interpretar(texto)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 26/12 14h: tirar da agenda e 'onde fica'", () => {
+  it.each([
+    ["Tira a Ana da agenda amanhã", { tipo: "cancelar", nome: "ana" }],
+    ["Remover o Joaquim da agenda", { tipo: "cancelar", nome: "joaquim", data: null }],
+    ["Exclui o horário da Ana", { tipo: "cancelar", nome: "ana" }],
+    ["Apaga o agendamento da Ana", { tipo: "cancelar", nome: "ana" }],
+    ["Onde fica o CRM?", { tipo: "navegar", pagina: "crm" }],
+    ["Cadê o financeiro?", { tipo: "navegar", pagina: "financeiro" }],
+    ["Onde vejo as despesas?", { tipo: "navegar", pagina: "despesas" }],
+    ["Onde está o WhatsApp?", { tipo: "navegar", pagina: "whatsapp" }],
+    // continuam como antes
+    ["Cadê a agenda", { tipo: "agenda" }],
+    ["Desmarca a Ana de amanhã", { tipo: "cancelar", nome: "ana" }],
+    ["Vai pra agenda", { tipo: "navegar", pagina: "agenda" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+});
