@@ -278,6 +278,10 @@ function comandoInterno(original: string, t: string): Intencao | null {
     return { tipo: "buscar_biblioteca", modulo, busca: semVerbo[3] ?? "" };
   }
 
+  // "Biblioteca ombro", "biblioteca sobre lombalgia": busca em toda a biblioteca (antes "não entendi")
+  const temaBiblioteca = /^(?:a )?biblioteca (?:clinica )?(?:de |do |da |sobre |para |pra )?(.+)$/.exec(pedido)?.[1];
+  if (temaBiblioteca && TEMA_CLINICO.test(temaBiblioteca)) return { tipo: "buscar_biblioteca", modulo: null, busca: temaBiblioteca };
+
   const assunto = /^(?:procure|procurar|busque|buscar|pesquise|pesquisar|encontre|encontrar) (?:na biblioteca(?: clinica)? (?:por )?(.+)|(.+) na biblioteca(?: clinica)?)$/.exec(pedido);
   return assunto ? { tipo: "buscar_biblioteca", modulo: null, busca: assunto[1] || assunto[2] || "" } : null;
 }
@@ -634,6 +638,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
+  }
+  // "primeiro horário disponível com a Carla", "primeiro horário livre": sem dia, é o PRÓXIMO livre (antes mostrava
+  // só os livres de hoje). Com dia ("primeiro horário livre amanhã") continua listando os livres daquele dia.
+  if (!data && /\bprimeir[oa] (?:horario |vaga )?(?:livre|vago|vaga|disponivel)\b/.test(t)) {
+    const prof = /\b(?:do|da|de|com) ([a-z ]+)$/.exec(t);
+    return { tipo: "proximo_livre", profissional: prof?.[1] ? acharNaLista(prof[1], ctx.profissionais) : acharNaLista(t, ctx.profissionais), servico };
   }
   // "tem horário amanhã de manhã?", "temos horário na sexta?": horários livres (a pergunta começa por "tem")
   // "agenda vazia amanhã?", "buracos na agenda", "janela na agenda da Carla": horários livres
@@ -1045,12 +1055,20 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
   }
+  // "a Ana vai faltar amanhã", "o Joaquim precisa faltar sexta": avisos de falta FUTURA também desmarcam (antes
+  // abriam o cartão de MARCAR FALTA de um paciente chamado "ana vai").
   // "a Ana não vem amanhã", "o Joaquim não pode vir hoje", "a Alice avisou que não vem sexta": desmarcar ESSE
   // atendimento (sempre pelo cartão de Confirmar). Antes caía na lista de pacientes inativos.
-  const naoVem = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir)\b(?! mais\b)/.exec(t)?.[1];
+  const naoVem = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?(?:nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir)|vai faltar|vai ter que faltar|precisa faltar)\b(?! mais\b)/.exec(t)?.[1];
   if (naoVem && !/^(?:quem|quant|pacientes?|alun[oa]s?|os|as|ninguem|alguem|gente|ele|ela|eles|elas|voce|eu)\b|\b(?:que|ha|faz)\b/.test(naoVem)) {
     const n = limparNome(naoVem, [data?.trecho ?? ""]);
     if (n) return { tipo: "cancelar", nome: n, data: data?.data ?? null };
+  }
+  // "quem vai faltar amanhã?", "quem não vem hoje?": os desmarcados daquele dia (só leitura). Antes abria o cartão de
+  // MARCAR FALTA de um paciente "quem vai" ou a lista de inativos. "Quem não vem mais" continua nos inativos.
+  if (/^quem (?:vai faltar|nao (?:vem|vai vir|pode vir))\b(?! mais\b)/.test(t) && (data || /^quem vai faltar\b/.test(t))) {
+    const d = data?.data ?? hoje;
+    return { tipo: "cancelados", data: d, ate: data?.semana ? somaDias(d, 6) : d };
   }
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
   // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")

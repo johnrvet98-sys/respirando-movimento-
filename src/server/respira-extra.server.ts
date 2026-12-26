@@ -323,6 +323,13 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .order("inicio");
       const lista = (data ?? []) as Ag[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
+      // dia futuro ("quem vai faltar amanhã?"): ninguém desmarcou AINDA; sugere ver quem falta confirmar
+      if (!lista.length && i.data > hoje && i.data === i.ate) {
+        return {
+          texto: `Ninguém desmarcou ${periodo} até agora. 👍 Quem ainda não confirmou pode faltar sem avisar.`,
+          sugestoes: i.data === somaDiasIso(hoje, 1) ? ["Confirmações de amanhã", "Cancelamentos da semana"] : ["Cancelamentos da semana"],
+        };
+      }
       if (!lista.length) return { texto: `Nenhum atendimento cancelado ${periodo}. 👍`, sugestoes: i.data === i.ate ? ["Cancelamentos da semana"] : [] };
       const nomes = [...new Set(lista.map((a) => a.pacientes?.nome).filter((n): n is string => Boolean(n)))].slice(0, 3);
       return {

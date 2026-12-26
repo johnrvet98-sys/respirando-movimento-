@@ -557,9 +557,9 @@ describe("vistoria 24/12 11h: remarcar com \"passar\", confirmações, contas at
     ["Boletos vencidos", { tipo: "fin_vencidas" }],
     ["Leads parados", { tipo: "crm_atrasadas" }],
     ["Contatos esquecidos", { tipo: "crm_atrasadas" }],
-    ["Aniversariantes de janeiro", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Aniversariantes de janeiro", { tipo: "aniversariantes", data: "2026-12-18", ate: "2027-01-31" }],
     ["Quem faz aniversário em dezembro?", { tipo: "aniversariantes", data: "2026-12-01", ate: "2026-12-31" }],
-    ["Aniversariantes do mês que vem", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Aniversariantes do mês que vem", { tipo: "aniversariantes", data: "2026-12-18", ate: "2027-01-31" }],
     ["Aniversariantes 10 de janeiro", { tipo: "aniversariantes", data: "2027-01-10", ate: "2027-01-10" }],
   ])("entende %s", (frase, esperado) => expect(ler(frase)).toEqual(esperado));
 
@@ -1482,5 +1482,41 @@ describe("Respira — vistoria 25/12 20h", () => {
   });
   it("Documentos da Alice não indica tipo", () => {
     expect(tipoDocumentoPedido("Documentos da Alice")).toBeNull();
+  });
+});
+
+describe("vistoria 26/12 01h: falta avisada, primeiro horário e biblioteca", () => {
+  it.each([
+    ["Ana vai faltar amanhã", "ana", "2026-12-13"],
+    ["O Joaquim precisa faltar sexta", "joaquim", "2026-12-18"],
+    ["A Alice vai ter que faltar hoje", "alice", hoje],
+  ])("%s desmarca pelo cartão de Confirmar", (frase, nome, data) => {
+    expect(interpretar(frase)).toEqual({ tipo: "cancelar", nome, data });
+  });
+
+  it.each([
+    ["Quem vai faltar amanhã?", "2026-12-13"],
+    ["Quem não vem amanhã", "2026-12-13"],
+    ["Quem não pode vir sexta", "2026-12-18"],
+  ])("%s lista os desmarcados do dia", (frase, data) => {
+    expect(interpretar(frase)).toEqual({ tipo: "cancelados", data, ate: data });
+  });
+
+  it("Primeiro horário disponível vira próximo livre", () => {
+    expect(interpretar("Primeiro horário disponível").tipo).toBe("proximo_livre");
+    expect(interpretar("Primeiro horário livre amanhã").tipo).toBe("livres");
+  });
+
+  it("Biblioteca ombro busca na biblioteca inteira", () => {
+    expect(interpretar("Biblioteca ombro")).toEqual({ tipo: "buscar_biblioteca", modulo: null, busca: "ombro" });
+  });
+
+  it.each([
+    ["Quem não vem mais", "inativos"],
+    ["Ana faltou", "status"],
+    ["Ana não vem amanhã", "cancelar"],
+    ["Biblioteca de exercícios", "buscar_biblioteca"],
+  ])("%s continua como antes", (frase, tipo) => {
+    expect(interpretar(frase).tipo).toBe(tipo);
   });
 });
