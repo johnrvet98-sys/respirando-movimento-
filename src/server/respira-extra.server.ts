@@ -51,7 +51,7 @@ async function ehClinico(ctx: Ctx) {
   return Boolean(data);
 }
 
-const ABAS_PACIENTE = { evolucoes: "Evoluções", documentos: "Documentos", avaliacoes: "Avaliações", financeiro: "Financeiro" } as const;
+const ABAS_PACIENTE = { evolucoes: "Evoluções", documentos: "Documentos", avaliacoes: "Avaliações", financeiro: "Financeiro", plano: "Plano terapêutico" } as const;
 const ACESSO_CLINICO = "Esse recurso está disponível para a equipe clínica.";
 
 /** Resolve o paciente ou devolve a resposta de "não encontrei / qual deles". */
@@ -132,7 +132,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: "Até mais! 👋 Bom trabalho — quando precisar, é só me chamar.", sugestoes: ["Agenda de amanhã", "Resumo do dia"] };
     case "bloquear_agenda":
       return {
-        texto: "Ainda não consigo bloquear horários ou dar folga na agenda por aqui. Abra a Agenda para organizar esse período — e, se quiser, eu mostro quem já está marcado nesse dia.",
+        texto: "Ainda não consigo bloquear horários, dar folga ou marcar feriado/recesso na agenda por aqui. Abra a Agenda para organizar esse período — antes, se quiser, eu mostro quem já está marcado nesses dias para você avisar ou remarcar.",
         sugestoes: ["Agenda de amanhã", "Agenda da semana"],
         links: [{ rotulo: "Abrir Agenda", para: "/agenda" }],
       };

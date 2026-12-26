@@ -88,7 +88,7 @@ export function extrairTurno(t: string): Turno | null {
 }
 
 type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
-type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes" | "financeiro";
+type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes" | "financeiro" | "plano";
 
 const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp)(?:$| )/;
 const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp)(?:$|\s+)/iu;
@@ -109,7 +109,10 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "bloquear amanhã", "bloquear sexta à tarde", "preciso bloquear um horário": mesma resposta (antes "não entendi")
   if (/^(?:preciso |vou |quero )?(?:bloque\w*|trav\w*) (?:a |o |os |as |um |uma |minha |meus |meu |esse |este |essa |esta )?(?:agenda|horarios?|periodo|dia|tarde|manha|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(pedido)
     || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
-    || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)) {
+    || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)
+    // "feriado dia 1", "vai ter recesso de fim de ano", "a clínica vai estar fechada dia 31": mesma resposta (antes "não entendi")
+    || /^(?:(?:vai ter|vamos ter|tem|teremos|sera|vai ser) )?(?:um |o )?(?:feriado|recesso)\b/.test(pedido)
+    || /^(?:a )?clinica (?:vai )?(?:estar |ficar |fica |esta |ta )?fechada\b/.test(pedido)) {
     return { tipo: "bloquear_agenda" };
   }
 
@@ -122,6 +125,13 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
   // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "despesas" };
+  }
+  // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
+  // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
+  if (/^(?:lancar|lance|registrar|registre|cadastrar|cadastre|anotar|anote|adicionar|adicione|incluir|inclua|nova|uma) (?:uma |a |nova )?(?:despesa|gasto|conta a pagar|saida) .+$/.test(pedido)
+    || /^(?:pagar|paguei|pague|pagamos|vou pagar) (?:a |o )?(?:conta|boleto|fatura)s? (?:de |da |do )(?:luz|energia|agua|internet|telefone|aluguel|condominio|cartao)\b.*$/.test(pedido)
+    || /^(?:paguei|pagamos|pagar|pague|vou pagar) (?:o |a )?(?:aluguel|condominio|contador|contadora|luz|energia|internet)\b.*$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:o )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou))$/.test(pedido)) {
@@ -215,6 +225,10 @@ function comandoInterno(original: string, t: string): Intencao | null {
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
   // "quantas mensagens não lidas?", "tem mensagem não lida?": abre o WhatsApp (antes "não entendi")
   if (/^(?:(?:quant[oa]s|tem|ha|alguma) )?(?:mensage(?:m|ns) nao lidas?|conversas(?: do whatsapp)?|quem mandou mensagem)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
+  // "plano de tratamento da Ana", "abrir plano terapêutico do Joaquim", "objetivos do tratamento da Maria":
+  // aba Plano terapêutico do paciente (antes "não entendi"; só leitura)
+  const plano = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|acess(?:e|ar)|me mostr(?:a|e)) )?(?:o |os |as |a )?(?:plano (?:de tratamento|terapeutico|de cuidados?)|objetivos? (?:do tratamento|terapeuticos?)|metas (?:do tratamento|terapeuticas))(?: d[aoe] (?:paciente )?| de paciente )([a-z][a-z ]+)$/.exec(pedido)?.[1]?.trim();
+  if (plano && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia)\b/.test(plano)) return { tipo: "abrir_aba_paciente", aba: "plano", nome: plano };
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
   const abaSemVerbo = /^(?:os |as |o |a )?(documentos?|avaliacoes|avaliacao|fichas? de avaliacao|exercicios|plano de exercicios|acompanhamento(?: funcional)?|mapa corporal|escalas e medidas|prontuario) (?:d[ao] (?:paciente )?|de paciente )([a-z][a-z ]+)$/.exec(pedido);
   if (!destino && abaSemVerbo?.[1] && abaSemVerbo[2] && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|ombro|joelho|coluna|lombar|quadril|tornozelo|punho|cotovelo|cervical)\b/.test(abaSemVerbo[2])) {
@@ -656,6 +670,8 @@ export const EXEMPLOS = [
   "Check-in da Ana Silva",
   "Mensalidades vencendo",
   "Anamnese da Ana Silva",
+  "Plano de tratamento da Ana Silva",
+  "Lançar despesa",
   "Despesas do mês",
   "Recibo da Ana Silva",
   "Agenda de hoje",

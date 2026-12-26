@@ -1422,4 +1422,34 @@ describe("Respira — vistoria 25/12 20h", () => {
   it("Mensalidades vencidas continua listando as vencidas", () => {
     expect(interpretar("Mensalidades vencidas")).toEqual({ tipo: "fin_vencidas" });
   });
+
+  it.each(["Feriado dia 1", "Vai ter feriado sexta", "Recesso de fim de ano", "A clínica vai estar fechada dia 31"])(
+    "%s explica como organizar a agenda (não bloqueia sozinha)",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "bloquear_agenda" });
+    },
+  );
+
+  it.each(["Lançar despesa de 200 aluguel", "Registrar gasto com material de pilates", "Pagar conta de luz", "Paguei o aluguel", "Nova despesa 80 reais limpeza"])(
+    "%s abre a aba Despesas (sem lançar nada)",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "despesas" });
+    },
+  );
+
+  it.each([
+    ["Plano de tratamento da Ana", "ana"],
+    ["Abrir plano terapêutico do Joaquim", "joaquim"],
+    ["Objetivos do tratamento da Maria Clara", "maria clara"],
+  ])("%s abre o Plano terapêutico do paciente", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "plano", nome });
+  });
+
+  it.each([
+    ["Plano de exercícios da Ana", "abrir_aba_paciente"],
+    ["Ana pagou 100 no pix", "pagamento"],
+    ["Despesas do mês", "navegar"],
+  ])("%s continua como antes", (frase, tipo) => {
+    expect(interpretar(frase).tipo).toBe(tipo);
+  });
 });
