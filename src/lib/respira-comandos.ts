@@ -45,7 +45,7 @@ export type Intencao =
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
-  | { tipo: "cadastrar_paciente" }
+  | { tipo: "cadastrar_paciente"; nome?: string }
   | { tipo: "agradecimento" }
   | { tipo: "despedida" }
   | { tipo: "ajuda" };
@@ -497,6 +497,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "alunos/alunas" (Pilates) também: "alunos de amanhã" mostra a agenda. "Pacientes com sessão hoje" = agendados hoje.
   const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
     .replace(/\balun[oa]s\b/g, "pacientes")
+    // "nova aluna Júlia sexta 9h", "aluno novo Pedro amanhã": o mesmo que paciente novo (antes "não entendi")
+    .replace(/\b(novo|nova) alun[oa]\b/g, "$1 paciente").replace(/\balun[oa] (novo|nova)\b/g, "paciente $1")
     .replace(/\bpacientes com (?:sessao|sessoes|atendimento|atendimentos|consulta|consultas|horario|horarios|aula|aulas)\b/g, "pacientes agendados"));
   // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
@@ -592,6 +594,27 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const fim = mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate;
     return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate: fim, profissional: null };
   }
+  // "agenda do mês que vem", "agenda do próximo mês", "agenda de janeiro", "agendamentos de fevereiro",
+  // "quantas sessões em janeiro?": o mês inteiro (antes mostrava só hoje, e "agendamentos de janeiro" abria o
+  // cartão de AGENDAR sem paciente). Mês pelo nome: o mais próximo (até 6 meses à frente é o que vem; senão o que passou).
+  const mesAg = /^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos)(?: (?:temos|tem|teremos|vamos ter|tivemos|teve|fizemos|marcad[oa]s|agendad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?(?:atendimentos|agendamentos))(?: (?:da |na )?clinica)? (?:n[oa] |d[oa] |em |de |pr[oa] |para o )?(mes que vem|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?(20\d\d))?$/.exec(t);
+  if (mesAg) {
+    const anoAt = Number(hoje.slice(0, 4));
+    const mesAt = Number(hoje.slice(5, 7));
+    let m: number;
+    let ano: number;
+    const qual = mesAg[1] ?? "";
+    if (/mes/.test(qual)) {
+      [m, ano] = mesAt === 12 ? [1, anoAt + 1] : [mesAt + 1, anoAt];
+    } else {
+      m = MESES[qual] ?? mesAt;
+      const frente = (m - mesAt + 12) % 12;
+      ano = mesAg[2] ? Number(mesAg[2]) : frente <= 6 ? (m < mesAt ? anoAt + 1 : anoAt) : (m > mesAt ? anoAt - 1 : anoAt);
+    }
+    const base = `${ano}-${String(m).padStart(2, "0")}-`;
+    const ultimo = String(new Date(Date.UTC(ano, m, 0)).getUTCDate()).padStart(2, "0");
+    return { tipo: "agenda", data: `${base}01`, ate: `${base}${ultimo}`, profissional: null };
+  }
   // "Como está a semana?", "Como fica a semana que vem?", "Como tá a próxima semana?": agenda da semana
   // (antes "não entendi")
   if (/^(?:e )?como (?:esta|ta|vai|fica|ficou|anda) (?:a )?(?:(?:minha|nossa) )?(?:agenda (?:d[aeo] |pra |para )?)?(?:essa |esta |a )?(?:semana(?: que vem)?|proxima semana)$/.test(t)) {
@@ -663,6 +686,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^(?:os |meus |nossos )?horarios (?:d[eo] |pra |para )?(?:hoje|amanha|depois de amanha|(?:na |no |essa |esta |da )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado))\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
+  }
+  // "nova paciente Maria", "novo paciente Pedro Souza" (sem data nem hora): a Respira não cria cadastro; leva ao
+  // botão "Novo paciente" e sugere já marcar o horário com o nome (antes "não entendi")
+  const novoSoNome = /^(?:(?:um|uma) )?(?:novo paciente|nova paciente|paciente novo|paciente nova) ((?:[a-z]+ ?){1,4})$/.exec(t);
+  if (novoSoNome && !data && !hora && !/\b(?:agend\w*|marc\w*|encaix\w*|hoje|amanha|semana|mes)\b/.test(t)) {
+    return { tipo: "cadastrar_paciente", nome: (novoSoNome[1] ?? "").trim() };
   }
   // "paciente novo Pedro amanhã às 10h": agendar paciente novo sem o verbo (passa pelo cartão de Confirmar)
   const novoSemVerbo = /^(?:novo paciente|nova paciente|paciente novo|paciente nova) /.test(t) && Boolean(data || hora);

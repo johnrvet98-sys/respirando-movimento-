@@ -260,12 +260,23 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         links: primeiros.map((a) => ({ rotulo: `Evoluções de ${primeiro(a.pacientes?.nome)}`, url: `/pacientes/${a.paciente_id}?aba=evolucoes` })),
       };
     }
-    case "cadastrar_paciente":
+    case "cadastrar_paciente": {
+      // "Nova paciente Maria": já sugere o agendamento com o nome dito (continua passando pelo cartão de Confirmar)
+      if (i.nome) {
+        const nomeFmt = i.nome.split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+        const sugestao = `Paciente novo ${nomeFmt} amanhã às 10h`;
+        return {
+          texto: `Ainda não crio cadastros por aqui. Para cadastrar ${nomeFmt}, abra Pacientes e toque em “Novo paciente”. Se ${nomeFmt} já quer marcar horário, diga o dia e a hora, por exemplo: “${sugestao}”, e eu preparo o agendamento para você confirmar.`,
+          sugestoes: [sugestao],
+          links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
+        };
+      }
       return {
         texto: "Ainda não crio cadastros por aqui. Abra Pacientes e toque em “Novo paciente” para cadastrar. Se for alguém que já quer marcar horário, posso preparar o agendamento: diga, por exemplo, “Paciente novo Pedro amanhã às 10h”.",
         sugestoes: ["Paciente novo Pedro amanhã às 10h"],
         links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
       };
+    }
     case "faltas": {
       // "quantas faltas a Alice tem?": só as faltas desse paciente no período (só leitura)
       if (i.nome) {

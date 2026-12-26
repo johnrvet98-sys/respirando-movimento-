@@ -380,7 +380,8 @@ describe("vistoria 24/12 08h: quem chegou, próximos pacientes e paciente novo s
     expect(ler("Alice veio hoje")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
     expect(ler("A Alice chegou")).toMatchObject({ tipo: "status", status: "compareceu", nome: "alice" });
     expect(ler("Quem não veio ontem?")).toMatchObject({ tipo: "faltas", data: "2026-12-23" });
-    expect(ler("Novo paciente Pedro")).toEqual({ tipo: "ajuda" });
+    // sem data nem hora não abre cartão: leva ao cadastro (só leitura) e sugere marcar com o nome
+    expect(ler("Novo paciente Pedro")).toEqual({ tipo: "cadastrar_paciente", nome: "pedro" });
   });
 });
 
@@ -1569,5 +1570,34 @@ describe("vistoria 26/12 02h: 'falta de ontem' lista faltas, 'relatório de hoje
     expect(ler("Horários livres de amanhã")).toMatchObject({ tipo: "livres", data: "2026-12-25" });
     expect(ler("Horário da Alice")).toMatchObject({ tipo: "consultar_paciente", nome: "alice" });
     expect(ler("Ver lembretes")).toEqual({ tipo: "ajuda" });
+  });
+});
+
+describe("vistoria 26/12 03h: agenda de um mês, nova aluna e paciente novo só com nome", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-26", { servicos: ["Pilates"], profissionais: ["Carla"] });
+  it.each([
+    ["Agenda de janeiro", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Agenda do mês que vem", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Agenda do próximo mês", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Agendamentos de fevereiro", { tipo: "agenda", data: "2027-02-01", ate: "2027-02-28" }],
+    ["Atendimentos de novembro", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quantas sessões em janeiro?", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-31" }],
+    ["Agenda do mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Nova aluna Julia sexta 9h", { tipo: "agendar", nome: "julia", novo: true, data: "2027-01-01", hora: "09:00" }],
+    ["Aluno novo Pedro amanhã às 10h", { tipo: "agendar", nome: "pedro", novo: true, data: "2026-12-27", hora: "10:00" }],
+    ["Nova paciente Maria", { tipo: "cadastrar_paciente", nome: "maria" }],
+    ["Novo paciente Pedro Souza", { tipo: "cadastrar_paciente", nome: "pedro souza" }],
+    ["Nova aluna", { tipo: "cadastrar_paciente" }],
+    ["Marcar Ana dia 5 de janeiro às 9h", { tipo: "agendar", nome: "ana", data: "2027-01-05", hora: "09:00" }],
+    ["Quanto recebi em janeiro?", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-01-31" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("paciente novo só com nome não cria nada e sugere marcar com o nome", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "cadastrar_paciente", nome: "maria" }, texto: "Nova paciente Maria", acoes, hoje: "2026-12-26", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("Maria");
+    expect(r?.sugestoes).toEqual(["Paciente novo Maria amanhã às 10h"]);
+    expect(r?.links?.[0]?.para).toBe("/pacientes");
+    expect(acoes).toHaveLength(0);
   });
 });
