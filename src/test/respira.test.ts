@@ -686,7 +686,7 @@ describe("vistoria 24/12 16h: evoluções pendentes, confirmar o dia, voltar ao 
     ["Página inicial", { tipo: "navegar", pagina: "inicio" }],
     ["Ir pro CRM", { tipo: "navegar", pagina: "crm" }],
     ["Voltar para a agenda", { tipo: "navegar", pagina: "agenda" }],
-    ["Cadastrar paciente Maria", { tipo: "cadastrar_paciente" }],
+    ["Cadastrar paciente Maria", { tipo: "cadastrar_paciente", nome: "maria" }],
     ["Novo cadastro", { tipo: "cadastrar_paciente" }],
     ["Paciente novo Pedro amanhã às 10h", { tipo: "agendar", nome: "pedro", novo: true }],
   ])("entende %s", (frase, esperado) => {
@@ -1835,5 +1835,29 @@ describe("vistoria 26/12 14h: tirar da agenda e 'onde fica'", () => {
     ["Vai pra agenda", { tipo: "navegar", pagina: "agenda" }],
   ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
     expect(interpretar(texto)).toMatchObject(esperado);
+  });
+});
+
+describe("vistoria 26/12 15h: adiar/postergar e cadastrar com nome", () => {
+  it.each([
+    ["Adia a Ana para segunda", { tipo: "remarcar", nome: "ana", data: "2026-12-14", hora: null }],
+    ["Adiar o Joaquim pra amanhã às 9h", { tipo: "remarcar", nome: "joaquim", data: "2026-12-13", hora: "09:00" }],
+    ["Posterga a Alice para sexta", { tipo: "remarcar", nome: "alice", data: "2026-12-18", hora: null }],
+    ["Prorroga a Ana pra quinta 15h", { tipo: "remarcar", nome: "ana", data: "2026-12-17", hora: "15:00" }],
+    ["Cadastra a Ana Souza", { tipo: "cadastrar_paciente", nome: "ana souza" }],
+    ["Adicionar paciente João", { tipo: "cadastrar_paciente", nome: "joao" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toEqual(esperado);
+  });
+
+  it.each(["Cadastrar paciente", "Novo cadastro", "Cadastrar um novo paciente", "Cadastrar paciente pra mim", "Criar paciente"])(
+    "%s continua sem nome",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "cadastrar_paciente" });
+    },
+  );
+
+  it("'adia a reunião' (sem data) não vira remarcar", () => {
+    expect(interpretar("Adia a reunião").tipo).not.toBe("remarcar");
   });
 });

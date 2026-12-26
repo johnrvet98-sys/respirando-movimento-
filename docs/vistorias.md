@@ -404,3 +404,9 @@
 - Corrigido: "Tira a Ana da agenda amanhã" e "Remove a Ana da agenda" mostravam a agenda do dia; "Exclui o horário da Ana" buscava o paciente "exclui ana"; "Apaga o agendamento da Ana" abria o cartão de AGENDAR para "apaga ana"; "Onde está o WhatsApp?" buscava o telefone de "onde". Agora desmarcam (pelo cartão de Confirmar) ou navegam.
 - Melhoria: quando a Respira não entende, as sugestões parecidas agora incluem "Tirar Ana Silva da agenda amanhã" e "Onde fica o CRM?".
 - Respira aprendeu: "Tirar/remover a Ana da agenda (amanhã)", "Exclui/apaga o horário/agendamento da Ana" (desmarcar, com Confirmar); "Onde fica o CRM?", "Cadê o financeiro?", "Onde vejo as despesas?", "Onde ficam as configurações?" (navegação). 1878 frases comparadas antes/depois: nenhuma antiga mudou além das corrigidas ("Onde fica a agenda" agora abre a página Agenda; "Cadê a agenda" continua mostrando a de hoje).
+
+## 26/12/2026 15h (BRT)
+- Verificado: último commit (691ba0c) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma queda normal código 500 às 17:50 UTC, reconectou em 3s); fila sem falhas nem envios atrasados; nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres desde 16h30 UTC; advisors de segurança sem novidades (só os avisos já conhecidos).
+- Corrigido: "Adia a Ana para segunda" respondia "não entendi" (caía na ajuda). Agora remarca, pelo cartão de Confirmar.
+- Melhoria: "Cadastra a Ana Souza" / "Cadastrar paciente Maria" agora guardam o nome e a resposta já sugere "Paciente novo Ana Souza amanhã às 10h" para agendar (antes só mandava abrir Pacientes). Sugestões de "não entendi" ganharam "Adiar Ana Silva para segunda".
+- Respira aprendeu: "Adiar/adia", "postergar/posterga" e "prorrogar/prorroga" a Ana para (data/hora) = remarcar (com Confirmar); cadastrar com nome. 1638 frases comparadas antes/depois: só mudaram as frases de cadastrar com nome e "adia a Ana para segunda".

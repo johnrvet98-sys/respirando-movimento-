@@ -160,7 +160,15 @@ function comandoInterno(original: string, t: string): Intencao | null {
     // "novo paciente", "nova aluna" sozinhos (sem data/hora): também levam ao botão "Novo paciente"
     || /^(?:(?:um|uma) )?(?:(?:novo|nova) (?:paciente|aluno|aluna)|(?:paciente|aluno|aluna) (?:novo|nova))$/.test(pedido)
     || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedido)) {
-    return { tipo: "cadastrar_paciente" };
+    // "cadastra a Ana Souza", "cadastrar paciente Maria Lima": guarda o nome dito para já sugerir o agendamento
+    // (antes respondia só "abra Pacientes", sem o nome)
+    const verbo = /^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?=\s|$)/;
+    const nome = !verbo.test(pedido) ? "" : pedido
+      .replace(verbo, "")
+      .replace(/^(?:\s+(?:um|uma|o|a|novo|nova|paciente|cadastro|aluno|aluna|pra mim|para mim)(?=\s|$))+/, "")
+      .replace(/\s+(?:pra mim|para mim|novo|nova)$/, "")
+      .trim();
+    return nome && nome.split(" ").length <= 4 ? { tipo: "cadastrar_paciente", nome } : { tipo: "cadastrar_paciente" };
   }
 
   if (ATUALIZAR_TELEFONE.test(pedido)) {
@@ -398,7 +406,7 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
 // remarcar (passa pelo cartão de Confirmar). Só vale com data ou hora depois de "para", senão "mudar o lead Ana
 // para contato" viraria remarcar.
 function mudarPara(t: string, hoje: string): boolean {
-  const m = /^(?:mud|adiant|antecip|atras)(?:a|e|ar) (?:a |o )?(?:paciente )?[a-z][a-z ]*? (?:para|pra|pro) (.+)$/.exec(t);
+  const m = /^(?:mud|adiant|antecip|atras|adi|posterg|prorrog)(?:a|e|ar|ue|uar) (?:a |o )?(?:paciente )?[a-z][a-z ]*? (?:para|pra|pro) (.+)$/.exec(t);
   return !!m?.[1] && (!!extrairData(m[1], hoje) || !!extrairHora(m[1]));
 }
 
@@ -764,7 +772,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar))\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar))\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -863,6 +871,7 @@ export const EXEMPLOS = [
   "Remarcar Alice Silva para sexta às 10h",
   "Cancelar Joaquim Vilela amanhã",
   "Tirar Ana Silva da agenda amanhã",
+  "Adiar Ana Silva para segunda",
   "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
