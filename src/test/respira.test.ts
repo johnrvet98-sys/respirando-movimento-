@@ -1616,3 +1616,30 @@ describe("vistoria 26/12 03h: agenda de um mês, nova aluna e paciente novo só 
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 26/12 05h: prescrição, avaliação e evoluir pelo nome do paciente", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-26", { servicos: ["Pilates"], profissionais: ["Carla Mendes"] });
+  const exercicios = (nome: string) => ({ tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome });
+  it.each([
+    ["Prescrever exercícios para a Ana", exercicios("ana")],
+    ["Passar exercícios pra Ana", exercicios("ana")],
+    ["Monta um treino pro Joaquim", exercicios("joaquim")],
+    ["Exercícios de casa da Ana", exercicios("ana")],
+    ["Nova prescrição para o Joaquim", exercicios("joaquim")],
+    ["Mandar exercícios pra Ana", exercicios("ana")],
+    ["Prescrever exercícios para lombar", { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "lombar" }],
+    ["Passar exercícios para gestantes", { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "gestantes" }],
+    ["Exercícios para lombar", { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: "lombar" }],
+    ["Fazer avaliação do Joaquim", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joaquim" }],
+    ["Nova avaliação postural da Ana", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" }],
+    ["Reavaliar o Joaquim", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joaquim" }],
+    ["Evoluir a Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Quem falta evoluir hoje?", { tipo: "evolucoes_pendentes" }],
+    ["Passar o lead Ana pra perdido", { tipo: "mover_lead", nome: "ana", etapa: "perdido" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("sugestões parecidas ensinam os atalhos clínicos", () => {
+    expect(exemplosParecidos("prescrever exercicios")).toContain("Prescrever exercícios para a Alice");
+    expect(exemplosParecidos("avaliação")).toContain("Fazer avaliação do Joaquim");
+  });
+});

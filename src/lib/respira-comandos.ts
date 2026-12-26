@@ -529,6 +529,27 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(anamnese, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: n };
   }
+  // "prescrever exercícios para a Ana", "passar exercícios pro Joaquim", "montar treino da Ana", "exercícios de casa
+  // da Ana", "nova prescrição para o Joaquim": abre a Prescrição de exercícios do paciente (só abre; nada é gravado
+  // nem enviado). Antes "passar exercícios pra Ana" abria o cartão de MOVER um lead "exercicios" para a etapa "ana",
+  // e o resto dava "não entendi". "Exercícios para lombar" continua buscando na biblioteca.
+  const prescrever = /^(?:(?:prescrever|prescreva|prescreve|passar|passe|passa|montar|monte|monta|criar|crie|cria|fazer|faca|faz|mandar|mande|manda|enviar|envie|envia|preparar|prepare|nova|novo)(?: (?:um|uma|o|a|os|as|uns|umas))?(?: nov[oa]s?)? (?:exercicios?|treinos?|plano de exercicios|prescricao(?: de exercicios)?|programa de exercicios|serie de exercicios)|(?:os |as )?(?:exercicios?|treinos?) (?:de casa|pra casa|para casa|domiciliares)|(?:a |o )?(?:prescricao(?: de exercicios)?|treino))(?: (?:de casa|pra casa|para casa|domiciliares|em casa))? (?:d[aoe]|para|pra|pro|ao) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
+  // "prescrever exercícios para lombar", "passar exercícios para gestantes": tema clínico, busca na biblioteca
+  if (prescrever && TEMA_CLINICO.test(prescrever)) return { tipo: "buscar_biblioteca", modulo: "Exercícios", busca: prescrever.trim() };
+  if (prescrever && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|todos?|quem|pacientes|turma|grupo|casa)\b/.test(prescrever)) {
+    const n = limparNome(prescrever, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
+  }
+  // "fazer avaliação do Joaquim", "nova avaliação da Ana", "avaliar a Ana", "reavaliar o Joaquim": abre as Fichas de
+  // avaliação do paciente (só abre; antes "não entendi"). "Evoluir a Ana": abre as Evoluções (antes "não entendi").
+  const avaliar = /^(?:fazer|faca|faz|nova|novo|criar|crie|iniciar|inicie|comecar|preencher|preencha|registrar|registre|lancar|lance)(?: uma| a)?(?: nova)? (?:avaliacao|reavaliacao|ficha de avaliacao)(?: inicial| fisioterapeutica| postural| funcional)? (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:avaliar|avalie|avalia|reavaliar|reavalie|reavalia) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1];
+  const evoluir = /^(?:evoluir|evolua|evolui) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1];
+  const abaClinica = avaliar ?? evoluir;
+  if (abaClinica && !TEMA_CLINICO.test(abaClinica) && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|todos?|quem|pacientes|turma|grupo|postura\w*|marcha|forca)\b/.test(abaClinica)) {
+    const n = limparNome(abaClinica, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: avaliar ? "avaliacoes" : "evolucoes", nome: n };
+  }
   // "check-in da Ana", "fazer check-in do Joaquim": marcar presença (passa pelo cartão de Confirmar; antes "não entendi")
   const checkin = /^(?:(?:fazer|faz|faca|dar|da|registrar|registre) )?(?:o )?check ?in(?: d[aoe]| pra| para| pro| n[ao])? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
   if (checkin && !/\b(?:hoje|amanha|ontem|semana|quem|todos?)\b/.test(checkin)) {
@@ -822,6 +843,8 @@ export const EXEMPLOS = [
   "Pagamentos pendentes",
   "Histórico da Alice",
   "Escrever evolução da Alice",
+  "Prescrever exercícios para a Alice",
+  "Fazer avaliação do Joaquim",
   "Endereço da Alice",
   "Abrir conversa com a Alice",
   "Quem marcou pelo site?",
@@ -1073,7 +1096,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
   // "mudar o lead Ana para agendado", "leva o lead Joaquim pra perdido": também move de etapa (antes abria o cartão
   // de AGENDAR "mudar ana" ou buscava o telefone); sem a palavra "lead", "mudar a Ana pra sexta" segue sendo remarcar
-  if ((/\b(mover|mova|passar|passe)\b/.test(t) || /^(?:mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)) (?:o |a )?lead\b/.test(t)) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia)\b/.test(t) && !data && !extrairHora(t)) {
+  if ((/\b(mover|mova|passar|passe)\b/.test(t) || /^(?:mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)) (?:o |a )?lead\b/.test(t)) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia|exercicios?|treinos?|prescric\w*)\b/.test(t) && !data && !extrairHora(t)) {
     const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);
     return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e))\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
   }
