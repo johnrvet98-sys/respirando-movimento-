@@ -660,7 +660,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite) vazi[oa]|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
-  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
+  if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^(?:os |meus |nossos )?horarios (?:d[eo] |pra |para )?(?:hoje|amanha|depois de amanha|(?:na |no |essa |esta |da )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado))\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -917,7 +917,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // Resumo
-  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|^como (?:foi|esta|ta|estamos|vai|anda) (?:o dia )?(?:de )?hoje$|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
+  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|^como (?:foi|esta|ta|estamos|vai|anda) (?:o dia )?(?:de )?hoje$|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b|^(?:o )?(?:fechamento|relatorio|balanco) (?:de )?(?:hoje|ontem|anteontem)$/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
   // WhatsApp
   // "link do portal da Ana", "gerar acesso ao portal do Joaquim": o link do portal de exercícios é gerado na
@@ -1201,7 +1201,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };
-  if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
+  // "falta de ontem", "faltou hoje" (sem paciente e sem verbo de marcar): lista de faltas do dia, só leitura
+  // (antes abria o cartão de MARCAR FALTA sem paciente). "Marcar falta" sem nome continua abrindo o cartão.
+  if (/\bfalt\w*\b/.test(t) && data && !/\b(?:marc|registr|lanc|coloc|bot)\w*\b|^d(?:ar|a|e) falta\b/.test(t) && !nome(/\b(falt\w*|nao|veio|compareceu|apareceu)\b/g)) {
+    return { tipo: "faltas", ...periodoPassado(t, hoje, data) };
+  }
+  if (/\b(falt\w*|nao veio|nao compareceu|nao apareceu)\b/.test(t)) return { tipo: "status", status: "faltou", nome: nome(/\b(marc\w*|dar|falt\w*|nao|veio|compareceu|apareceu)\b/g), data: data?.data ?? null };
   if (/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*) (a )?presenca\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|registr\w*|lanc\w*|d[aeo]r?|coloc\w*|bot\w*|presenca)\b/g), data: data?.data ?? null };
   if (/\b(compareceu|veio|chegou|esta aqui|presente|atendid[oa])\b/.test(t)) return { tipo: "status", status: "compareceu", nome: nome(/\b(marc\w*|compareceu|veio|chegou|esta|aqui|presente|atendid[oa])\b/g), data: data?.data ?? null };
 

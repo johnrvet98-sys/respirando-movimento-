@@ -1547,3 +1547,27 @@ describe("haQuantoTempo (resposta de 'quando a Ana veio')", () => {
     expect([0, 1, 8, 20, 75, 400, 800].map(haQuantoTempo)).toEqual(["hoje", "ontem", "há 8 dias", "há 2 semanas", "há 2 meses", "há mais de 1 ano", "há mais de 2 anos"]);
   });
 });
+
+describe("vistoria 26/12 02h: 'falta de ontem' lista faltas, 'relatório de hoje' e 'horários de amanhã'", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: ["Pilates"], profissionais: ["Gabriel Souza"] });
+  it.each([
+    ["Falta de ontem", { tipo: "faltas", data: "2026-12-23", ate: "2026-12-23" }],
+    ["Faltou hoje?", { tipo: "faltas", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Falta de hoje", { tipo: "faltas", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Relatório de hoje", { tipo: "resumo", data: "2026-12-24" }],
+    ["Fechamento de hoje", { tipo: "resumo", data: "2026-12-24" }],
+    ["Balanço de ontem", { tipo: "resumo", data: "2026-12-23" }],
+    ["Horários de amanhã", { tipo: "agenda", data: "2026-12-25", ate: "2026-12-25" }],
+    ["Meus horários de hoje", { tipo: "agenda", data: "2026-12-24", ate: "2026-12-24" }],
+    ["Dar falta hoje pra Alice", { tipo: "status", status: "faltou", nome: "alice" }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+
+  it("comandos antigos continuam iguais", () => {
+    expect(ler("Marcar falta")).toMatchObject({ tipo: "status", status: "faltou", nome: "" });
+    expect(ler("Marcar falta do Joaquim hoje")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(ler("Joaquim faltou ontem")).toMatchObject({ tipo: "status", status: "faltou", nome: "joaquim" });
+    expect(ler("Horários livres de amanhã")).toMatchObject({ tipo: "livres", data: "2026-12-25" });
+    expect(ler("Horário da Alice")).toMatchObject({ tipo: "consultar_paciente", nome: "alice" });
+    expect(ler("Ver lembretes")).toEqual({ tipo: "ajuda" });
+  });
+});

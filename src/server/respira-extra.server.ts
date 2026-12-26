@@ -299,6 +299,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
       if (!lista.length) return { texto: `Nenhuma falta ${periodo}. 🎉`, sugestoes: i.data === i.ate ? ["Faltas da semana"] : [] };
       // atalhos para ligar e remarcar quem faltou (só leitura: mostra o telefone)
+      // num dia só, a lista mostra só a hora (a data já está no título "Faltas de hoje")
       const nomes = [...new Set(lista.map((a) => a.pacientes?.nome).filter((n): n is string => Boolean(n)))].slice(0, 3);
       // período com vários dias: quem faltou 2+ vezes aparece primeiro (ajuda a decidir quem ligar)
       const contagem = new Map<string, number>();
@@ -307,7 +308,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const ranking = i.data !== i.ate && repetidos.length ? `Quem mais faltou: ${repetidos.slice(0, 5).map(([n, q]) => `${n} (${q})`).join(", ")}\n` : "";
       const ligar = i.data !== i.ate && repetidos.length ? [...new Set([...repetidos.map(([n]) => n), ...nomes])].slice(0, 3) : nomes;
       return {
-        texto: `Faltas ${periodo} (${lista.length}):\n${ranking}${lista.slice(0, 30).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
+        texto: `Faltas ${periodo} (${lista.length}):\n${ranking}${lista.slice(0, 30).map((a) => `• ${i.data === i.ate ? "" : `${fmtDate(a.inicio).slice(0, 5)} `}${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
         sugestoes: ligar.map((n) => `Telefone de ${n}`),
       };
     }

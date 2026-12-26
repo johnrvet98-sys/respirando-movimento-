@@ -326,3 +326,9 @@
 - Corrigido: "Quando a Ana veio?" / "quando foi que a Ana veio" / "quando o Joaquim compareceu" abriam o cartão de MARCAR PRESENÇA (agora mostram a última vinda, só leitura); "mudar o lead Ana para agendado" abria o cartão de AGENDAR um paciente "mudar ana".
 - Melhoria: a resposta de "quando a Ana veio" agora diz há quanto tempo foi ("— há 8 dias", "— ontem", "— há 2 meses").
 - Respira aprendeu: "Mudar a Ana pra quinta às 10h", "Adiantar o Joaquim para 9h", "Antecipar a Alice pra amanhã", "Atrasar a Ana pra 11h" (remarcam, com cartão de Confirmar; só quando há data/hora depois de "para"); "Mudar/levar/colocar o lead Ana para agendado" (move de etapa, com cartão de Confirmar). 3156 comparações antes/depois: só mudaram as pretendidas.
+
+## 26/12/2026 02h (vistoria automática)
+- Verificado: último commit (ebf0db4) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (1 reconexão normal, código 500, às 04:29 UTC, voltou na hora); fila sem falhas e nenhum envio pendente atrasado (os 214 pendentes são agendados para o futuro); nenhuma mensagem de WhatsApp com falha e nenhuma recebida nas últimas 24h (sem leads aguardando); sem erros 5xx/Postgres nos logs desde 04h UTC; advisors de segurança iguais aos anteriores (só relato).
+- Corrigido: "Falta de ontem" / "Faltou hoje?" (sem paciente) abriam o cartão de MARCAR FALTA sem paciente; agora listam as faltas do dia (só leitura). "Marcar falta" sem nome continua abrindo o cartão. "Dar falta hoje pra Alice" pegava "dar" como parte do nome.
+- Melhoria: a lista "Faltas de hoje/ontem" (um dia só) mostra só a hora de cada falta, sem repetir a data que já está no título.
+- Respira aprendeu: "Relatório de hoje", "Fechamento de hoje", "Balanço de ontem" (resumo do dia); "Horários de amanhã", "Meus horários de hoje", "Horários da semana" (agenda, só leitura). 3088 comparações antes/depois: só mudaram as pretendidas.
