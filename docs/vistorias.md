@@ -386,3 +386,9 @@
 - Corrigido: "A Ana pagou a mensalidade?", "O Joaquim pagou o pacote?", "A Ana já pagou esse mês?" e "A Ana pagou a sessão de hoje?" davam "não entendi" (só "a Ana pagou?" funcionava); agora abrem o Financeiro da paciente (só leitura).
 - Melhoria: perguntas de pagamento da paciente aceitam o item (mensalidade, pacote, sessão, parcela, boleto, pix) e o período (hoje, esse mês, essa semana); "Quem pagou esse mês?" e "Ana pagou 200" continuam como antes.
 - Respira aprendeu: "A Ana tá em dia?", "O Joaquim está em dia com a mensalidade?" (Financeiro da paciente); "Qual o próximo horário?" / "Próximo horário" (agenda de hoje; "próximo horário livre" continua procurando vaga). 1463 frases comparadas antes/depois: só as novas mudaram.
+
+## 26/12/2026 12h (vistoria automática)
+- Verificado: último commit (75f8bc8) com CI, Publicar na Cloudflare e Fila do WhatsApp verdes; WhatsApp conectado (reconexões normais código 500 às 13:40 e 14:30 UTC, voltou na hora); fila sem falhas e nenhum envio atrasado (214 lembretes agendados para o futuro); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 24h (sem leads aguardando); sem erros no Postgres desde 14h UTC; advisors do Supabase sem novidades (só os avisos já conhecidos).
+- Corrigido: "A agenda tá cheia amanhã?" abria o cartão de AGENDAR um paciente chamado "cheia"; agora mostra os horários livres do dia (também "lotada", "apertada", com turno e profissional). "Emitir recibo para o Joaquim" abria o Comprovante buscando "o Joaquim" (sem achar ninguém); agora busca "Joaquim".
+- Melhoria: a resposta de "bloquear agenda/folga/feriado" agora cita também férias.
+- Respira aprendeu: "Saldo da Ana", "Qual o saldo do Joaquim?" (Financeiro do paciente; "saldo do mês" continua no Relatório); "Férias da Carla", "Vou tirar férias semana que vem", "A Carla vai entrar de férias" (orientação para organizar a Agenda). 1855 frases comparadas antes/depois: só as novas mudaram.
