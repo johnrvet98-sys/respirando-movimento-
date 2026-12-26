@@ -557,9 +557,9 @@ describe("vistoria 24/12 11h: remarcar com \"passar\", confirmações, contas at
     ["Boletos vencidos", { tipo: "fin_vencidas" }],
     ["Leads parados", { tipo: "crm_atrasadas" }],
     ["Contatos esquecidos", { tipo: "crm_atrasadas" }],
-    ["Aniversariantes de janeiro", { tipo: "aniversariantes", data: "2026-12-18", ate: "2027-01-31" }],
+    ["Aniversariantes de janeiro", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
     ["Quem faz aniversário em dezembro?", { tipo: "aniversariantes", data: "2026-12-01", ate: "2026-12-31" }],
-    ["Aniversariantes do mês que vem", { tipo: "aniversariantes", data: "2026-12-18", ate: "2027-01-31" }],
+    ["Aniversariantes do mês que vem", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
     ["Aniversariantes 10 de janeiro", { tipo: "aniversariantes", data: "2027-01-10", ate: "2027-01-10" }],
   ])("entende %s", (frase, esperado) => expect(ler(frase)).toEqual(esperado));
 
