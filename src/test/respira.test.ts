@@ -1394,4 +1394,32 @@ describe("Respira — vistoria 25/12 20h", () => {
   ])("%s mostra a agenda do dia", (frase, data) => {
     expect(interpretar(frase)).toMatchObject({ tipo: "agenda", data, ate: data });
   });
+
+  it.each([
+    ["Anamnese da Ana", "ana"],
+    ["Abrir anamnese da Ana", "ana"],
+    ["Ver a anamnese do Joaquim", "joaquim"],
+    ["Ficha de anamnese da paciente Maria Silva", "maria silva"],
+  ])("%s abre as Avaliações do paciente", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome });
+  });
+
+  it.each([
+    ["Check-in da Ana", "ana"],
+    ["Fazer check-in do Joaquim", "joaquim"],
+    ["checkin Maria", "maria"],
+  ])("%s marca presença (com cartão de Confirmar)", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "status", status: "compareceu", nome, data: null });
+  });
+
+  it.each(["Mensalidades vencendo", "Pacotes vencendo", "Planos vencendo", "Quem tem pacote acabando?", "Tem mensalidade pra vencer?", "Quem renova esse mês?", "Quem precisa renovar o plano?"])(
+    "%s abre a aba Mensalidades",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+    },
+  );
+
+  it("Mensalidades vencidas continua listando as vencidas", () => {
+    expect(interpretar("Mensalidades vencidas")).toEqual({ tipo: "fin_vencidas" });
+  });
 });

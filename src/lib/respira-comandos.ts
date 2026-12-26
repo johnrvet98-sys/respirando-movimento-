@@ -475,6 +475,26 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(finPaciente, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "financeiro", nome: n };
   }
+  // "anamnese da Ana", "abrir a anamnese do Joaquim": a anamnese fica nas Fichas de avaliação do paciente
+  // (antes "abrir anamnese da Ana" abria a ficha de um paciente chamado "anamnese ana")
+  const anamnese = /^(?:a |o )?(?:ficha de )?anamnese(?: completa)? d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
+  if (anamnese) {
+    const n = limparNome(anamnese, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: n };
+  }
+  // "check-in da Ana", "fazer check-in do Joaquim": marcar presença (passa pelo cartão de Confirmar; antes "não entendi")
+  const checkin = /^(?:(?:fazer|faz|faca|dar|da|registrar|registre) )?(?:o )?check ?in(?: d[aoe]| pra| para| pro| n[ao])? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
+  if (checkin && !/\b(?:hoje|amanha|ontem|semana|quem|todos?)\b/.test(checkin)) {
+    const n = limparNome(checkin, []);
+    if (n) return { tipo: "status", status: "compareceu", nome: n, data: null };
+  }
+  // "mensalidades vencendo", "pacotes vencendo", "quem tem pacote acabando?", "quem renova esse mês?": abre a aba
+  // Mensalidades do Financeiro (só navegação; antes "não entendi" ou mostrava a agenda de hoje).
+  // "Mensalidades vencidas/atrasadas" continuam listando as vencidas.
+  if (/^(?:(?:quais|quem tem|tem|temos|ha|os|as) )?(?:(?:algum|alguma|alguns|algumas) )?(?:mensalidades?|pacotes?|planos?)(?: (?:que )?(?:esta|estao|ta|tao|vao|vai)?)? ?(?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
+    || /^quem (?:renova|vai renovar|precisa renovar|tem que renovar)(?: (?:o |a )?(?:pacote|plano|mensalidade))?(?: (?:esse|este|neste|nesse|no|do) mes| (?:essa|esta|nessa|nesta) semana)?$/.test(semPrefixo)) {
+    return { tipo: "navegar", pagina: "mensalidades" };
+  }
   // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
   // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
   if (/^(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*)?$/.test(semPrefixo)) {
@@ -633,6 +653,9 @@ export const EXEMPLOS = [
   "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
+  "Check-in da Ana Silva",
+  "Mensalidades vencendo",
+  "Anamnese da Ana Silva",
   "Despesas do mês",
   "Recibo da Ana Silva",
   "Agenda de hoje",
