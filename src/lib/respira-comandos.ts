@@ -563,6 +563,21 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     || /^quem (?:renova|vai renovar|precisa renovar|tem que renovar)(?: (?:o |a )?(?:pacote|plano|mensalidade))?(?: (?:esse|este|neste|nesse|no|do) mes| (?:essa|esta|nessa|nesta) semana)?$/.test(semPrefixo)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
+  // "o que vence hoje?", "vencimentos da semana", "mensalidades que vencem amanhã", "quem paga hoje?", "cobranças de hoje",
+  // "o que tenho pra receber hoje?": abre a aba Mensalidades (só navegação; antes "não entendi"). "Quem tem que pagar essa
+  // semana?" mostrava a AGENDA da semana. Sem data, "quem tem que pagar?" e "o que tenho pra receber?" listam quem não pagou.
+  // "Contas/boletos que vencem amanhã" (contas da clínica) abrem as Despesas.
+  const quandoVence = /(?: (?:hoje|amanha|depois de amanha|(?:d?essa|d?esta|nessa|nesta|da) semana|semana que vem|(?:da )?proxima semana|(?:d?esse|d?este|neste|nesse|do|no) mes|mes que vem|de hoje|de amanha|do dia))?$/.source;
+  const venceVerbo = "(?:vence|vencem|vai vencer|vao vencer)";
+  if (new RegExp(`^(?:(?:as|os) )?(?:contas?|boletos?|despesas?)(?: (?:da clinica|a pagar))? (?:que )?${venceVerbo}${quandoVence}`).test(semPrefixo)) {
+    return { tipo: "navegar", pagina: "despesas" };
+  }
+  const vencComData = new RegExp(`^(?:(?:o que|quem|que|quais|qual) ${venceVerbo}|(?:os )?vencimentos?|(?:as |os )?(?:mensalidades?|pacotes?|planos?|cobrancas?) (?:que )?${venceVerbo}|quem (?:paga|pagam|vai pagar|vao pagar|tem que pagar|tem (?:pra|para) pagar|precisa pagar)|(?:as )?cobrancas?|(?:o que|quanto) (?:eu )?(?:tenho|temos|tem|vou ter|vamos ter) (?:pra|para|a) receber)${quandoVence}`).exec(semPrefixo);
+  if (vencComData) {
+    const semData = !/ (?:hoje|amanha|semana|mes|dia)$/.test(semPrefixo);
+    if (semData && /^(?:quem (?:tem que|tem (?:pra|para)|precisa) pagar|(?:o que|quanto) .* receber)$/.test(semPrefixo)) return { tipo: "fin_nao_pagou" };
+    if (!(semData && /^(?:as )?cobrancas?$/.test(semPrefixo))) return { tipo: "navegar", pagina: "mensalidades" };
+  }
   // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
   // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
   if (/^(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*)?$/.test(semPrefixo)) {
@@ -811,6 +826,7 @@ export const EXEMPLOS = [
   "Quem pagou hoje?",
   "Quem confirmou amanhã?",
   "Quanto falta receber?",
+  "O que vence essa semana?",
   "Quem desmarcou essa semana?",
   "Quanto recebemos no mês passado?",
   "Pacientes em atraso",

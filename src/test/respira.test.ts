@@ -1643,3 +1643,26 @@ describe("vistoria 26/12 05h: prescrição, avaliação e evoluir pelo nome do p
     expect(exemplosParecidos("avaliação")).toContain("Fazer avaliação do Joaquim");
   });
 });
+
+describe("vistoria 26/12 06h: vencimentos e cobranças do dia", () => {
+  it.each(["O que vence hoje?", "O que vence essa semana?", "Vencimentos da semana", "Mensalidades que vencem amanhã", "Quem paga hoje?", "Cobranças de hoje", "O que tenho pra receber hoje?", "Quem tem que pagar essa semana?"])(
+    "%s abre a aba Mensalidades (só navegação)",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+    },
+  );
+  it.each(["Contas que vencem amanhã", "Boletos que vencem essa semana"])("%s abre as Despesas", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+  it.each(["Quem tem que pagar?", "O que tenho pra receber?", "Quanto falta receber?"])("%s lista quem não pagou", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "fin_nao_pagou" });
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Quem pagou hoje?")).toMatchObject({ tipo: "fin_recebido" });
+    expect(interpretar("Mensalidades vencidas")).toEqual({ tipo: "fin_vencidas" });
+    expect(interpretar("Contas a pagar")).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+  it("sugestões parecidas mostram o atalho de vencimentos", () => {
+    expect(exemplosParecidos("vence semana")).toContain("O que vence essa semana?");
+  });
+});
