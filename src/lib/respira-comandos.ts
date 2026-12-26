@@ -546,6 +546,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // Perguntas ("quem está ausente?") não são reescritas.
     .replace(/^quem (?:esta|ta|ficou|estava|estavam|estao) ausentes?\b/, "quem faltou")
     .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\b(?:deu (?:o |um )?bolo|ausente|furou(?: a (?:sessao|aula|consulta))?)\b/, "$1faltou")
+    // "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã": é desmarcar (cartão de Confirmar; antes "não entendi").
+    // "desistiu do tratamento/pacote/pilates" não é reescrito (não é só um horário).
+    .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\bdesistiu(?! d[aoe] (?:tratamento|pacote|plano|pilates|fisioterapia|rpg|clinica|mensalidade|contrato)\b)(?: d[aoe] (?:sessao|aula|consulta|horario|atendimento|agendamento))?\b/, "$1cancelou")
     // "bota a Ana amanhã às 15h", "coloca o Joaquim sexta 9h", "põe a Ana segunda 10h": é agendar (com Confirmar).
     // Só com hora no texto e sem falta/presença/lembrete/mensagem (esses seguem como antes).
     .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha) /, (m: string, _i: number, str: string) =>
@@ -733,7 +736,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "Como está a semana?", "Como fica a semana que vem?", "Como tá a próxima semana?": agenda da semana
   // (antes "não entendi")
-  if (/^(?:e )?como (?:esta|ta|vai|fica|ficou|anda) (?:a )?(?:(?:minha|nossa) )?(?:agenda (?:d[aeo] |pra |para )?)?(?:essa |esta |a )?(?:semana(?: que vem)?|proxima semana)$/.test(t)) {
+  // "A semana que vem tá como?", "E a próxima semana?", "Essa semana fica como?": a mesma pergunta em outra ordem
+  // (antes "não entendi")
+  if (/^(?:e )?como (?:esta|ta|vai|fica|ficou|anda) (?:a )?(?:(?:minha|nossa) )?(?:agenda (?:d[aeo] |pra |para )?)?(?:essa |esta |a )?(?:semana(?: que vem)?|proxima semana)$/.test(t)
+    || /^(?:e )?(?:(?:a|minha|nossa) )?(?:agenda (?:d[aeo] |pra |para )?)?(?:essa |esta |a )?(?:semana(?: que vem)?|proxima semana)(?: (?:esta|ta|fica|vai ficar|vai|anda) como| como (?:esta|ta|fica|vai ficar|anda))?$/.test(t) && /\b(?:semana que vem|proxima semana|como)\b|^e /.test(t)) {
     const d = extrairData(t, hoje) ?? { data: hoje };
     return { tipo: "agenda", data: d.data, ate: somaDias(d.data, 6 - dow(d.data) || 6), profissional: null };
   }
@@ -798,7 +804,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // (antes "agenda vazia amanhã" abria o cartão de AGENDAR um paciente chamado "vazia")
   // "a agenda tá cheia amanhã?", "a tarde de sexta está lotada?", "a agenda da Carla está livre?": horários livres
   // (antes "a agenda tá cheia amanhã?" abria o cartão de AGENDAR um paciente chamado "cheia")
-  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
+  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
   if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula|horario)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^(?:os |meus |nossos )?horarios (?:d[eo] |pra |para )?(?:hoje|amanha|depois de amanha|(?:na |no |essa |esta |da )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado))\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
@@ -876,6 +882,9 @@ export const EXEMPLOS = [
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
   "Horários livres na sexta",
+  "A agenda está folgada amanhã?",
+  "A semana que vem tá como?",
+  "A Ana Silva desistiu",
   "Quem está às 17h hoje?",
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",

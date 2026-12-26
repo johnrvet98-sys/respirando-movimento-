@@ -416,3 +416,9 @@
 - Corrigido: "Bota falta na Ana" abria o cartão de falta para um paciente chamado "bota ana". Agora reconhece a Ana.
 - Melhoria: sugestões de "não entendi" ganharam "A Ana deu bolo", "Bota a Ana amanhã às 15h" e "Gastei 80 com material".
 - Respira aprendeu: "a Ana deu bolo", "o Joaquim furou", "Ana ausente hoje" = marcar falta (com Confirmar); "quem está ausente hoje?" = lista de faltas; "bota/coloca/põe a Ana amanhã às 15h" = agendar (com Confirmar, só quando tem hora); "gastei 80 com material", "gastamos R$ 200 de luz" = abre Despesas (não lança nada sozinha). 2208 frases comparadas antes/depois: só mudaram as novas.
+
+## 26/12/2026 17h (BRT)
+- Verificado: último commit (d1c6a00) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (uma queda normal código 500 às 19:31 UTC, reconectou em seguida); fila sem falhas (os 214 pendentes são os lembretes já conhecidos, agendados para 28/12 em diante); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 6h (sem leads aguardando); sem erros no Postgres desde 18h30 UTC; advisors de segurança sem novidades (só os avisos já conhecidos).
+- Corrigido: "Agenda limpa amanhã?" abria o cartão de AGENDAR um paciente chamado "limpa". Agora mostra os horários livres.
+- Melhoria: sugestões de "não entendi" ganharam "A agenda está folgada amanhã?", "A semana que vem tá como?" e "A Ana Silva desistiu".
+- Respira aprendeu: agenda/tarde "limpa", "folgada", "tranquila", "corrida" = horários livres; "A semana que vem tá como?", "Próxima semana tá como?", "E a próxima semana?" = agenda da semana; "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã" = desmarcar (com Confirmar; "desistiu do tratamento" não vira desmarcar). 1542 frases comparadas antes/depois: só mudaram as novas.

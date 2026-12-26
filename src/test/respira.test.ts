@@ -1887,3 +1887,28 @@ describe("vistoria 26/12 16h: bolo/furou/ausente, bota/coloca/põe com hora, gas
     expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "despesas" });
   });
 });
+
+describe("vistoria 26/12 17h: agenda limpa/folgada, semana tá como?, desistiu", () => {
+  it.each(["Agenda limpa amanhã?", "A agenda tá folgada na sexta?", "A tarde de amanhã tá tranquila?", "A agenda está corrida hoje?"])(
+    "%s mostra os horários livres (antes 'agenda limpa' abria o cartão de agendar 'limpa')",
+    (frase) => {
+      expect(interpretar(frase).tipo).toBe("livres");
+    },
+  );
+
+  it.each(["Próxima semana tá como?", "A semana que vem tá como?", "E a próxima semana?"])("%s mostra a agenda da semana que vem", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "agenda", data: "2026-12-14", ate: "2026-12-19", profissional: null });
+  });
+
+  it.each([
+    ["A Ana desistiu", null],
+    ["O Joaquim desistiu da sessão de amanhã", "2026-12-13"],
+    ["Ana desistiu da aula de sexta", "2026-12-18"],
+  ])("%s desmarca (com Confirmar)", (frase, data) => {
+    expect(interpretar(frase)).toMatchObject({ tipo: "cancelar", data });
+  });
+
+  it.each(["A Ana desistiu do tratamento", "Quem desistiu?"])("%s não vira desmarcar", (frase) => {
+    expect(interpretar(frase).tipo).not.toBe("cancelar");
+  });
+});
