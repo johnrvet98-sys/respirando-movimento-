@@ -1,7 +1,7 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
 import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
-import { PAGINAS_RESPIRA, type Intencao } from "@/lib/respira-comandos";
+import { PAGINAS_RESPIRA, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
 import { fmtDate, fmtMoney, fmtTime, formatPhone, localToISO, normalizePhoneBR } from "@/lib/format";
 import {
@@ -167,7 +167,10 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const dicaPortal = i.aba === "assistente" && i.painel === "exercicios" && /portal/i.test(texto)
         ? " Para o link do portal, use “Liberar no portal” (ou “Gerar novo link”) e depois “Copiar link”."
         : "";
-      return { texto: `${rotulo} de ${p.nome}.${dicaPortal}`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo.toLowerCase()}`, url: `/pacientes/${p.id}?${busca}` }] };
+      // Pedido de um documento específico ("atestado da Ana"): diz onde escolher o tipo (o texto já vem preenchido)
+      const tipoDoc = i.aba === "documentos" ? tipoDocumentoPedido(texto) : null;
+      const dicaDoc = tipoDoc ? ` Em “+ Emitir documento…”, escolha “${tipoDoc}”: o texto já vem preenchido com os dados do paciente.` : "";
+      return { texto: `${rotulo} de ${p.nome}.${dicaPortal}${dicaDoc}`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo.toLowerCase()}`, url: `/pacientes/${p.id}?${busca}` }] };
     }
     case "atualizar_telefone": {
       if (!i.nome) return { texto: "Informe o nome do paciente. Por exemplo, “Atualizar telefone de Ana Silva”.", sugestoes: [] };

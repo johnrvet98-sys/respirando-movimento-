@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { completarComandoRespira, entenderComando, exemplosParecidos, type Intencao } from "@/lib/respira-comandos";
+import { completarComandoRespira, entenderComando, exemplosParecidos, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
 import type { AcaoRespira } from "@/server/respira.server";
@@ -1451,5 +1451,36 @@ describe("Respira — vistoria 25/12 20h", () => {
     ["Despesas do mês", "navegar"],
   ])("%s continua como antes", (frase, tipo) => {
     expect(interpretar(frase).tipo).toBe(tipo);
+  });
+
+  it.each([
+    ["Atestado da Ana", "ana", "Atestado"],
+    ["Gerar declaração de comparecimento pro Joaquim", "joaquim", "Declaração de comparecimento"],
+    ["Emitir declaração de presença do Joaquim", "joaquim", "Declaração de comparecimento"],
+    ["Fazer um encaminhamento para a Maria", "maria", "Encaminhamento"],
+    ["Solicitação de exames da Ana Júlia", "ana julia", "Solicitação de exames"],
+  ])("%s abre Documentos do paciente e indica o tipo", (frase, nome, tipoDoc) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "documentos", nome });
+    expect(tipoDocumentoPedido(frase)).toBe(tipoDoc);
+  });
+
+  it.each([
+    ["Frequência da Ana", "ana"],
+    ["Presenças do Joaquim", "joaquim"],
+    ["Como está a assiduidade da Maria?", "maria"],
+  ])("%s mostra a última vinda do paciente", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "ultima_visita", nome });
+  });
+
+  it.each([
+    ["Documentos da Alice", "abrir_aba_paciente"],
+    ["Recibo da Ana", "navegar"],
+    ["Ana faltou", "status"],
+    ["Agendamentos online", "pedidos"],
+  ])("%s continua como antes (vistoria 26/12 00h)", (frase, tipo) => {
+    expect(interpretar(frase).tipo).toBe(tipo);
+  });
+  it("Documentos da Alice não indica tipo", () => {
+    expect(tipoDocumentoPedido("Documentos da Alice")).toBeNull();
   });
 });

@@ -229,6 +229,19 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // aba Plano terapêutico do paciente (antes "não entendi"; só leitura)
   const plano = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|acess(?:e|ar)|me mostr(?:a|e)) )?(?:o |os |as |a )?(?:plano (?:de tratamento|terapeutico|de cuidados?)|objetivos? (?:do tratamento|terapeuticos?)|metas (?:do tratamento|terapeuticas))(?: d[aoe] (?:paciente )?| de paciente )([a-z][a-z ]+)$/.exec(pedido)?.[1]?.trim();
   if (plano && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia)\b/.test(plano)) return { tipo: "abrir_aba_paciente", aba: "plano", nome: plano };
+  // "atestado da Ana", "gerar declaração de comparecimento pro Joaquim", "encaminhamento da Maria": abre a aba
+  // Documentos do paciente, onde se escolhe o tipo em "+ Emitir documento…" (só abre; nada é gravado).
+  // Antes caía em "não entendi".
+  const docTipo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|imprimir|imprima|abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|criar|crie|dar|da) )?(?:um |uma |o |a )?(?:atestado(?: medico| de comparecimento| fisioterapeutico)?|declaracao(?: de (?:comparecimento|presenca|horas))?|encaminhamento|solicitacao de exames?|pedido de exames?|parecer(?: fisioterapeutico)?|relatorio fisioterapeutico|termo de (?:consentimento|uso de imagem)|orientacoes domiciliares) (?:d[aoe]|para|pra|pro|ao|a) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
+  if (docTipo && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|todos?|quem)\b/.test(docTipo)) {
+    return { tipo: "abrir_aba_paciente", aba: "documentos", nome: docTipo };
+  }
+  // "frequência da Ana", "presenças do Joaquim", "assiduidade da Maria": última vinda, última falta e próximo
+  // horário do paciente (só leitura; antes "não entendi")
+  const frequencia = /^(?:(?:ver|veja|mostr(?:a|e|ar)|abr(?:a|e|ir)|como (?:esta|ta)) )?(?:a |as )?(?:frequencia|presencas|assiduidade)(?: nas (?:sessoes|aulas))? d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
+  if (frequencia && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|todos?|pacientes|turma|grupo)\b/.test(frequencia)) {
+    return { tipo: "ultima_visita", nome: frequencia };
+  }
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
   const abaSemVerbo = /^(?:os |as |o |a )?(documentos?|avaliacoes|avaliacao|fichas? de avaliacao|exercicios|plano de exercicios|acompanhamento(?: funcional)?|mapa corporal|escalas e medidas|prontuario) (?:d[ao] (?:paciente )?|de paciente )([a-z][a-z ]+)$/.exec(pedido);
   if (!destino && abaSemVerbo?.[1] && abaSemVerbo[2] && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|ombro|joelho|coluna|lombar|quadril|tornozelo|punho|cotovelo|cervical)\b/.test(abaSemVerbo[2])) {
@@ -659,6 +672,22 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   return { tipo: "ajuda" };
 }
 
+// "atestado da Ana" → "Atestado": o tipo de documento pedido, com o nome usado em "+ Emitir documento…"
+// (aba Documentos do paciente). null quando o texto não cita um tipo.
+export function tipoDocumentoPedido(texto: string): string | null {
+  const t = norm(texto);
+  if (/\bdeclaracao\b|\batestado de comparecimento\b/.test(t)) return "Declaração de comparecimento";
+  if (/\batestado\b/.test(t)) return "Atestado";
+  if (/\bencaminhamento\b/.test(t)) return "Encaminhamento";
+  if (/\b(?:solicitacao|pedido) de exames?\b/.test(t)) return "Solicitação de exames";
+  if (/\bparecer\b/.test(t)) return "Parecer fisioterapêutico";
+  if (/\brelatorio fisioterapeutico\b/.test(t)) return "Relatório fisioterapêutico";
+  if (/\btermo de uso de imagem\b/.test(t)) return "Termo de uso de imagem";
+  if (/\btermo de consentimento\b/.test(t)) return "Termo de consentimento";
+  if (/\borientacoes domiciliares\b/.test(t)) return "Orientações domiciliares";
+  return null;
+}
+
 export const EXEMPLOS = [
   "O que você consegue fazer?",
   "Abra o Assistente Clínico",
@@ -729,6 +758,9 @@ export const EXEMPLOS = [
   "Pagamentos de hoje",
   "Quais pacientes vêm amanhã?",
   "Documentos da Alice",
+  "Atestado da Ana",
+  "Declaração de comparecimento do Joaquim",
+  "Frequência da Ana",
   "Tem horário amanhã de manhã?",
   "Mensagens para responder",
   "Pagamentos pendentes",
