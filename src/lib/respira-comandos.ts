@@ -1332,7 +1332,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const n = limparNome(anotarFicha, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
   }
-  const novaEvolucao = /^(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  // "preciso escrever a evolução da Ana", "vou fazer a evolução do Joaquim": também (antes procurava a última
+  // evolução de um paciente "preciso escrever ana")
+  const novaEvolucao = /^(?:(?:eu )?(?:preciso|tenho que|vou|quero|devo|pode|podemos|vamos) )?(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
   if (novaEvolucao) {
     const n = limparNome(novaEvolucao, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
@@ -1341,7 +1343,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // e sem evolução (só leitura). Antes procurava um paciente chamado "pendentes"/"quem sem".
   // "falta evoluir", "quem falta evoluir?" também (antes abria o cartão de MARCAR FALTA de um paciente "evoluir")
   // "quem ainda não fez evolução hoje?", "quem não evoluiu?": também (antes mostrava a última evolução do paciente "quem nao fez")
-  if (/\b(?:evolu(?:c\w*|ir|iu|i|imos|iram)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|nao (?:feitas?|escritas?|registradas?|preenchidas?|fez|fiz|fizemos|fizeram|escreveu|escrevi|escrevemos|registrou|registrei|lancou|lancei|evoluiu|evolui|evoluimos|evoluiram))\b/.test(t)
+  // "quem eu preciso evoluir hoje?", "quem tenho que evoluir?", "quem não foi evoluído?", "tem evolução pra fazer?":
+  // também (antes "não entendi" ou mostrava a última evolução de um paciente "fazer")
+  if (/\b(?:evolu(?:c\w*|ir|iu|i|imos|iram|id[oa]s?)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|pra fazer|para fazer|(?:preciso|precisa|precisamos|tenho que|temos que|tem que|devo) evoluir|nao (?:foi|foram) evoluid[oa]s?|nao (?:feitas?|escritas?|registradas?|preenchidas?|fez|fiz|fizemos|fizeram|escreveu|escrevi|escrevemos|registrou|registrei|lancou|lancei|evoluiu|evolui|evoluimos|evoluiram))\b/.test(t)
     && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
@@ -1384,7 +1388,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: acharNaLista(t, ctx.profissionais) };
   }
   // "confirmações de amanhã": lista de quem falta confirmar (antes abria cartão de CONFIRMAR sem paciente)
-  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bsem confirma\w*|\bfalta(?:m)? confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: pendentes?| em aberto| abertas?| que faltam)?(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)|^(?:(?:os|as|quem (?:esta|ta|estao|tao)) )?pendentes? (?:de|da) confirmac\w*/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
+  // "quem não respondeu o lembrete?", "quem ainda não respondeu os lembretes de amanhã?": quem não confirmou
+  // (antes "não entendi")
+  if (/\b(quem )?(nao|ainda nao) confirm\w*|\bnao respond\w* (?:a?o |a?os )?lembretes?\b|\bsem confirma\w*|\bfalta(?:m)? confirmar\b|^(?:as )?confirmac(?:oes|ao)(?: pendentes?| em aberto| abertas?| que faltam)?(?: d[eao]s?| para| pra)?(?: (?:hoje|amanha|semana|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia)\b|$)|^(?:(?:os|as|quem (?:esta|ta|estao|tao)) )?pendentes? (?:de|da) confirmac\w*/.test(t)) return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   // "quem desmarcou hoje", "cancelamentos da semana": lista (só leitura) dos atendimentos cancelados
   if (/\bquem (?:ja )?(?:desmarc|cancel)\w*|\b(?:cancelamentos?|desmarcac\w*|cancelad[oa]s|desmarcad[oa]s)\b/.test(t) && !/\b(?:cancel(?:ar|e|a)|desmarc(?:ar|que|a))\b/.test(t)) {
     return { tipo: "cancelados", ...periodoPassado(t, hoje, data) };

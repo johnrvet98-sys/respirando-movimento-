@@ -446,3 +446,9 @@
 - Corrigido: "Quem tem plano pra renovar?" abria a agenda de hoje; agora abre as Mensalidades.
 - Melhoria: o campo de texto da Respira limita a 4000 caracteres (o mesmo limite do servidor), em vez de cortar a mensagem em silêncio.
 - Respira aprendeu: "Quem vence o plano essa semana?", "Quem vence a mensalidade esse mês?", "De quem vence o pacote amanhã?", "Plano de quem vence hoje?", "Quem termina o pacote essa semana?", "Quem está/tá com o plano/pacote vencendo/acabando?" = abre as Mensalidades (antes "não entendi"). 1398 frases comparadas antes/depois: nenhuma mudou.
+
+## 29/12/2026 19h (BRT)
+- Verificado: último commit (d73d6f4) com CI e Publicar na Cloudflare verdes; WhatsApp conectado (quedas rápidas código 500/503 às 18h46 e 19h02, reconectou na hora — padrão já conhecido); fila sem falhas e sem pendentes atrasados (285 pendentes = lembretes futuros); nenhuma mensagem de WhatsApp com falha nem recebida nas últimas 6h (sem leads aguardando); sem erros no Postgres desde 18h; advisors de segurança só com os avisos já conhecidos.
+- Corrigido: "Tem evolução pra fazer?" mostrava a última evolução de um paciente chamado "fazer"; "Preciso escrever a evolução da Ana" procurava o paciente "preciso escrever ana". Agora mostram as evoluções pendentes / abrem as Evoluções da Ana.
+- Melhoria: perto do limite de 4000 caracteres, o campo da Respira mostra "Restam N caracteres" (e avisa quando atinge o limite), em vez de parar de aceitar texto sem explicação.
+- Respira aprendeu: "Quem eu preciso evoluir hoje?", "Quem tenho que evoluir essa semana?", "Quem não foi evoluído?" = evoluções pendentes; "Quem não respondeu o lembrete?" / "...os lembretes de sexta?" = quem não confirmou; "Vou/preciso/tenho que escrever a evolução da Ana" = abre as Evoluções da paciente. 1382 frases comparadas antes/depois: nenhuma mudou.

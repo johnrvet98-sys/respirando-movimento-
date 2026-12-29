@@ -476,6 +476,12 @@ function RespiraBolha() {
           </div>
 
           {erroVoz && <p role="status" className="shrink-0 px-3 py-1 text-xs text-muted-foreground">{erroVoz}</p>}
+          {texto.length > 3500 && (
+            // perto do limite de 4000 caracteres: avisa quanto falta, em vez de o campo parar de aceitar texto sem explicação
+            <p aria-live="polite" className="shrink-0 border-t bg-card px-3 pt-1.5 text-right text-xs text-muted-foreground">
+              {texto.length >= 4000 ? "Limite de 4000 caracteres atingido" : `Restam ${4000 - texto.length} caracteres`}
+            </p>
+          )}
           <form
             className="flex shrink-0 items-end gap-2 border-t bg-card p-2"
             onSubmit={(e) => {

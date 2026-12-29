@@ -2038,3 +2038,25 @@ describe("vistoria 29/12 16h: desmarcar todos, última avaliação, paciente que
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 29/12 19h: quem preciso evoluir, evolução pra fazer, quem não respondeu o lembrete", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-29", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Quem eu preciso evoluir hoje?", { tipo: "evolucoes_pendentes", data: "2026-12-29", ate: "2026-12-29" }],
+    ["Quem preciso evoluir?", { tipo: "evolucoes_pendentes", data: "2026-12-23", ate: "2026-12-29" }],
+    ["Quem tenho que evoluir essa semana?", { tipo: "evolucoes_pendentes" }],
+    ["Quem não foi evoluído?", { tipo: "evolucoes_pendentes" }],
+    ["Tem evolução pra fazer?", { tipo: "evolucoes_pendentes" }],
+    ["Preciso escrever a evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Vou fazer a evolução do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["Quem não respondeu o lembrete?", { tipo: "nao_confirmados", data: "2026-12-30" }],
+    ["Quem ainda não respondeu os lembretes de sexta?", { tipo: "nao_confirmados", data: "2027-01-01" }],
+    // continuam como antes
+    ["Última evolução do Joaquim", { tipo: "ultima_evolucao", nome: "joaquim" }],
+    ["Evolução da Ana", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["Quem falta evoluir?", { tipo: "evolucoes_pendentes" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+});
