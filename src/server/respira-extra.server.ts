@@ -36,6 +36,15 @@ type Args = {
 const STATUS_TXT: Record<string, string> = { solicitado: "⏳ pedido", agendado: "agendado", confirmado: "✓ confirmado", compareceu: "compareceu", faltou: "faltou", cancelado: "cancelado" };
 const FORMA_TXT: Record<string, string> = { pix: "Pix", dinheiro: "dinheiro", credito: "cartão de crédito", debito: "cartão de débito", transferencia: "transferência", boleto: "boleto", outro: "outro" };
 const novoId = () => crypto.randomUUID();
+// " (há 47 dias)": deixa claro há quanto tempo o paciente está parado, sem precisar contar no calendário
+export const diasAtras = (inicioIso: string, hoje: string) => {
+  const t = Date.parse(inicioIso);
+  if (!Number.isFinite(t)) return "";
+  // dia do atendimento no horário de Brasília (UTC-3) para não errar por um dia à noite
+  const dia = new Date(t - 3 * 3600000).toISOString().slice(0, 10);
+  const d = Math.round((Date.parse(`${hoje}T12:00:00Z`) - Date.parse(`${dia}T12:00:00Z`)) / 86400000);
+  return Number.isFinite(d) && d > 0 ? ` (há ${d} dia${d === 1 ? "" : "s"})` : "";
+};
 const diaTxt = (iso: string, hoje: string) =>
   iso === hoje ? "hoje" : iso === somaDiasIso(hoje, 1) ? "amanhã" : iso === somaDiasIso(hoje, -1) ? "ontem" : `${diaSemana(`${iso}T15:00:00Z`).split("-")[0]}, ${ddmm(iso)}`;
 const primeiro = (n: string | null | undefined) => (n ?? "").split(" ")[0];
@@ -557,7 +566,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .sort((a, b) => ultimo.get(b.id)!.localeCompare(ultimo.get(a.id)!));
       if (!lista.length) return { texto: `Nenhum paciente parado há mais de ${i.dias} dias. 👏`, sugestoes: [] };
       return {
-        texto: `Pacientes sem atendimento há mais de ${i.dias} dias e sem nada marcado (${lista.length}):\n${lista.slice(0, 20).map((p) => `• ${p.nome} – último em ${fmtDate(ultimo.get(p.id)!)}`).join("\n")}${lista.length > 20 ? `\n…e mais ${lista.length - 20} na lista de Pacientes` : ""}`,
+        texto: `Pacientes sem atendimento há mais de ${i.dias} dias e sem nada marcado (${lista.length}):\n${lista.slice(0, 20).map((p) => `• ${p.nome} – último em ${fmtDate(ultimo.get(p.id)!)}${diasAtras(ultimo.get(p.id)!, hoje)}`).join("\n")}${lista.length > 20 ? `\n…e mais ${lista.length - 20} na lista de Pacientes` : ""}`,
         sugestoes: lista.slice(0, 2).map((p) => `Mandar mensagem para ${p.nome}: Oi, ${primeiro(p.nome)}! Sentimos sua falta aqui na Respirando Movimento 💙 Vamos marcar um horário para continuar seu tratamento?`),
         links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
       };

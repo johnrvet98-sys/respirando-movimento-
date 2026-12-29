@@ -536,7 +536,25 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/^(?:(?:tem|ha|existe) )?(?:alguem|algum (?:paciente|aluno)|alguma (?:paciente|aluna)) (?:(?:pra|para|que (?:precisa|tem que)) pagar\b|pendente\b|com (?:pagamento|mensalidade|conta|parcela)s? (?:pendentes?|em aberto|atrasad[oa]s?)\b)/.test(n)) {
     return { tipo: "fin_nao_pagou" };
   }
-  const r = entenderComandoBase(texto, hoje, ctx);
+  // "quem está sem agendamento?", "quem não tem horário marcado?", "pacientes sem nada marcado", "quem não remarcou?":
+  // pacientes parados e sem nada marcado (só leitura). Antes abria o cartão de AGENDAR um paciente "quem sem"/"quem nao".
+  if (/^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?|clientes?) )?(?:(?:que )?(?:esta|estao|ta|tao|ficou|ficaram) )?(?:sem|(?:que )?nao (?:tem|tinha|esta com|ta com)) (?:nenhum |nada )?(?:agendamentos?|horarios?(?: marcados?)?|nada (?:marcado|agendado)|sessao marcada|sessoes marcadas|retorno marcado|proxima sessao)(?: ainda)?$/.test(n)
+    || /^quem (?:ainda )?nao (?:marcou|agendou|remarcou)(?: (?:de novo|ainda|horario|o retorno|retorno|a proxima(?: sessao)?))?$/.test(n)) {
+    return { tipo: "inativos", dias: 30 };
+  }
+  // "quem não marcou presença?", "quem falta marcar presença ontem?", "presenças pendentes": abre a agenda do dia,
+  // onde se marca a presença (só leitura). Antes abria o cartão de presença/falta de um paciente "quem nao"/"quem".
+  if (/^quem (?:(?:ainda )?(?:nao (?:marcou|marquei|tem|teve|esta com)|falta (?:marcar|dar)|esta sem|ta sem|ficou sem) (?:a )?presencas?|(?:eu )?nao (?:marquei|dei) (?:a )?presenca)\b|^(?:(?:tem|ha|quais|quantas) )?presencas? (?:pendentes?|(?:pra|para|a) marcar|em aberto|sem marcar)\b/.test(n)) {
+    const d = extrairData(n, hoje);
+    // presença é do passado: "sexta" quer dizer a sexta que já passou
+    let dia = d?.data ?? hoje;
+    if (dia > hoje && /\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(n)) dia = somaDias(dia, -7);
+    return { tipo: "agenda", data: dia, ate: dia, profissional: null };
+  }
+  // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
+  // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
+  const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
+  const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
   // turno só filtra a agenda quando não há hora exata ("agenda de amanhã à tarde" mostra só a tarde)
   if ((r.tipo === "agenda" && !r.hora) || r.tipo === "livres") {
     const turno = extrairTurno(norm(texto));

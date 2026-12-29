@@ -2060,3 +2060,25 @@ describe("vistoria 29/12 19h: quem preciso evoluir, evolução pra fazer, quem n
     expect(ler(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 29/12 20h: sem agendamento, presença pendente e quantos atendimentos", () => {
+  it.each([
+    ["Quem está sem agendamento?", { tipo: "inativos", dias: 30 }],
+    ["Quem não tem horário marcado?", { tipo: "inativos", dias: 30 }],
+    ["Pacientes sem agendamento", { tipo: "inativos", dias: 30 }],
+    ["Quais alunos estão sem nada marcado?", { tipo: "inativos", dias: 30 }],
+    ["Quem ainda não remarcou?", { tipo: "inativos", dias: 30 }],
+    ["Quem não marcou presença?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quem falta marcar presença ontem?", { tipo: "agenda", data: "2026-12-11", ate: "2026-12-11" }],
+    ["Quem não marcou presença sexta?", { tipo: "agenda", data: "2026-12-11", ate: "2026-12-11" }],
+    ["Presenças pendentes", { tipo: "agenda", data: "2026-12-12" }],
+    ["Quantos atendimentos fiz este mês?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quantas sessões eu tive hoje?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    // continuam como antes
+    ["Agendar Ana amanhã às 10", { tipo: "agendar", nome: "ana", hora: "10:00" }],
+    ["Marcar presença da Ana", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["Quem sumiu?", { tipo: "inativos" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
