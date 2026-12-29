@@ -41,7 +41,7 @@ export type Intencao =
   | { tipo: "fin_nao_pagou" }
   | { tipo: "pagamento"; nome: string; valor: number | null; forma: string | null }
   | { tipo: "resumo"; data: string }
-  | { tipo: "bloquear_agenda" }
+  | { tipo: "bloquear_agenda"; data?: string }
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
@@ -628,6 +628,23 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(abaClinica, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: avaliar ? "avaliacoes" : "evolucoes", nome: n };
   }
+  // "quando foi a última avaliação da Ana?", "a Ana precisa de reavaliação?", "tá na hora de reavaliar o Joaquim?":
+  // abre as Fichas de avaliação do paciente (só abre). Antes procurava o paciente "foi avaliacao ana" ou "não entendi".
+  const ultimaAvaliacao = /^(?:quando (?:foi|e) )?(?:a )?(?:ultima|proxima) (?:avaliacao|reavaliacao) d[aoe] (?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:precisa|ja precisa|tem que|deve|ja pode|pode) (?:fazer )?(?:de )?(?:uma )?(?:nova )?(?:reavaliacao|reavaliar|avaliacao|ser reavaliad[oa])$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:ja )?(?:esta|ta) na hora|e hora|ja e hora) de reavaliar (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1];
+  if (ultimaAvaliacao && !/^(?:quem|quant\w*|quais|pacientes?|todos?|alguem|ninguem|eu|voce)\b/.test(ultimaAvaliacao)) {
+    const n = limparNome(ultimaAvaliacao, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: n };
+  }
+  // "a Ana não vem mais", "o Joaquim parou", "a Ana desistiu do tratamento", "a Alice saiu da clínica": mostra o
+  // resumo do paciente (próximos horários e mensalidade) para decidir o que fazer. Só leitura. Antes abria a lista de
+  // inativos ou "não entendi". "Quem não vem mais?" continua nos inativos.
+  const saiu = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:nao (?:vem|vai vir|quer vir|volta|vai voltar) mais|parou(?: de vir| o tratamento| o pilates| a fisioterapia)?|desistiu d[aoe] (?:tratamento|pacote|plano|pilates|fisioterapia|rpg|clinica)|saiu d[aoe] (?:clinica|pilates|studio|estudio))$/.exec(semPrefixo)?.[1];
+  if (saiu && !/^(?:quem|quant\w*|quais|pacientes?|todos?|alguem|ninguem|gente|eu|voce|ele|ela|eles|elas)\b/.test(saiu)) {
+    const n = limparNome(saiu, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   // "check-in da Ana", "fazer check-in do Joaquim": marcar presença (passa pelo cartão de Confirmar; antes "não entendi")
   const checkin = /^(?:(?:fazer|faz|faca|dar|da|registrar|registre) )?(?:o )?check ?in(?: d[aoe]| pra| para| pro| n[ao])? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
   if (checkin && !/\b(?:hoje|amanha|ontem|semana|quem|todos?)\b/.test(checkin)) {
@@ -801,6 +818,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
+    // "desmarca todo mundo de amanhã", "cancela todos de sexta", "cancelar a agenda de hoje", "cancela tudo amanhã":
+    // a Respira não desmarca em massa. Antes abria o cartão de desmarcar um paciente chamado "mundo"/"agenda"/"tudo"
+    // (ou sem nome). Agora explica e oferece mostrar quem está marcado.
+    if (/^(?:(?:pode|preciso|quero|vou) )?(?:cancel\w*|desmarc\w*) (?:(?:a |o )?(?:agenda|dia)(?: toda| inteira| inteiro)?|todo mundo|todos|todas|tudo|geral|os pacientes|as sessoes|os atendimentos|os horarios)\b/.test(t)
+      && !/\b(?:quem|quant\w*|quais)\b/.test(t)) {
+      return data ? { tipo: "bloquear_agenda", data: data.data } : { tipo: "bloquear_agenda" };
+    }
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
   }
   // "primeiro horário disponível com a Carla", "primeiro horário livre": sem dia, é o PRÓXIMO livre (antes mostrava

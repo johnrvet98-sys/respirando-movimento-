@@ -1942,3 +1942,47 @@ describe("vistoria 26/12 18h: troca das 10 pras 11, quem atende, atraso, 'a Ana 
     expect(interpretar(frase).tipo).toBe("fin_vencidas");
   });
 });
+
+describe("vistoria 29/12 16h: desmarcar todos, última avaliação, paciente que parou", () => {
+  const interpretar = (texto: string) => entenderComando(texto, "2026-12-24", { servicos: [], profissionais: [] });
+  it.each([
+    ["Desmarca todo mundo de amanhã", "2026-12-25"],
+    ["Cancela todos de sexta", "2026-12-25"],
+    ["Cancelar a agenda de hoje", "2026-12-24"],
+    ["Cancela tudo amanhã", "2026-12-25"],
+  ])("%s não abre cartão de desmarcar um paciente (antes 'mundo'/'agenda'/'tudo')", (frase, data) => {
+    expect(interpretar(frase)).toEqual({ tipo: "bloquear_agenda", data });
+  });
+
+  it.each([
+    ["Cancela a Ana", { tipo: "cancelar", nome: "ana" }],
+    ["Cancela a sessão da Ana amanhã", { tipo: "cancelar", nome: "ana" }],
+    ["A Ana desistiu", { tipo: "cancelar", nome: "ana" }],
+    ["A Ana não vem amanhã", { tipo: "cancelar", nome: "ana" }],
+    ["Quem não vem mais?", { tipo: "inativos" }],
+    ["Quem parou de vir?", { tipo: "inativos" }],
+    ["Avaliar a Ana", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" }],
+  ])("%s continua como antes", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it.each([
+    ["Quando foi a última avaliação da Ana?", "ana"],
+    ["Última avaliação do Joaquim", "joaquim"],
+    ["A Ana precisa de reavaliação?", "ana"],
+    ["O Joaquim já precisa reavaliar?", "joaquim"],
+    ["Tá na hora de reavaliar a Ana?", "ana"],
+  ])("%s abre as fichas de avaliação", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome });
+  });
+
+  it.each([
+    ["A Ana não vem mais", "ana"],
+    ["O Joaquim parou", "joaquim"],
+    ["A Ana desistiu do tratamento", "ana"],
+    ["A Alice saiu da clínica", "alice"],
+    ["A Ana parou de vir", "ana"],
+  ])("%s mostra o resumo do paciente (só leitura)", (frase, nome) => {
+    expect(interpretar(frase)).toEqual({ tipo: "consultar_paciente", nome });
+  });
+});
