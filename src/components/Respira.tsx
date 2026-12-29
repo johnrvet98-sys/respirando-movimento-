@@ -498,6 +498,7 @@ function RespiraBolha() {
               ref={campo}
               rows={1}
               aria-label="Mensagem para a Respira"
+              maxLength={4000}
               enterKeyHint="send"
               autoCapitalize="sentences"
               value={texto}

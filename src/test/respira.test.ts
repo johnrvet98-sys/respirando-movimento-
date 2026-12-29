@@ -2017,4 +2017,24 @@ describe("vistoria 29/12 16h: desmarcar todos, última avaliação, paciente que
   ])("%s continua como antes (vistoria 29/12 17h)", (frase, esperado) => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
+
+  it.each([
+    "Quem vence o plano essa semana?",
+    "Quem vence a mensalidade esse mês?",
+    "De quem vence o pacote amanhã?",
+    "Quem está com o plano vencendo?",
+    "Quem tá com pacote acabando?",
+    "Plano de quem vence hoje?",
+    "Quem termina o pacote essa semana?",
+    "Quem tem plano pra renovar?",
+  ])("%s abre as Mensalidades (vistoria 29/12 18h)", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+  });
+
+  it.each([
+    ["Quando vence o plano da Ana?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Quem vem hoje?", { tipo: "agenda" }],
+  ])("%s continua como antes (vistoria 29/12 18h)", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
 });

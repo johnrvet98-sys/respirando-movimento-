@@ -670,7 +670,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // Mensalidades do Financeiro (só navegação; antes "não entendi" ou mostrava a agenda de hoje).
   // "Mensalidades vencidas/atrasadas" continuam listando as vencidas.
   if (/^(?:(?:quais|quem tem|tem|temos|ha|os|as) )?(?:(?:algum|alguma|alguns|algumas) )?(?:mensalidades?|pacotes?|planos?)(?: (?:que )?(?:esta|estao|ta|tao|vao|vai)?)? ?(?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
-    || /^quem (?:renova|vai renovar|precisa renovar|tem que renovar)(?: (?:o |a )?(?:pacote|plano|mensalidade))?(?: (?:esse|este|neste|nesse|no|do) mes| (?:essa|esta|nessa|nesta) semana)?$/.test(semPrefixo)) {
+    || /^quem (?:renova|vai renovar|precisa renovar|tem que renovar)(?: (?:o |a )?(?:pacote|plano|mensalidade))?(?: (?:esse|este|neste|nesse|no|do) mes| (?:essa|esta|nessa|nesta) semana)?$/.test(semPrefixo)
+    // "quem vence o plano essa semana?", "de quem acaba o pacote amanhã?", "quem está com o plano vencendo?",
+    // "plano de quem vence hoje?", "quem tem plano pra renovar?" (antes "não entendi" ou abria a agenda de hoje)
+    || /^(?:de )?quem (?:vence|vai vencer|acaba|vai acabar|termina|vai terminar|expira)(?: (?:o |a )?(?:pacote|plano|mensalidade|contrato))(?: .*)?$/.test(semPrefixo)
+    || /^quem (?:esta|ta|estao|tao) com (?:o |a )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
+    || /^(?:o |a )?(?:pacote|plano|mensalidade) de quem (?:vence|vai vencer|acaba|vai acabar|termina|expira)(?: .*)?$/.test(semPrefixo)
+    || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
   // "o que vence hoje?", "vencimentos da semana", "mensalidades que vencem amanhã", "quem paga hoje?", "cobranças de hoje",

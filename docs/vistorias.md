@@ -440,3 +440,9 @@
 - Corrigido: "Alguém me chamou no zap?" procurava o telefone do paciente "alguem chamou"; "Chegou mensagem de alguém?" abria o cartão de marcar presença do paciente "alguem"; "Alguém mandou mensagem?" abria o cartão de enviar mensagem sem destinatário; "Alguém respondeu?" dava "não entendi". Agora todas mostram as conversas esperando resposta (só leitura).
 - Melhoria: a agenda e os horários livres entendem "depois do almoço" (tarde) e "antes do almoço" (manhã) como turno — ex.: "Quem vem depois do almoço?" mostra só a tarde.
 - Respira aprendeu: "Tem alguém pra pagar?", "Tem alguém pendente de pagamento?", "Algum aluno com mensalidade em aberto?" = quem não pagou (antes "não entendi"); "Tem vaga antes do almoço amanhã?" = horários livres da manhã. 1173 frases comparadas antes/depois: nenhuma mudou.
+
+## 29/12/2026 18h (BRT)
+- Verificado: último commit (bae1b64) com CI e Publicar na Cloudflare verdes; "Fila do WhatsApp" agendada verde; WhatsApp conectado (quedas rápidas código 500 às 17h06 e 17h56, reconectou na hora — padrão já conhecido); fila sem falhas e sem pendentes atrasados (286 pendentes = lembretes futuros); nenhuma mensagem de WhatsApp com falha nem recebida (sem leads aguardando); sem erros no Postgres desde 16h; advisors de segurança só com os avisos já conhecidos.
+- Corrigido: "Quem tem plano pra renovar?" abria a agenda de hoje; agora abre as Mensalidades.
+- Melhoria: o campo de texto da Respira limita a 4000 caracteres (o mesmo limite do servidor), em vez de cortar a mensagem em silêncio.
+- Respira aprendeu: "Quem vence o plano essa semana?", "Quem vence a mensalidade esse mês?", "De quem vence o pacote amanhã?", "Plano de quem vence hoje?", "Quem termina o pacote essa semana?", "Quem está/tá com o plano/pacote vencendo/acabando?" = abre as Mensalidades (antes "não entendi"). 1398 frases comparadas antes/depois: nenhuma mudou.
