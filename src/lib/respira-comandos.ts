@@ -83,6 +83,9 @@ export type Turno = "manha" | "tarde" | "noite";
 // "agenda de amanhã de manhã", "quem vem hoje à tarde", "pacientes da noite": turno citado na pergunta
 // ("de amanhã" sozinho não é turno: "amanha" não casa com \bmanha\b)
 export function extrairTurno(t: string): Turno | null {
+  // "depois do almoço" = tarde; "antes do almoço" = manhã ("quem vem depois do almoço?", "tem vaga antes do almoço?")
+  if (/\b(?:depois|apos) do almoco\b/.test(t)) return "tarde";
+  if (/\bantes do almoco\b/.test(t)) return "manha";
   const m = /\b(?:de|da|na|pela|a|parte da|periodo da|turno da) (manha|tarde|noite)\b/.exec(t);
   return (m?.[1] as Turno | undefined) ?? null;
 }
@@ -521,6 +524,18 @@ function quemFez(t: string): string {
 }
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
+  const n = norm(texto).replace(/^respira /, "");
+  // "alguém mandou mensagem?", "alguém me chamou no zap?", "alguém respondeu?", "chegou mensagem de alguém?": conversas
+  // esperando resposta (só leitura). Antes abria o cartão de enviar mensagem sem nome, procurava o telefone de
+  // "alguem chamou" ou abria o cartão de presença do paciente "alguem".
+  if (/^(?:(?:tem|teve|ha) )?alguem (?:me |nos |te )?(?:mandou|mandaram|enviou|escreveu|chamou|respondeu|falou|ligou)\b|^(?:chegou|chegaram|tem|teve|ha) (?:alguma |nova )?(?:mensage(?:m|ns)|msgs?)(?: nova)? de alguem\b/.test(n)) {
+    return { tipo: "crm_esperando" };
+  }
+  // "tem alguém pra pagar?", "tem alguém pendente de pagamento?", "algum aluno com mensalidade em aberto?": quem não
+  // pagou (antes "não entendi")
+  if (/^(?:(?:tem|ha|existe) )?(?:alguem|algum (?:paciente|aluno)|alguma (?:paciente|aluna)) (?:(?:pra|para|que (?:precisa|tem que)) pagar\b|pendente\b|com (?:pagamento|mensalidade|conta|parcela)s? (?:pendentes?|em aberto|atrasad[oa]s?)\b)/.test(n)) {
+    return { tipo: "fin_nao_pagou" };
+  }
   const r = entenderComandoBase(texto, hoje, ctx);
   // turno só filtra a agenda quando não há hora exata ("agenda de amanhã à tarde" mostra só a tarde)
   if ((r.tipo === "agenda" && !r.hora) || r.tipo === "livres") {

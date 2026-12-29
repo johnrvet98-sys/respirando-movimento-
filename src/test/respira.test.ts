@@ -1985,4 +1985,36 @@ describe("vistoria 29/12 16h: desmarcar todos, última avaliação, paciente que
   ])("%s mostra o resumo do paciente (só leitura)", (frase, nome) => {
     expect(interpretar(frase)).toEqual({ tipo: "consultar_paciente", nome });
   });
+
+  it.each([
+    "Alguém mandou mensagem?",
+    "Alguém me chamou no zap?",
+    "Alguém respondeu?",
+    "Chegou mensagem de alguém?",
+  ])("%s mostra as conversas esperando resposta (vistoria 29/12 17h)", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "crm_esperando" });
+  });
+
+  it.each([
+    "Tem alguém pra pagar?",
+    "Tem alguém pendente de pagamento?",
+    "Algum aluno com mensalidade em aberto?",
+  ])("%s mostra quem não pagou", (frase) => {
+    expect(interpretar(frase)).toEqual({ tipo: "fin_nao_pagou" });
+  });
+
+  it.each([
+    ["Quem vem depois do almoço?", "agenda", "tarde"],
+    ["Agenda de amanhã depois do almoço", "agenda", "tarde"],
+    ["Tem vaga antes do almoço amanhã?", "livres", "manha"],
+  ])("%s filtra o turno", (frase, tipo, turno) => {
+    expect(interpretar(frase)).toMatchObject({ tipo, turno });
+  });
+
+  it.each([
+    ["Manda mensagem pra Ana: oi", { tipo: "mensagem", nome: "ana" }],
+    ["Ana chegou", { tipo: "status", status: "compareceu", nome: "ana" }],
+  ])("%s continua como antes (vistoria 29/12 17h)", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
 });
