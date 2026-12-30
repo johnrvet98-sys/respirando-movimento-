@@ -653,6 +653,15 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // Perguntas ("quem está ausente?") não são reescritas.
     .replace(/^quem (?:esta|ta|ficou|estava|estavam|estao) ausentes?\b/, "quem faltou")
     .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\b(?:deu (?:o |um )?bolo|ausente|furou(?: a (?:sessao|aula|consulta))?)\b/, "$1faltou")
+    // "a Ana não apareceu", "o Joaquim não apareceu hoje": falta daquele paciente (cartão de Confirmar; com "?" é só
+    // leitura). Antes abria a lista de pacientes inativos. "Não apareceu mais/há um mês" continua nos inativos.
+    .replace(/^(?!(?:quem|quais|quant\w*|ninguem|alguem|pacientes?|tem|ha)\b)((?:a |o )?(?:paciente )?[a-z][a-z ]*?) (?:ja )?nao apareceu\b(?! (?:mais|ha|faz|desde|nunca)\b)/, "$1 nao veio")
+    // "quem não apareceu hoje?", "quem não apareceu ontem/essa semana?": lista de faltas (só leitura; antes abria os
+    // inativos). Sem período ("quem não apareceu?") continua nos inativos.
+    .replace(/^quem (?:ja )?nao apareceu(?= (?:hoje|ontem|anteontem|(?:n?essa|n?esta|na) semana|semana passada|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b)/, "quem nao veio")
+    // "Ana tá aqui", "a Ana acabou de chegar", "a Ana chegou agora", "Ana está na recepção/esperando": presença
+    // (cartão de Confirmar; com "?" é só leitura). Antes "não entendi" ou procurava a paciente "ana agora".
+    .replace(/^(?!(?:quem|quais|quant\w*|ninguem|alguem|pacientes?|tem|ha|eu|voce)\b)((?:a |o )?(?:paciente )?[a-z][a-z ]*?) (?:ja )?(?:acabou de chegar|chegou (?:agora(?: mesmo)?|agorinha)|(?:esta|ta) (?:aqui|na recepcao|esperando|aguardando|na sala de espera))(?: (?:hoje|ja))?$/, "$1 chegou")
     // "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã": é desmarcar (cartão de Confirmar; antes "não entendi").
     // "desistiu do tratamento/pacote/pilates" não é reescrito (não é só um horário).
     .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\bdesistiu(?! d[aoe] (?:tratamento|pacote|plano|pilates|fisioterapia|rpg|clinica|mensalidade|contrato)\b)(?: d[aoe] (?:sessao|aula|consulta|horario|atendimento|agendamento))?\b/, "$1cancelou")
@@ -1188,6 +1197,7 @@ export const EXEMPLOS = [
   "Anota a evolução do Joaquim",
   "Quem falta chegar hoje?",
   "O que tenho à tarde?",
+  "A Alice acabou de chegar",
   "Prescrever exercícios para a Alice",
   "Fazer avaliação do Joaquim",
   "Endereço da Alice",

@@ -2467,3 +2467,23 @@ describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que ven
     expect(entenderComando("tira a Ana de sexta pra segunda", "2026-12-30", { servicos: [], profissionais: [] }).tipo).not.toBe("cancelar");
   });
 });
+
+describe("vistoria 30/12 13h: presença e falta em frases naturais", () => {
+  it.each([
+    ["Ana tá aqui", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["a Ana chegou agora", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["Ana Silva acabou de chegar", { tipo: "status", status: "compareceu", nome: "ana silva" }],
+    ["Ana está na recepção", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["a Ana tá esperando", { tipo: "status", status: "compareceu", nome: "ana" }],
+    ["a Ana tá aqui?", { tipo: "ultima_visita", nome: "ana" }],
+    ["a Ana não apareceu", { tipo: "status", status: "faltou", nome: "ana", data: null }],
+    ["o Joaquim não apareceu ontem", { tipo: "status", status: "faltou", nome: "joaquim", data: "2026-12-11" }],
+    ["a Ana não apareceu?", { tipo: "ultima_visita", nome: "ana" }],
+    ["a Ana não apareceu mais", { tipo: "inativos" }],
+    ["quem não apareceu hoje?", { tipo: "faltas", data: "2026-12-12", ate: "2026-12-12" }],
+    ["quem não apareceu?", { tipo: "inativos" }],
+    ["a Ana tá esperando resposta", { tipo: "crm_esperando" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
