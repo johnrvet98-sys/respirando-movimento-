@@ -144,7 +144,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
   // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
-  if (/^(?:lancar|lance|registrar|registre|cadastrar|cadastre|anotar|anote|adicionar|adicione|incluir|inclua|nova|uma) (?:uma |a |nova )?(?:despesa|gasto|conta a pagar|saida) .+$/.test(pedido)
+  // "lança/anota/coloca/bota uma despesa de 50 de luz", "anota um gasto de 40" (fala do dia a dia) também (antes "não entendi")
+  if (/^(?:lancar|lance|lanca|registrar|registre|registra|cadastrar|cadastre|cadastra|anotar|anote|anota|adicionar|adicione|adiciona|incluir|inclua|inclui|coloca|coloque|bota|bote|poe|nova|uma) (?:uma |um |a |nova )?(?:despesa|gasto|conta a pagar|saida) .+$/.test(pedido)
     || /^(?:pagar|paguei|pague|pagamos|vou pagar) (?:a |o )?(?:conta|boleto|fatura)s? (?:de |da |do )(?:luz|energia|agua|internet|telefone|aluguel|condominio|cartao)\b.*$/.test(pedido)
     || /^(?:paguei|pagamos|pagar|pague|vou pagar) (?:o |a )?(?:aluguel|condominio|contador|contadora|luz|energia|internet)\b.*$/.test(pedido)
     // "gastei 80 com material", "gastamos R$ 200 de luz", "tive um gasto de 50 com limpeza": também só abre Despesas
@@ -293,6 +294,14 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     ?? /^quando (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:faz aniversario|nasceu|faz anos)$/.exec(pedido)?.[1]?.trim()
     ?? /^quando nasceu (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
   if (nascimento && !SEM_PACIENTE.test(nascimento)) return { tipo: "abrir", nome: nascimento };
+  // "desde quando a Ana é paciente?", "há quanto tempo o Joaquim faz pilates?", "quando a Ana começou?": abre a ficha
+  // (só leitura), onde fica o cadastro e o histórico. Antes procurava a paciente "desde ana"/"ana comecou" ou "não entendi".
+  const desdeQuando = /^(?:desde quando|(?:ha|faz) quanto tempo|quanto tempo(?: faz que)?) (?:que )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:e|eh|esta|ta) (?:paciente|aluna?|aqui|com a gente|na clinica)$/.exec(pedido)?.[1]?.trim()
+    ?? /^(?:desde quando|(?:ha|faz) quanto tempo|quanto tempo(?: faz que)?) (?:que )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vem|frequenta|treina|faz (?:pilates|fisioterapia|fisio|rpg|tratamento|aula))(?: aqui| com a gente| na clinica)?$/.exec(pedido)?.[1]?.trim()
+    ?? /^quando (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:comecou|entrou|chegou na clinica|se cadastrou)(?: (?:aqui|na clinica|com a gente|o tratamento|o pilates|a fisioterapia))?$/.exec(pedido)?.[1]?.trim();
+  // "desde quando a Ana não vem?": última visita (só leitura)
+  if (desdeQuando && / nao$/.test(desdeQuando) && !SEM_PACIENTE.test(desdeQuando.replace(/ nao$/, ""))) return { tipo: "ultima_visita", nome: desdeQuando.replace(/ nao$/, "") };
+  if (desdeQuando && !/\bnao\b/.test(desdeQuando) && !SEM_PACIENTE.test(desdeQuando)) return { tipo: "abrir", nome: desdeQuando };
   // "laudo da Ana", "relatório do Joaquim", "emitir laudo pra Ana": aba Documentos da paciente, onde se escolhe o
   // modelo em "+ Emitir documento…" (só abre; nada é gravado). Antes "não entendi".
   const laudo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|imprimir|imprima|abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|criar|crie) )?(?:um |uma |o |a )?(?:laudo(?: fisioterapeutico)?|relatorio(?: clinico| de evolucao| de alta)?) (?:d[aoe]|para|pra|pro|ao) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
@@ -559,6 +568,13 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // "alguem chamou" ou abria o cartão de presença do paciente "alguem".
   if (/^(?:(?:tem|teve|ha) )?alguem (?:me |nos |te )?(?:mandou|mandaram|enviou|escreveu|chamou|respondeu|falou|ligou)\b|^(?:chegou|chegaram|tem|teve|ha) (?:alguma |nova )?(?:mensage(?:m|ns)|msgs?)(?: nova)? de alguem\b/.test(n)) {
     return { tipo: "crm_esperando" };
+  }
+  // "manda parabéns pra Ana", "deseja feliz aniversário à Ana", "dá os parabéns pro Joaquim": mensagem de aniversário
+  // pronta (sempre pelo cartão de Confirmar). Antes "não entendi" ou listava os aniversariantes da semana.
+  const parabens = /^(?:mand\w*|envi\w*|desej\w*|da|de|dar|fal\w*|diz|diga) (?:os |um |uma |o )?(?:parabens|feliz aniversario|felicitac\w*|mensagem de (?:parabens|aniversario)) (?:pra|para|pro|a|ao|as) (?:(?:a|o) )?(?:paciente )?([a-z]+(?: [a-z]+){0,5})$/.exec(n)?.[1];
+  if (parabens && !/\b(?:todos?|todas?|eles|elas|aniversariantes|quem|hoje|amanha|semana|mes|pacientes|alunos|alunas|turma|equipe)\b/.test(parabens)) {
+    const primeiro = parabens.split(" ")[0] ?? parabens;
+    return { tipo: "mensagem", nome: parabens, texto: `Feliz aniversário, ${primeiro.charAt(0).toUpperCase()}${primeiro.slice(1)}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo, com muita saúde e movimento pra você! 💙💚` };
   }
   // "tem alguém pra pagar?", "tem alguém pendente de pagamento?", "algum aluno com mensalidade em aberto?": quem não
   // pagou (antes "não entendi")
@@ -1198,6 +1214,7 @@ export const EXEMPLOS = [
   "Quem falta chegar hoje?",
   "O que tenho à tarde?",
   "A Alice acabou de chegar",
+  "Manda parabéns pra Alice",
   "Prescrever exercícios para a Alice",
   "Fazer avaliação do Joaquim",
   "Endereço da Alice",

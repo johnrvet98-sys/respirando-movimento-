@@ -516,7 +516,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const idade = (n: string) => Number((n.slice(5) >= i.data.slice(5) ? i.data : i.ate).slice(0, 4)) - Number(n.slice(0, 4));
       return {
         texto: `🎂 Aniversariantes ${periodo}:\n${lista.map((p) => `• ${p.data_nascimento.slice(8)}/${p.data_nascimento.slice(5, 7)} ${p.nome} (${idade(p.data_nascimento)} anos)`).join("\n")}`,
-        sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar mensagem para ${p.nome}: Feliz aniversário, ${primeiro(p.nome)}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo pra você! 💙`),
+        // botão curto (cabe no celular); a mensagem pronta aparece no cartão de Confirmar
+        sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar parabéns para ${p.nome}`),
       };
     }
     case "pacientes_ativos": {

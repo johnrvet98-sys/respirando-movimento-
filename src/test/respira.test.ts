@@ -2487,3 +2487,31 @@ describe("vistoria 30/12 13h: presença e falta em frases naturais", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 30/12 14h: parabéns, desde quando é paciente e despesas faladas", () => {
+  const parabens = (n: string) => `Feliz aniversário, ${n}! 🎉 Toda a equipe da Respirando Movimento deseja um dia lindo, com muita saúde e movimento pra você! 💙💚`;
+  it.each([
+    ["Manda parabéns pra Ana", { tipo: "mensagem", nome: "ana", texto: parabens("Ana") }],
+    ["Mandar parabéns para Ana Silva", { tipo: "mensagem", nome: "ana silva", texto: parabens("Ana") }],
+    ["Deseja feliz aniversário pra Ana", { tipo: "mensagem", nome: "ana", texto: parabens("Ana") }],
+    ["Dá os parabéns pro Joaquim", { tipo: "mensagem", nome: "joaquim", texto: parabens("Joaquim") }],
+    ["Manda parabéns pros aniversariantes de hoje", { tipo: "aniversariantes" }],
+    ["Desde quando a Ana é paciente?", { tipo: "abrir", nome: "ana" }],
+    ["Há quanto tempo a Ana é paciente?", { tipo: "abrir", nome: "ana" }],
+    ["Quanto tempo a Ana faz pilates?", { tipo: "abrir", nome: "ana" }],
+    ["Faz quanto tempo que a Ana vem?", { tipo: "abrir", nome: "ana" }],
+    ["Quando o Joaquim começou o pilates?", { tipo: "abrir", nome: "joaquim" }],
+    ["Desde quando a Ana não vem?", { tipo: "ultima_visita", nome: "ana" }],
+    ["Quem começou essa semana?", { tipo: "pacientes_novos" }],
+    ["Lança uma despesa de 50 de luz", { tipo: "navegar", pagina: "despesas" }],
+    ["Anota um gasto de 40", { tipo: "navegar", pagina: "despesas" }],
+    ["Bota um gasto de 30 com café", { tipo: "navegar", pagina: "despesas" }],
+    ["Anota a evolução do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["Coloca a Ana amanhã às 10", { tipo: "agendar", nome: "ana", hora: "10:00" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+  it("parabéns para todos não vira mensagem", () => {
+    expect(interpretar("Manda parabéns pra todos").tipo).not.toBe("mensagem");
+  });
+});
