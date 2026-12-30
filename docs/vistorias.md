@@ -506,3 +506,10 @@
 - Corrigido: "Mudar o número da Ana para 3199…" mostrava o telefone do paciente "mudar ana" em vez de atualizar; "Quantos pacientes atendi esse mês?" e "Quantos pacientes em dezembro?" mostravam só a agenda de hoje.
 - Melhoria: dois novos exemplos nas sugestões ("Quantos pacientes atendi esse mês?", "Mudar o número da Ana para 31 99999-0000"), que aparecem quando a Respira não entende um pedido parecido.
 - Respira aprendeu: "Mudar/trocar o número da X (para …)" e "Novo número/telefone da X 31…" = atualizar telefone (com Confirmar; sem número ela pergunta); "Quantos pacientes (atendi) esse mês / no mês passado / em <mês>" = agenda do mês com totais. 1.880 frases dos testes e exemplos comparadas antes/depois: só mudaram as pretendidas.
+
+## 30/12/2026 05h (BRT)
+- Verificado: último commit (5307913) com CI e Publicar na Cloudflare verdes; WhatsApp online (duas quedas rápidas código 500 às 04h13 e 05h03, reconectou na hora — padrão conhecido); fila sem falhas e sem lembretes atrasados; nenhuma mensagem de WhatsApp com falha nem conversa nas últimas 24h (sem leads aguardando); sem erros no Postgres; avisos do Supabase iguais aos anteriores (só relato).
+- Corrigido: "Quantos anos tem a Ana?" procurava a paciente "tem a ana"; "A Ana tem quantos anos?", "Plano da Ana", "Qual o plano do Joaquim?" e "Contrato da Ana" davam "não entendi".
+- Melhoria: dois novos exemplos nas sugestões ("Qual o plano da Ana?", "Quantos anos tem a Ana?"), que aparecem quando a Respira não entende um pedido parecido.
+- Respira aprendeu: "Quantos anos tem a X?" / "A X tem quantos anos?" = abre a ficha (data de nascimento); "Plano/contrato da X", "Qual plano a X tem/faz?", "Qual pacote o X fechou?" = aba Financeiro da paciente (só leitura). "Plano de tratamento/exercícios da X" seguem nas abas clínicas; "Plano do Pilates"/"Planos da clínica" não viram paciente. 980 frases dos testes e exemplos comparadas antes/depois: nenhuma mudou.
+

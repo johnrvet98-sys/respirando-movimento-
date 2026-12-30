@@ -283,6 +283,9 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // "Aniversariantes da semana/de janeiro", "aniversário de hoje" continuam listando.
   const SEM_PACIENTE = /\b(?:hoje|amanha|ontem|semana|mes|ano|dia|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|clinica|pilates|fisioterapia|todos?|quem|pacientes|alunos|alunas|turma|grupo|equipe|eu|voce|nos|gente)\b/;
   const nascimento = /^(?:(?:quando|qual) (?:e |eh |sera |cai )?)?(?:o |a )?(?:aniversario|data de nascimento|nascimento|idade|dia do aniversario) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim()
+    // "quantos anos tem a Ana?", "a Ana tem quantos anos?" (antes procurava a paciente "tem a ana" ou "não entendi")
+    ?? /^quantos anos (?:tem|faz|completa|vai fazer) (?:a|o) (?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim()
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:tem|faz|completa|vai fazer) quantos anos$/.exec(pedido)?.[1]?.trim()
     ?? /^quantos anos (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?)(?: tem| vai fazer| faz| completa)?$/.exec(pedido)?.[1]?.trim()
     ?? /^quando (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:faz aniversario|nasceu|faz anos)$/.exec(pedido)?.[1]?.trim()
     ?? /^quando nasceu (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
@@ -650,6 +653,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo| (?:a |o )?(?:mensalidade|pacote|sessao|aula|consulta|parcela|boleto|pix)(?: d[aeo] (?:hoje|mes|semana))?)?(?: (?:esse|este|nesse|neste|desse|deste|n?[oa]) mes| hoje| (?:n?essa|esta) semana)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    // "plano da Ana", "qual o plano do Joaquim?", "contrato da Ana", "qual plano a Ana tem?": aba Financeiro da paciente
+    // (antes "não entendi"). "Plano de tratamento/exercícios da Ana" usa "de" e segue para as abas clínicas.
+    ?? /^(?:(?:qual|quais) (?:e |sao )?)?(?:o |os )?(?:planos?|contratos?) d[ao]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:qual|que) (?:plano|pacote|contrato) (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:tem|faz|fechou|esta|ta|usa)$/.exec(semPrefixo)?.[1]
     ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1]
@@ -1103,6 +1110,8 @@ export const EXEMPLOS = [
   "Qual paciente mais faltou?",
   "Quantos pacientes atendi esse mês?",
   "Mudar o número da Ana para 31 99999-0000",
+  "Qual o plano da Ana?",
+  "Quantos anos tem a Ana?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);

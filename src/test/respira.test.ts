@@ -2290,3 +2290,25 @@ describe("vistoria 30/12 04h: trocar número e pacientes atendidos no mês", () 
     expect(ler(texto)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 30/12 05h: idade e plano do paciente", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: ["Carla"] });
+  it.each([
+    ["Quantos anos tem a Ana?", { tipo: "abrir", nome: "ana" }],
+    ["Quantos anos tem o João Pedro?", { tipo: "abrir", nome: "joao pedro" }],
+    ["A Ana tem quantos anos?", { tipo: "abrir", nome: "ana" }],
+    ["Quantos anos a Ana tem?", { tipo: "abrir", nome: "ana" }],
+    ["Plano da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Qual o plano do Joaquim?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Contrato da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Qual plano a Ana tem?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Plano de tratamento da Ana", { tipo: "abrir_aba_paciente", aba: "plano", nome: "ana" }],
+    ["Plano de exercícios da Ana", { tipo: "abrir_aba_paciente", aba: "assistente", nome: "ana" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(ler(texto)).toMatchObject(esperado);
+  });
+  it.each(["Quantos anos tem a clínica?", "Plano do Pilates", "Planos da clínica"])("%s não vira paciente", (texto) => {
+    expect(ler(texto)).not.toMatchObject({ tipo: "abrir" });
+    expect(ler(texto)).not.toMatchObject({ tipo: "abrir_aba_paciente" });
+  });
+});
