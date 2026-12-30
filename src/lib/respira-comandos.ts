@@ -153,7 +153,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // "qual o lucro do mês?", "como está o saldo?", "quanto sobrou esse mês?" também (antes "não entendi")
   // "cadê o relatório?", "mostra o relatório do mês", "onde fica o relatório mensal?" também (antes abria a ficha do
   // paciente "relatorio" ou "não entendi")
-  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |mostrar |mostre |mostra |cade |onde (?:esta|ta|fica) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorio|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
+  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |mostrar |mostre |mostra |cade |onde (?:esta|ta|fica) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "relatorio financeiro" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
@@ -337,8 +337,17 @@ const TEMA_CLINICO = /\b(?:ombros?|joelhos?|coluna|lombar|lombalgia|quadril|torn
 
 // "Mandar mensagem pra Ana" sem o texto: a Respira pergunta o que dizer e a próxima resposta vira o texto
 const RESPOSTA_NAO_E_TEXTO = /^(?:nao|cancela|cancelar|deixa|deixa pra la|esquece|esquece isso|nada|ok|tchau)$|^(?:mand|envi|agend|marc|remarc|cancel|desmarc|abr|mostr|quem |quant|quais |agenda\b|atualiz|lembr|link\b|ajuda|obrigad|valeu)/;
+/** "avisa a Ana", "avise pro João Silva" (sem o recado): devolve o nome; null se não for esse pedido. */
+function avisoSemRecado(t: string): string | null {
+  const nome = /^(?:avis(?:a|e|ar)) (?:(?:a|o|para|pra|pro|ao) )?(?:paciente )?([a-z]+(?: [a-z]+){0,3})$/.exec(t)?.[1];
+  if (!nome || /\b(?:quem|alguem|ninguem|todos|todas|todo mundo|geral|eles|elas|mim|me|pacientes|hoje|amanha|ontem|que|sobre|quando|se)\b/.test(nome)) return null;
+  return nome;
+}
+
 function mensagemSemTexto(anterior: string): string | null {
   const t = norm(anterior);
+  const aviso = avisoSemRecado(t.replace(/^respira /, ""));
+  if (aviso) return aviso;
   if (!/\b(?:mensagem|msg|whats\w*|zap)\b/.test(t) || /\b(?:link|lembretes?)\b/.test(t)) return null;
   if (!/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) && !/^(?:uma )?(?:mensagem|msg) (para|pra|pro) (?!(?:a )?respira\b)[a-z]/.test(t)) return null;
   const m = separarMensagem(anterior);
@@ -703,6 +712,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (/^(?:(?:tem|ha) )?(?:alguem|algum paciente|algum aluno|quem|paciente) (?:esta |ta )?atrasad[oa]s?(?: (?:hoje|agora|ai))?$/.test(semPrefixo)) {
     return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
   }
+  // "quem está na clínica agora?", "tem paciente na clínica?", "quem está sendo atendido?": a agenda de hoje (só leitura;
+  // antes "não entendi")
+  if (/^(?:(?:quem|quais pacientes|que pacientes) (?:esta|estao|ta|tao)|(?:tem|ha) (?:alguem|algum paciente|algum aluno|paciente|pacientes)) (?:na clinica|no studio|no estudio|no consultorio|aqui|sendo atendid[oa]s?|em atendimento)(?: (?:agora|hoje|ai|nesse momento|neste momento))?$/.test(semPrefixo)) {
+    return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
+  }
   // "check-in da Ana", "fazer check-in do Joaquim": marcar presença (passa pelo cartão de Confirmar; antes "não entendi")
   const checkin = /^(?:(?:fazer|faz|faca|dar|da|registrar|registre) )?(?:o )?check ?in(?: d[aoe]| pra| para| pro| n[ao])? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
   if (checkin && !/\b(?:hoje|amanha|ontem|semana|quem|todos?)\b/.test(checkin)) {
@@ -975,6 +989,8 @@ export const EXEMPLOS = [
   "Check-in da Ana Silva",
   "Dar baixa na sessão da Ana",
   "Tem alguém atrasado hoje?",
+  "Avisa a Ana que a aula de amanhã foi cancelada",
+  "Quem está na clínica agora?",
   "Mensalidades vencendo",
   "Anamnese da Ana Silva",
   "Plano de tratamento da Ana Silva",
@@ -1238,6 +1254,16 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem respondeu no WhatsApp?", "quem chamou no zap?", "quem falou com a gente hoje?": conversas esperando resposta
   // (antes procurava o telefone de um paciente chamado "quem respondeu")
   if (/^quem (?:me |nos |te )?(?:respondeu|responderam|chamou|chamaram|falou|falaram|ligou|ligaram)(?: (?:com a gente|com a clinica|com voce|comigo))?(?: (?:no|pelo) (?:whatsapp|whats|zap|crm))?(?: (?:hoje|agora|ai|ainda))?$/.test(t)) return { tipo: "crm_esperando" };
+  // "avisa a Ana que a aula foi cancelada", "fala pro João que amanhã não tem aula", "diga à Maria que chego 10 min
+  // atrasada": mensagem com Confirmar (antes abria o cartão de DESMARCAR o paciente "avisa ana foi" ou "não entendi")
+  const avisoQue = /^(?:respira[, ]*)?(?:por favor[, ]*)?(?:avis(?:a|e|ar)\s+(?:(?:a|o|à|ao|para|pra|pro)\s+)?|(?:fal(?:a|e|ar)|diz|diga|dizer)\s+(?:para|pra|pro|ao|à)\s+(?:(?:a|o)\s+)?)(?!(?:todos|todas|todo mundo|geral|eles|elas|mim)\b)([A-Za-zÀ-ÿ]+(?:\s+[A-Za-zÀ-ÿ]+){0,3}?)\s+que\s+([\s\S]+)$/i.exec(original.trim());
+  if (avisoQue?.[1] && avisoQue[2] && !/^(?:quem|alguem|ninguem|paciente|pacientes)$/i.test(norm(avisoQue[1]))) {
+    return { tipo: "mensagem", nome: norm(avisoQue[1]).replace(/^(?:a|o) /, ""), texto: avisoQue[2].trim() };
+  }
+  // "avisa a Ana" (sem o recado): abre a mensagem para a Ana e a Respira pergunta o que escrever, como em
+  // "mandar mensagem pra Ana" (antes "não entendi")
+  const avisoSo = avisoSemRecado(t);
+  if (avisoSo) return { tipo: "mensagem", nome: avisoSo, texto: "" };
   if (/\b(mand\w*|envi\w*|escrev\w*)\b.*\b(mensagem|msg|whats\w*|zap)\b/.test(t) || /^(mand\w*|envi\w*) (para|pra|pro) /.test(t)
     // "mensagem pra Ana: chego em 10 min" (sem o verbo): mesmo cartão de Confirmar (antes "não entendi")
     || /^(?:uma )?(?:mensagem|msg) (para|pra|pro) (?!(?:a )?respira\b)[a-z]/.test(t)) {
@@ -1547,7 +1573,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // Agendamento fixo semanal
   if (/\b(agend\w*|marc\w*)\b/.test(t) && /\b(toda|todas|todo|todos|semanal|fixo|fixa|por \w+ (semanas|meses|mes))\b/.test(t)) {
-    const base = entenderComando(original.replace(/\b(toda|todas|todo|todos)\b/gi, " ").replace(/\b(as|os)\b(?=\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo))/gi, " ").replace(/\bpor\s+\S+\s+(semanas|meses|m[eê]s)\b/gi, " ").replace(/\b(semanal|fixo|fixa)\b/gi, " "), hoje, ctx);
+    const base = entenderComando(original.replace(/\b(toda|todas|todo|todos)\b/gi, " ").replace(/\b(as|os)\b(?=\s+(segunda|terça|terca|quarta|quinta|sexta|sábado|sabado|domingo))/gi, " ").replace(/\bpor\s+\S+\s+(semanas|meses|m[eê]s)\b/gi, " ").replace(/\b(semanal|fixo|fixa)\b/gi, " ").replace(/^\s*repet\w*\s+/i, " "), hoje, ctx);
     const n = /\bpor (\w+) (semanas|meses|mes)\b/.exec(t);
     let semanas = 4;
     if (n?.[1] && n[2]) semanas = (numeroPalavra(n[1]) ?? 4) * (/mes/.test(n[2]) ? 4 : 1);

@@ -2224,3 +2224,29 @@ describe("vistoria 30/12 01h: dar baixa na sessão, alguém atrasado, link da an
     expect(ler("Dar baixa no pagamento da Ana")).not.toMatchObject({ tipo: "status" });
   });
 });
+
+describe("vistoria 30/12 02h: avisar paciente, quem está na clínica, relatórios e repetir agendamento", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Avisa a Ana que a aula foi cancelada", { tipo: "mensagem", nome: "ana", texto: "a aula foi cancelada" }],
+    ["Fala pro João que amanhã não tem aula", { tipo: "mensagem", nome: "joao", texto: "amanhã não tem aula" }],
+    ["Diga à Maria Silva que chego 10 min atrasada", { tipo: "mensagem", nome: "maria silva", texto: "chego 10 min atrasada" }],
+    ["Avisa a Ana", { tipo: "mensagem", nome: "ana", texto: "" }],
+    ["Quem está na clínica agora?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", profissional: null }],
+    ["Tem paciente na clínica?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", profissional: null }],
+    ["Relatórios", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Repetir agendamento da Ana toda terça 8h", { tipo: "agendar_serie", nome: "ana", data: "2027-01-05", hora: "08:00", semanas: 4 }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(ler(texto)).toMatchObject(esperado);
+  });
+
+  it("'avisa todos que…' não vira mensagem para um paciente", () => {
+    expect(ler("Avisa todos que amanhã não tem aula").tipo).not.toBe("mensagem");
+  });
+
+  it("depois de 'Avisa a Ana', a resposta vira o texto da mensagem", () => {
+    expect(completarComandoRespira("Amanhã não tem aula", "Avisa a Ana")).toBe("Mandar mensagem para ana: Amanhã não tem aula");
+    expect(completarComandoRespira("não", "Avisa a Ana")).toBe("não");
+  });
+});
