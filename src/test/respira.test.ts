@@ -2272,3 +2272,21 @@ describe("vistoria 30/12 03h: cancelar tudo de um paciente, confirmar presenças
     expect(ler(texto)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 30/12 04h: trocar número e pacientes atendidos no mês", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", { servicos: [], profissionais: [] });
+  it.each([
+    ["Mudar o número da Ana para 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["Mudar o número da Ana", { tipo: "atualizar_telefone", nome: "ana", telefone: null }],
+    ["Trocar o número do João Pedro pra 31 98888-7777", { tipo: "atualizar_telefone", nome: "joao pedro", telefone: "31 98888-7777" }],
+    ["Novo número da Ana 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["Qual o número da Ana?", { tipo: "telefone", nome: "ana" }],
+    ["Quantos pacientes atendi esse mês?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quantos pacientes em dezembro?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quantos pacientes no mês passado?", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quantos pacientes amanhã?", { tipo: "agenda", data: "2026-12-31", ate: "2026-12-31" }],
+    ["Quantos pacientes novos esse mês?", { tipo: "pacientes_novos" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(ler(texto)).toMatchObject(esperado);
+  });
+});

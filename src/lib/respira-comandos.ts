@@ -93,8 +93,9 @@ export function extrairTurno(t: string): Turno | null {
 type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
 type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes" | "financeiro" | "plano";
 
-const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp)(?:$| )/;
-const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp)(?:$|\s+)/iu;
+// "mudar o número da Ana para …" e "novo telefone da Ana 31 9…" também atualizam (antes buscava o paciente "mudar ana")
+const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar|novo) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp|numero)(?:$| )/;
+const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar|novo)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp|n[uú]mero)(?:$|\s+)/iu;
 const NUMERO_DIGITADO = /^[+() .\d-]+$/;
 
 function comandoInterno(original: string, t: string, hoje?: string): Intencao | null {
@@ -814,10 +815,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(temMarcado, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "quantos pacientes atendi esse mês?", "quantos pacientes em dezembro?": o mesmo (antes só a agenda de hoje)
   // "quantos atendimentos fizemos esse mês?", "agenda deste mês", "atendimentos do mês passado": o mês inteiro
   // (a resposta vira um resumo com totais). Antes mostrava só a agenda de hoje, e "agenda deste mês" abria o
   // cartão de AGENDAR um paciente chamado "deste mes".
-  if (/^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos)(?: (?:a gente |nos )?(?:fizemos|tivemos|fez|teve|foram|houve|temos|tem|realizad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?atendimentos)(?: (?:da |na )?clinica)? (?:n[oa]|d[oa]|neste|nesse|deste|desse|este|esse|pro|para o) mes(?: (?:atual|passado|anterior))?$/.test(t)) {
+  if (/^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos|pacientes)(?: (?:a gente |nos )?(?:fizemos|tivemos|fez|teve|foram|houve|temos|tem|realizad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?atendimentos)(?: (?:da |na )?clinica)? (?:n[oa]|d[oa]|neste|nesse|deste|desse|este|esse|pro|para o) mes(?: (?:atual|passado|anterior))?$/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "agenda", ...mesPassado(hoje), profissional: null };
     const fim = mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate;
     return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate: fim, profissional: null };
@@ -825,7 +827,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "agenda do mês que vem", "agenda do próximo mês", "agenda de janeiro", "agendamentos de fevereiro",
   // "quantas sessões em janeiro?": o mês inteiro (antes mostrava só hoje, e "agendamentos de janeiro" abria o
   // cartão de AGENDAR sem paciente). Mês pelo nome: o mais próximo (até 6 meses à frente é o que vem; senão o que passou).
-  const mesAg = /^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos)(?: (?:temos|tem|teremos|vamos ter|tivemos|teve|fizemos|marcad[oa]s|agendad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?(?:atendimentos|agendamentos))(?: (?:da |na )?clinica)? (?:n[oa] |d[oa] |em |de |pr[oa] |para o )?(mes que vem|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?(20\d\d))?$/.exec(t);
+  const mesAg = /^(?:(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos|pacientes)(?: (?:temos|tem|teremos|vamos ter|tivemos|teve|fizemos|marcad[oa]s|agendad[oa]s))?|(?:(?:a|minha|nossa) )?agenda|(?:os )?(?:atendimentos|agendamentos))(?: (?:da |na )?clinica)? (?:n[oa] |d[oa] |em |de |pr[oa] |para o )?(mes que vem|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?(20\d\d))?$/.exec(t);
   if (mesAg) {
     const anoAt = Number(hoje.slice(0, 4));
     const mesAt = Number(hoje.slice(5, 7));
@@ -1099,6 +1101,8 @@ export const EXEMPLOS = [
   "Quanto caiu no pix hoje?",
   "Confirmar presenças de amanhã",
   "Qual paciente mais faltou?",
+  "Quantos pacientes atendi esse mês?",
+  "Mudar o número da Ana para 31 99999-0000",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
