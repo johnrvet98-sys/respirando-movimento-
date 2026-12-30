@@ -135,7 +135,7 @@ function comandoInterno(original: string, t: string): Intencao | null {
   // "despesas do mês", "contas a pagar", "quanto gastei esse mês?", "lançar despesa": aba Despesas do Financeiro;
   // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
   // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
-  if (/^(?:(?:ver |abrir |abra |mostrar |mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
+  if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
@@ -147,7 +147,8 @@ function comandoInterno(original: string, t: string): Intencao | null {
     || /^(?:gastei|gastamos|gastou|tive um gasto de|tivemos um gasto de) (?:r ?)?\d+(?:[ .,]\d{1,2})?(?: reais)?(?: (?:com|de|em|no|na|n[oa]s|do|da|pra|para) .+)?$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
-  if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:o )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou))$/.test(pedido)) {
+  // "qual o lucro do mês?", "como está o saldo?", "quanto sobrou esse mês?" também (antes "não entendi")
+  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |mostrar |mostre )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "relatorio financeiro" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
@@ -513,7 +514,7 @@ const VERBO_QUEM: Record<string, string> = {
   confirmaram: "confirmou", confirmou: "confirmou", vieram: "veio", veio: "veio", compareceram: "compareceu", compareceu: "compareceu",
 };
 function quemFez(t: string): string {
-  const m = /^(?:(?:quais|quant[oa]s) (?:sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) (?:que )?|(?:quem sao )?(?:os |as )?(?:pacientes?|alun[oa]s?) que )(nao )?(faltaram|faltou|cancelaram|cancelou|desmarcaram|desmarcou|confirmaram|confirmou|vieram|veio|compareceram|compareceu)\b(.*)$/.exec(t);
+  const m = /^(?:(?:quais|quant[oa]s) (?:sao )?(?:os |as )?(?:pacientes?|alun[oa]s?|pessoas) (?:que )?|(?:quem sao )?(?:os |as )?(?:pacientes?|alun[oa]s?|pessoas) que )(nao )?(faltaram|faltou|cancelaram|cancelou|desmarcaram|desmarcou|confirmaram|confirmou|vieram|veio|compareceram|compareceu)\b(.*)$/.exec(t);
   if (m) return `quem ${m[1] ?? ""}${VERBO_QUEM[m[2]]}${m[3]}`;
   // "faltou alguém hoje?", "alguém desmarcou ontem?", "teve falta hoje?": também viram "quem faltou…"
   // (antes abriam o cartão de MARCAR FALTA ou de CANCELAR para o paciente "alguem")
@@ -566,7 +567,8 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
 function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
   // "alunos/alunas" (Pilates) também: "alunos de amanhã" mostra a agenda. "Pacientes com sessão hoje" = agendados hoje.
-  const t = quemFez(norm(texto).replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
+  // "quantas pessoas vêm amanhã?", "quantas pessoas tem hoje?": o mesmo que "quantos pacientes…" (antes procurava o paciente "quantas pessoas")
+  const t = quemFez(norm(texto).replace(/^(?:respira )?quant[oa]s pessoas\b/, "quantos pacientes").replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
     .replace(/\balun[oa]s\b/g, "pacientes")
     // "nova aluna Júlia sexta 9h", "aluno novo Pedro amanhã": o mesmo que paciente novo (antes "não entendi")
     .replace(/\b(novo|nova) alun[oa]\b/g, "$1 paciente").replace(/\balun[oa] (novo|nova)\b/g, "paciente $1")
@@ -1038,6 +1040,9 @@ export const EXEMPLOS = [
   "Confirmar amanhã",
   "Voltar ao início",
   "Cadastrar paciente",
+  "Qual o lucro do mês?",
+  "Tem alguém atrasado no pagamento?",
+  "Quais leads estão atrasados?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1231,7 +1236,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
-  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
@@ -1267,7 +1272,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   const crmPeriodo = (): Intencao => /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos |me )?(?:entrou em contato|procurou(?: a clinica)?(?: (?:hoje|ontem|essa|esta|esse|este|nessa|nesta|nesse|neste|no|na|semana|mes)\b|$))/.test(t)) return crmPeriodo();
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
-  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b/.test(t)) return { tipo: "crm_atrasadas" };
+  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)) return { tipo: "crm_atrasadas" };
   // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
   // "leads da semana" caía em "não entendi")
   // "quantos leads esse mês?", "quantos contatos novos essa semana?": leads do período (antes "não entendi")

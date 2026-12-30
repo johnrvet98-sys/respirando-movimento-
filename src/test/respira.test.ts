@@ -2082,3 +2082,29 @@ describe("vistoria 29/12 20h: sem agendamento, presença pendente e quantos aten
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 29/12 21h: 'quantas pessoas…', atraso no pagamento, despesas, lucro e leads atrasados", () => {
+  it.each([
+    // antes abria o cartão de MARCAR FALTA / CANCELAR do paciente "quantas pessoas"
+    ["Quantas pessoas faltaram este mês?", { tipo: "faltas", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Quantas pessoas cancelaram hoje?", { tipo: "cancelados", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quantas pessoas vêm amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["Quantas pessoas eu atendi hoje?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Tem alguém atrasado no pagamento?", { tipo: "fin_vencidas" }],
+    ["Algum paciente atrasado na mensalidade?", { tipo: "fin_vencidas" }],
+    ["Quais as despesas do mês?", { tipo: "navegar", pagina: "despesas" }],
+    ["Quanto paguei de despesa este mês?", { tipo: "navegar", pagina: "despesas" }],
+    ["Qual o lucro do mês?", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Como está o saldo?", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Quanto sobrou esse mês?", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Quais leads estão atrasados?", { tipo: "crm_atrasadas" }],
+    ["Tem algum lead atrasado?", { tipo: "crm_atrasadas" }],
+    // continuam como antes
+    ["Quem está devendo?", { tipo: "fin_nao_pagou" }],
+    ["Quanto gastei este mês?", { tipo: "navegar", pagina: "despesas" }],
+    ["Follow ups atrasados", { tipo: "crm_atrasadas" }],
+    ["Quantos pacientes tenho amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
