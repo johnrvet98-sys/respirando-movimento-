@@ -2564,3 +2564,32 @@ describe("vistoria 30/12 16h: folga sem a palavra folga e manhã cedo", () => {
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 30/12 17h: \"mostra\" coloquial navega", () => {
+  it.each([
+    ["Mostra as despesas", { tipo: "navegar", pagina: "despesas" }],
+    ["Me mostra as despesas do mês", { tipo: "navegar", pagina: "despesas" }],
+    ["Mostra o financeiro", { tipo: "navegar", pagina: "financeiro" }],
+    ["Me mostra o CRM", { tipo: "navegar", pagina: "crm" }],
+    ["Mostra os pacientes", { tipo: "navegar", pagina: "pacientes" }],
+    ["Mostra as mensalidades", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Mostra as configurações", { tipo: "navegar", pagina: "configuracoes" }],
+    ["Mostra o WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Mostra os pacientes ativos", { tipo: "pacientes_ativos" }],
+  ] as const)("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual(esperado);
+  });
+  it("mostra a agenda e mostra a Ana continuam como antes", () => {
+    expect(interpretar("Mostra a agenda")).toMatchObject({ tipo: "agenda", data: hoje });
+    expect(interpretar("Mostra a Ana")).toEqual({ tipo: "abrir", nome: "ana" });
+  });
+});
+
+describe("vistoria 30/12 17h: WhatsApp sozinho", () => {
+  it.each(["WhatsApp", "zap", "o whats"])("%s abre a página do WhatsApp", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "whatsapp" });
+  });
+  it("telefone de paciente continua", () => {
+    expect(interpretar("WhatsApp da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+  });
+});

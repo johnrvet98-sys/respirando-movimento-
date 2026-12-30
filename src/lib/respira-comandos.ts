@@ -148,7 +148,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // "despesas do mês", "contas a pagar", "quanto gastei esse mês?", "lançar despesa": aba Despesas do Financeiro;
   // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
   // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
-  if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
+  if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
@@ -167,7 +167,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |mostrar |mostre |mostra |cade |onde (?:esta|ta|fica) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "relatorio financeiro" };
   }
-  if (/^(?:(?:ver |abrir |abra |mostrar |mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
+  if (/^(?:(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
   // "cadastrar fisioterapeuta", "novo profissional", "adicionar colaborador": página de Fisioterapeutas
@@ -226,7 +226,12 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "mostra os leads", "me mostra o funil": página do CRM (antes "não entendi"; "mostra" não entra na regra geral abaixo)
   if (/^(?:me )?mostra (?:os |meus |o |todos os )?(?:leads?|funil(?: de vendas)?)$/.test(pedido)) return { tipo: "navegar", pagina: "crm" };
-  const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1];
+  // "mostra o financeiro", "me mostra o CRM", "mostra as despesas", "mostra o whatsapp": também navegam quando o destino é
+  // uma página (antes "mostra o financeiro" buscava um paciente chamado "financeiro" e "mostra as despesas" caía na ajuda).
+  // "mostra a agenda" continua mostrando a agenda de hoje e "mostra a Ana" continua abrindo a ficha.
+  const mostraColoquial = /^(?:me )?mostr(?:a|e) (?:pra mim )?(?:os? |as? )?(.+)$/.exec(pedido)?.[1];
+  const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1]
+    ?? (mostraColoquial && mostraColoquial !== "agenda" && (mostraColoquial in PAGINAS_RESPIRA || /^(?:zap|conversas?|configuracao|config|ajustes|perfil|equipe|profissionais|biblioteca(?: clinica)?|fichas de avaliacao|lista (?:de |dos )?pacientes|todos os pacientes)$/.test(mostraColoquial)) ? mostraColoquial : undefined);
   if (destino) {
     const assistente = /^(acompanhamento(?: funcional)?|relatos do portal|plano de exercicios|prescricao(?: de exercicios)?|mapa corporal|escalas e medidas) d[aoe] (?:paciente )?(.+)$/.exec(destino);
     const exercicios = /^exercicios d[aoe] paciente (.+)$/.exec(destino)?.[1];
@@ -271,6 +276,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
+  // "WhatsApp", "zap", "o whats" sozinhos: abrem a página do WhatsApp (antes viravam "telefone de" um paciente sem nome)
+  if (/^(?:o )?(?:whatsapp|whats|zap|zapzap)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
   // "quantas mensagens não lidas?", "tem mensagem não lida?": abre o WhatsApp (antes "não entendi")
   if (/^(?:(?:quant[oa]s|tem|ha|alguma) )?(?:mensage(?:m|ns) nao lidas?|conversas(?: do whatsapp)?|quem mandou mensagem)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
   // "plano de tratamento da Ana", "abrir plano terapêutico do Joaquim", "objetivos do tratamento da Maria":
@@ -1358,7 +1365,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // "quantos pacientes ativos?", "total de pacientes ativos": contagem de cadastros ativos (só leitura; antes
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
-  if (/^(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b|^(?:(?:o )?total|(?:o )?numero|quantidade) de (?:pacientes|alunos|alunas|cadastros)(?: (?:cadastrad[oa]s|da clinica|no sistema|ao todo))?$|^quant[oa]s (?:pacientes|alunos|alunas|cadastros) (?:cadastrad[oa]s|no sistema|ao todo|na clinica)$/.test(t)
+  if (/^(?:(?:me )?mostr(?:a|e|ar) (?:os |as )?|(?:quero )?ver (?:os |as )?)?(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b|^(?:(?:o )?total|(?:o )?numero|quantidade) de (?:pacientes|alunos|alunas|cadastros)(?: (?:cadastrad[oa]s|da clinica|no sistema|ao todo))?$|^quant[oa]s (?:pacientes|alunos|alunas|cadastros) (?:cadastrad[oa]s|no sistema|ao todo|na clinica)$/.test(t)
     && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
 
   // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
