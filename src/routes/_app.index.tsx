@@ -7,6 +7,7 @@ import { useMe } from "@/lib/session";
 import { addDaysISO, firstName, fmtTime, formatPhone, localToISO, STATUS_AGENDAMENTO, todayISO, TZ } from "@/lib/format";
 import { Card, Empty, PageHeader, Pill, Stat } from "@/components/kit";
 import { Button } from "@/components/ui/button";
+import { Check, ClipboardPen } from "lucide-react";
 import { AniversariantesCard } from "@/components/AniversariantesCard";
 
 export const Route = createFileRoute("/_app/")({ component: Dashboard });
@@ -37,6 +38,17 @@ function Dashboard() {
           .neq("status", "cancelado")
           .order("inicio"),
       ),
+  });
+
+  // Evoluções já escritas para os atendimentos de hoje (só para quem é da equipe clínica)
+  const idsHoje = (agenda.data ?? []).map((a) => a.id);
+  const evoluidos = useQuery({
+    queryKey: ["dashboard-evoluidos", hoje, idsHoje.join(",")],
+    enabled: me.isClinico && idsHoje.length > 0,
+    queryFn: async () => {
+      const linhas = await unwrap(supabase.from("evolucoes").select("agendamento_id").in("agendamento_id", idsHoje).is("deleted_at", null));
+      return new Set(linhas.map((l) => l.agendamento_id));
+    },
   });
 
   const leads = useQuery({
@@ -111,7 +123,18 @@ function Dashboard() {
                         {a.servicos?.nome ?? "Atendimento"}{p?.nome ? ` · ${p.nome}` : ""}
                       </p>
                     </div>
-                    {st && <Pill className={`col-start-2 justify-self-start sm:col-start-3 ${st.cls}`}>{st.label}</Pill>}
+                    <div className="col-start-2 flex flex-wrap items-center gap-2 justify-self-start sm:col-start-3 sm:justify-self-end">
+                      {st && <Pill className={st.cls}>{st.label}</Pill>}
+                      {me.isClinico && a.status !== "faltou" && (evoluidos.data?.has(a.id) ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-success"><Check aria-hidden="true" className="size-3.5" /> Evoluído</span>
+                      ) : (
+                        <Button asChild size="sm" variant="outline" className="h-8">
+                          <Link to="/pacientes/$id" params={{ id: a.paciente_id }} search={{ aba: "evolucoes", nova: a.id }} aria-label={`Escrever evolução de ${a.pacientes?.nome ?? "paciente"}`}>
+                            <ClipboardPen aria-hidden="true" /> Evoluir
+                          </Link>
+                        </Button>
+                      ))}
+                    </div>
                   </li>
                 );
               })}

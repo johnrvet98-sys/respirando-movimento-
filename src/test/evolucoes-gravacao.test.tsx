@@ -107,3 +107,22 @@ it("protege contra gravação em uma evolução atualizada ou excluída por outr
   expect(screen.getByRole("button", { name: "Salvar evolução" })).toBeDisabled();
   expect(mocks.enviar).not.toHaveBeenCalled();
 });
+
+it("copia o texto da última evolução para a nova, para só ajustar o que mudou", () => {
+  mocks.consulta.mockReturnValue({ isSuccess: true, data: [
+    { id: "recente", data: "2026-12-28", conduta: "Pilates solo, fortalecimento de core.", updated_at: "v2", dor_eva: 2, profissional_id: null },
+    { id: "antiga", data: "2026-12-20", conduta: "Avaliação inicial.", updated_at: "v1", dor_eva: 5, profissional_id: null },
+  ] });
+  render(<Evolucoes pacienteId="paciente-teste" pacienteNome="Paciente de teste" />);
+  fireEvent.click(screen.getByRole("button", { name: "Nova evolução" }));
+  fireEvent.click(screen.getByRole("button", { name: "Copiar a última evolução" }));
+  expect(screen.getByRole("textbox", { name: "Conduta / evolução" })).toHaveValue("Pilates solo, fortalecimento de core.");
+  expect(screen.queryByRole("button", { name: "Copiar a última evolução" })).not.toBeInTheDocument();
+});
+
+it("o atalho do agendamento já abre a nova evolução", () => {
+  const aoAbrirNova = vi.fn();
+  render(<Evolucoes pacienteId="paciente-teste" pacienteNome="Paciente de teste" novaParaAgendamento="0b7c1a2e-1111-4222-8333-123456789abc" aoAbrirNova={aoAbrirNova} />);
+  expect(screen.getByRole("dialog", { name: "Nova evolução" })).toBeInTheDocument();
+  expect(aoAbrirNova).toHaveBeenCalledOnce();
+});

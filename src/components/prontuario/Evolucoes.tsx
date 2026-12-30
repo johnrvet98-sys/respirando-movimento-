@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
+import { Copy, ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { EvolucaoRow } from "@/integrations/supabase/types";
 import { unwrap, useProfissionais, useSettings } from "@/lib/queries";
@@ -80,7 +80,9 @@ export function Evolucoes({ pacienteId, pacienteNome, novaParaAgendamento, aoAbr
   }, [novaParaAgendamento, atendimentos.isLoading, atendimentos.data, me.profissional?.id, aoAbrirNova]);
 
   function abrirNova() {
-    setF({ versao: "", data: todayISO(), profissional_id: me.profissional?.id ?? "", agendamento_id: "", conduta: "", dor_eva: null, arquivos: [] });
+    // já liga ao atendimento de hoje deste paciente, se houver
+    const deHoje = (atendimentos.data ?? []).find((a) => todayISO(new Date(a.inicio)) === todayISO());
+    setF({ versao: "", data: todayISO(), profissional_id: me.profissional?.id ?? "", agendamento_id: deHoje?.id ?? "", conduta: "", dor_eva: null, arquivos: [] });
   }
   function abrirEdicao(e: EvolucaoRow) {
     setF({ id: e.id, versao: e.updated_at, data: e.data, profissional_id: e.profissional_id ?? "", agendamento_id: e.agendamento_id ?? "", conduta: e.conduta, dor_eva: e.dor_eva, arquivos: [] });
@@ -197,6 +199,8 @@ export function Evolucoes({ pacienteId, pacienteNome, novaParaAgendamento, aoAbr
   }
 
   const lista = evolucoes.data ?? [];
+  /** Conduta da evolução mais recente, para repetir numa sessão parecida e só ajustar o que mudou. */
+  const ultimaConduta = lista[0]?.conduta ?? "";
   const evolucaoAssinada = lista.find((e) => e.id === assinaturaId);
 
   return (
@@ -300,6 +304,14 @@ export function Evolucoes({ pacienteId, pacienteNome, novaParaAgendamento, aoAbr
                   ))}
                 </NativeSelect>
               </Field>
+              {!f.id && !f.conduta.trim() && ultimaConduta && (
+                <div className="sm:col-span-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setF({ ...f, conduta: ultimaConduta })}>
+                    <Copy aria-hidden="true" /> Copiar a última evolução
+                  </Button>
+                  <span className="ml-2 text-xs text-muted-foreground">Traz o texto da sessão anterior para você só ajustar o que mudou.</span>
+                </div>
+              )}
               <Field label="Conduta / evolução" className="sm:col-span-2">
                 <Textarea rows={6} placeholder="Descreva as condutas realizadas durante o atendimento e a resposta do paciente." value={f.conduta} onChange={(e) => setF({ ...f, conduta: e.target.value })} />
               </Field>
