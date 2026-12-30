@@ -2401,4 +2401,21 @@ describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que ven
   ] as [string, Partial<Intencao>][])("pedido do paciente: %s", (texto, esperado) => {
     expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
   });
+  // vistoria 30/12 10h: "anota/faz/escreve a evolução da Ana" abre a aba Evoluções (antes paciente "anota ana");
+  // "anota um pagamento da Ana de 100" registra pagamento (com Confirmar; antes "não entendi")
+  it.each([
+    ["anota a evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["faz a evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["escreve a evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["lança a evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["registra evolução do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["vou anotar a evolução do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["faz evolução hoje", { tipo: "evolucoes_pendentes", data: "2026-12-30" }],
+    ["anota evolução", { tipo: "evolucoes_pendentes" }],
+    ["qual foi a última evolução da Ana?", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["anota um pagamento da Ana de 100", { tipo: "pagamento", nome: "ana", valor: 100 }],
+    ["anota pagamento do Joaquim 150 no pix", { tipo: "pagamento", nome: "joaquim", valor: 150, forma: "pix" }],
+  ] as [string, Partial<Intencao>][])("anotar: %s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
 });

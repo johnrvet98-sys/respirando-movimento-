@@ -1141,6 +1141,7 @@ export const EXEMPLOS = [
   "Pagamentos pendentes",
   "Histórico da Alice",
   "Escrever evolução da Alice",
+  "Anota a evolução do Joaquim",
   "Prescrever exercícios para a Alice",
   "Fazer avaliação do Joaquim",
   "Endereço da Alice",
@@ -1357,13 +1358,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // Financeiro
   // "receber da Ana 200 em dinheiro", "receba 150 da Ana": também registra pagamento (cartão de Confirmar)
-  if (/\b(registr\w*|lanc\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|^(?:receber|receba|recebe)\b.*\d|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
+  // "anota um pagamento da Ana de 100": também (antes "não entendi")
+  if (/\b(registr\w*|lanc\w*|anot\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|^(?:receber|receba|recebe)\b.*\d|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
     // valor lido do texto original para manter os centavos ("R$ 80,50")
     const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
     return {
       tipo: "pagamento",
-      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|pagamento|recebi|recebemos|receber|receba|recebe|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
+      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|anot\w*|pagamento|recebi|recebemos|receber|receba|recebe|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
       valor: v?.[1] ? Number(v[1].replace(",", ".")) : null,
       forma,
     };
@@ -1509,7 +1511,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "preciso escrever a evolução da Ana", "vou fazer a evolução do Joaquim": também (antes procurava a última
   // evolução de um paciente "preciso escrever ana")
-  const novaEvolucao = /^(?:(?:eu )?(?:preciso|tenho que|vou|quero|devo|pode|podemos|vamos) )?(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:(?:d[aoe]|para|pra|pro|n[ao]) )?(?:paciente )?(?!(?:pendentes?|atrasad\w*|hoje|ontem|semana|mes|de hoje|da semana|do mes)$)([a-z][a-z ]+)$/.exec(t)?.[1];
+  // "anota a evolução da Ana", "escreve/faz/lança/registra a evolução do Joaquim": também (antes mostrava a última
+  // evolução de um paciente "anota ana"/"faz ana", ou só lia a última evolução em vez de abrir para escrever)
+  const novaEvolucao = /^(?:(?:eu )?(?:preciso|tenho que|vou|quero|devo|pode|podemos|vamos) )?(?:escrever|escreva|escreve|registrar|registre|registra|fazer|faca|faz|lancar|lance|lanca|criar|crie|cria|adicionar|adicione|adiciona|preencher|preencha|preenche|anotar|anote|anota|nova)(?: uma| a)?(?: nova)? evolucao (?:(?:d[aoe]|para|pra|pro|n[ao]) )?(?:paciente )?(?!(?:pendentes?|atrasad\w*|hoje|ontem|semana|mes|de hoje|da semana|do mes)$)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (novaEvolucao) {
     const n = limparNome(novaEvolucao, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
@@ -1535,7 +1539,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(ultima )?evoluc\w*\b/.test(t)) {
     // "qual foi a última evolução da Ana?", "como foi a última evolução do Joaquim?": antes procurava o paciente "foi ana"
     // "fazer evolução hoje", "fazer evolução pendente": sem paciente, vira a lista de pendentes (antes paciente "fazer")
-    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual|foi|como|era|fazer|faca|escrever|escreva|lancar|lance|criar|crie|nova|novas|pendentes?|atrasad\w*)\b/g);
+    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual|foi|como|era|fazer|faca|faz|escrever|escreva|escreve|lancar|lance|lanca|criar|crie|cria|anotar|anota|anote|registrar|registra|registre|preencher|preenche|nova|novas|pendentes?|atrasad\w*)\b/g);
     if (n) return { tipo: "ultima_evolucao", nome: n };
     // "Evoluções de hoje", "evoluções da semana", "evoluções": sem paciente, mostra as evoluções pendentes do período
     // (antes pedia o nome de um paciente vazio)
