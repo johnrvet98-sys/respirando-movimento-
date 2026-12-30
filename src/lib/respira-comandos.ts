@@ -1228,7 +1228,7 @@ export const EXEMPLOS = [
   "Pacientes sem retorno",
   "Quando a Alice veio pela última vez?",
   "Que dia a Alice volta?",
-  "A Alice está agendada essa semana?",
+  "A Alice está agendada?",
   "Quem volta amanhã?",
   "Mudar a Alice pra quinta às 10h",
   "Mudar o lead Joaquim para agendado",
