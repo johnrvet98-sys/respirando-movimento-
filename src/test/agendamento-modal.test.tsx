@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgendamentoModal, draftFromRow, LinkAgendamentoOnline } from "@/components/AgendamentoModal";
 import type { AgendamentoRow } from "@/integrations/supabase/types";
+import { localToISO } from "@/lib/format";
 
 const escrita = vi.hoisted(() => ({
   atualizar: vi.fn(), inserir: vi.fn(), filtrar: vi.fn(), retornar: vi.fn(), unico: vi.fn(), talvezUnico: vi.fn(),
@@ -168,6 +169,23 @@ describe("gravação do agendamento", { timeout: 15_000 }, () => {
       inicio: "2026-12-14T12:17:00.000Z", fim: "2026-12-14T13:17:00.000Z",
     }));
   });
+});
+
+it("horário fixo aceita uma hora diferente em cada dia da semana (terça 08:00, quinta 10:00)", async () => {
+  const { modal, fechar } = montar({ paciente: { id: "paciente-1", nome: "Paciente de Teste" }, profissional_id: "profissional-1", data: "2026-12-29", hora: "08:00" });
+  fireEvent.click(modal.getByRole("checkbox"));
+  fireEvent.click(modal.getByRole("button", { name: "Qui" }));
+  fireEvent.change(modal.getByLabelText("Hora de Qui"), { target: { value: "10:00" } });
+  fireEvent.change(modal.getByLabelText("Repetir até"), { target: { value: "2027-01-07" } });
+  expect(modal.getByText(/Serão criados 4 atendimentos \(Ter 08:00, Qui 10:00\)/)).toBeInTheDocument();
+
+  await act(async () => fireEvent.click(modal.getByRole("button", { name: "Salvar" })));
+  expect(fechar).toHaveBeenCalledOnce();
+  const inicios = escrita.inserir.mock.calls.map(([linha]) => (linha as { inicio: string }).inicio);
+  expect(inicios).toEqual([
+    localToISO("2026-12-29", "08:00"), localToISO("2026-12-31", "10:00"),
+    localToISO("2027-01-05", "08:00"), localToISO("2027-01-07", "10:00"),
+  ]);
 });
 
 it("avisa quando não consegue copiar o endereço e permite selecioná-lo manualmente", async () => {

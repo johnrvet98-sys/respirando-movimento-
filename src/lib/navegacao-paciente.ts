@@ -16,7 +16,9 @@ const abasEquipe = ["avaliacoes", "agenda", "comprovante", "financeiro", "dados"
 const abasPaciente = [...abasClinicas, ...abasEquipe] as const;
 
 export type AbaPaciente = (typeof abasPaciente)[number];
-type BuscaPaciente = { aba?: AbaPaciente; painel?: PainelClinico };
+/** `nova`: id do agendamento para já abrir "Nova evolução" ligada a ele (atalho do agendamento na agenda). */
+type BuscaPaciente = { aba?: AbaPaciente; painel?: PainelClinico; nova?: string };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function painelClinicoValido(valor: unknown): PainelClinico | undefined {
   return typeof valor === "string" && Object.hasOwn(rotulosPaineisClinicos, valor)
@@ -28,7 +30,10 @@ export function lerBuscaPaciente(busca: Record<string, unknown>): BuscaPaciente 
   const aba = abasPaciente.find((item) => item === busca["aba"]);
   if (!aba) return {};
   const painel = aba === "assistente" ? painelClinicoValido(busca["painel"]) : undefined;
-  return painel ? { aba, painel } : { aba };
+  if (painel) return { aba, painel };
+  const nova = busca["nova"];
+  if (aba === "evolucoes" && typeof nova === "string" && UUID.test(nova)) return { aba, nova };
+  return { aba };
 }
 
 export function abaDisponivel(busca: BuscaPaciente, clinico: boolean): AbaPaciente {

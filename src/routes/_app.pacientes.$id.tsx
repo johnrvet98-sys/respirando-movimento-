@@ -245,7 +245,7 @@ function CadastroPaciente({ id }: { id: string }) {
           </TabsContent>
         ))}
         {me.isClinico && (
-          <TabsContent value="evolucoes" className="mt-4"><Evolucoes pacienteId={p.id} pacienteNome={p.nome} /></TabsContent>
+          <TabsContent value="evolucoes" className="mt-4"><Evolucoes pacienteId={p.id} pacienteNome={p.nome} novaParaAgendamento={destino.nova} aoAbrirNova={() => void navigate({ to: "/pacientes/$id", params: { id }, search: { aba: "evolucoes" }, replace: true })} /></TabsContent>
         )}
         {me.isClinico && (
           <TabsContent value="documentos" className="mt-4"><Documentos paciente={p} /></TabsContent>

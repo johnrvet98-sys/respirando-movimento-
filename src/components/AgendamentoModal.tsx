@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, MessageCircle, Repeat } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ClipboardPen, Copy, MessageCircle, Repeat } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AgendamentoRow, AgendamentoStatus } from "@/integrations/supabase/types";
 import { useProfissionais, useServicos, useSettings } from "@/lib/queries";
@@ -78,6 +79,8 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
   const [ate, setAte] = useState("");
   /** Profissional de cada dia da semana no horário fixo (ex.: terça um fisio, quinta outro). */
   const [profPorDia, setProfPorDia] = useState<Record<number, string>>({});
+  /** Hora de cada dia da semana no horário fixo (ex.: terça 08:00, quinta 10:00). Vazio = a hora principal. */
+  const [horaPorDia, setHoraPorDia] = useState<Record<number, string>>({});
   const gravando = useRef(false);
 
   useEffect(() => {
@@ -95,10 +98,12 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
       setDiasFixos([]);
       setAte("");
       setProfPorDia({});
+      setHoraPorDia({});
     }
   }, [draft, me.profissional?.id]);
 
   const set = (patch: Partial<AgendamentoDraft>) => setD((x) => ({ ...x, ...patch }));
+  const horaDoDia = (dia: number) => (diasFixos.length > 1 && horaPorDia[dia]) || d.hora || "08:00";
   const editando = Boolean(d.id);
   const prof = profs.find((p) => p.id === d.profissional_id);
 
@@ -186,6 +191,7 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
     const dias = diasFixos.length ? diasFixos : [diaDaSemana(d.data!)];
     const limite = ate || addDaysISO(d.data!, 182);
     const datas = datasDaSerie(d.data!, limite, dias);
+    if (dias.some((dia) => horaPorDia[dia] !== undefined && !/^\d{2}:\d{2}$/.test(horaPorDia[dia]))) return setErro("Confira a hora de cada dia do horário fixo.");
     if (!datas.length) return setErro("Nenhuma data na série. Confira os dias e a data final.");
     if (datas.length > 120) return setErro("Série muito longa (mais de 120 atendimentos). Escolha uma data final mais próxima.");
     const duracaoMs = Date.parse(campos.fim) - Date.parse(campos.inicio);
@@ -197,7 +203,7 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
     let criados = 0;
     try {
       for (const dia of datas) {
-        const inicio = localToISO(dia, d.hora!);
+        const inicio = localToISO(dia, horaDoDia(diaDaSemana(dia)));
         const { error } = await supabase.from("agendamentos").insert({
           ...campos,
           profissional_id: profPorDia[diaDaSemana(dia)] || campos.profissional_id,
@@ -330,7 +336,9 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
               {fixo && (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <div className="mb-1 text-xs text-muted-foreground">Dias da semana, no mesmo horário ({d.hora || "--:--"})</div>
+                    <div className="mb-1 text-xs text-muted-foreground">
+                      {diasFixos.length > 1 ? "Dias da semana (a hora de cada dia pode ser diferente, logo abaixo)" : `Dias da semana, no mesmo horário (${d.hora || "--:--"})`}
+                    </div>
                     <div className="flex flex-wrap gap-1.5">
                       {DIAS_SEMANA.map((nome, i) => (
                         <button
@@ -346,11 +354,19 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
                   </div>
                   {diasFixos.length > 1 && (
                     <div className="space-y-1.5">
-                      <div className="text-xs text-muted-foreground">Profissional de cada dia (se for o mesmo, deixe como está)</div>
+                      <div className="text-xs text-muted-foreground">Hora e profissional de cada dia (se for igual, deixe como está)</div>
                       {diasFixos.map((dia) => (
                         <div key={dia} className="flex items-center gap-2">
-                          <span className="w-10 text-sm font-medium">{DIAS_SEMANA[dia]}</span>
-                          <NativeSelect value={profPorDia[dia] || d.profissional_id || ""} onChange={(e) => setProfPorDia((x) => ({ ...x, [dia]: e.target.value }))} className="flex-1">
+                          <span className="w-10 shrink-0 text-sm font-medium">{DIAS_SEMANA[dia]}</span>
+                          <Input
+                            type="time"
+                            step={60}
+                            aria-label={`Hora de ${DIAS_SEMANA[dia]}`}
+                            value={horaPorDia[dia] ?? d.hora ?? ""}
+                            onChange={(e) => setHoraPorDia((x) => ({ ...x, [dia]: e.target.value }))}
+                            className="w-28 shrink-0"
+                          />
+                          <NativeSelect aria-label={`Profissional de ${DIAS_SEMANA[dia]}`} value={profPorDia[dia] || d.profissional_id || ""} onChange={(e) => setProfPorDia((x) => ({ ...x, [dia]: e.target.value }))} className="min-w-0 flex-1">
                             {profs.filter((p) => p.ativo).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
                           </NativeSelect>
                         </div>
@@ -364,8 +380,9 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
                     <p className="text-xs text-muted-foreground">
                       {(() => {
                         const ds = datasDaSerie(d.data, ate || addDaysISO(d.data, 182), diasFixos.length ? diasFixos : [diaDaSemana(d.data)]);
+                        const horas = diasFixos.length > 1 ? ` (${diasFixos.map((dia) => `${DIAS_SEMANA[dia]} ${horaDoDia(dia)}`).join(", ")})` : "";
                         return ds.length
-                          ? `Serão criados ${ds.length} atendimentos, de ${br(ds[0])} a ${br(ds[ds.length - 1])}. Cada um entra na agenda e recebe o lembrete do WhatsApp normalmente. Dias já ocupados são pulados.`
+                          ? `Serão criados ${ds.length} atendimentos${horas}, de ${br(ds[0])} a ${br(ds[ds.length - 1])}. Cada um entra na agenda e recebe o lembrete do WhatsApp normalmente. Dias já ocupados são pulados.`
                           : "Nenhuma data com esses dias. Confira a data inicial e os dias marcados.";
                       })()}
                     </p>
@@ -381,6 +398,13 @@ export function AgendamentoModal({ draft, onClose }: { draft: AgendamentoDraft |
               <Button type="button" size="sm" variant="outline" onClick={() => void mudarStatus("compareceu")}>Compareceu</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => void mudarStatus("faltou")}>Faltou</Button>
               <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void mudarStatus("cancelado")}>Cancelar agendamento</Button>
+              {me.isClinico && d.paciente && d.id && (
+                <Button asChild size="sm" variant="outline">
+                  <Link to="/pacientes/$id" params={{ id: d.paciente.id }} search={{ aba: "evolucoes", nova: d.id }} onClick={onClose}>
+                    <ClipboardPen /> Escrever evolução
+                  </Link>
+                </Button>
+              )}
               {d.serieId && (
                 <Button type="button" size="sm" variant="outline" className="text-destructive" onClick={() => void cancelarProximosDaSerie()}>
                   <Repeat /> Cancelar este e os próximos do horário fixo

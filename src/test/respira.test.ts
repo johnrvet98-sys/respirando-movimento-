@@ -100,6 +100,11 @@ describe("execução no aplicativo", () => {
   it("ignora valores de URL inválidos e mantém as abas existentes", () => {
     expect(lerBuscaPaciente({ aba: "assistente", painel: "__proto__" })).toEqual({ aba: "assistente" });
     expect(lerBuscaPaciente({ aba: "evolucoes", painel: "mapa" })).toEqual({ aba: "evolucoes" });
+    // atalho "Escrever evolução" do agendamento: só aceita id de agendamento válido e só na aba Evoluções
+    const idAgendamento = "0b7c1a2e-1111-4222-8333-123456789abc";
+    expect(lerBuscaPaciente({ aba: "evolucoes", nova: idAgendamento })).toEqual({ aba: "evolucoes", nova: idAgendamento });
+    expect(lerBuscaPaciente({ aba: "evolucoes", nova: "qualquer coisa" })).toEqual({ aba: "evolucoes" });
+    expect(lerBuscaPaciente({ aba: "agenda", nova: idAgendamento })).toEqual({ aba: "agenda" });
     expect(abaDisponivel(lerBuscaPaciente({ aba: "avaliacoes" }), false)).toBe("avaliacoes");
   });
 

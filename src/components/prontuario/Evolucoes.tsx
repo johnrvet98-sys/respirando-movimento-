@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ImagePlus, Paperclip, Pencil, Plus, Printer, Signature, Trash2 } from "lucide-react";
@@ -30,7 +30,13 @@ type Form = {
   arquivos: AnexoPendente[];
 };
 
-export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pacienteNome: string }) {
+export function Evolucoes({ pacienteId, pacienteNome, novaParaAgendamento, aoAbrirNova }: {
+  pacienteId: string;
+  pacienteNome: string;
+  /** Vindo do botão "Escrever evolução" do agendamento: abre a nova evolução já ligada a esse atendimento. */
+  novaParaAgendamento?: string;
+  aoAbrirNova?: () => void;
+}) {
   const qc = useQueryClient();
   const me = useMe();
   const { data: profs = [] } = useProfissionais(false);
@@ -55,6 +61,23 @@ export function Evolucoes({ pacienteId, pacienteNome }: { pacienteId: string; pa
   });
 
   const profNome = (id: string | null) => profs.find((p) => p.id === id)?.nome ?? "—";
+
+  const abriuAtalho = useRef<string | null>(null);
+  useEffect(() => {
+    if (!novaParaAgendamento || abriuAtalho.current === novaParaAgendamento || atendimentos.isLoading) return;
+    abriuAtalho.current = novaParaAgendamento;
+    const at = atendimentos.data?.find((a) => a.id === novaParaAgendamento);
+    setF({
+      versao: "",
+      data: at ? todayISO(new Date(at.inicio)) : todayISO(),
+      profissional_id: me.profissional?.id ?? "",
+      agendamento_id: at?.id ?? "",
+      conduta: "",
+      dor_eva: null,
+      arquivos: [],
+    });
+    aoAbrirNova?.();
+  }, [novaParaAgendamento, atendimentos.isLoading, atendimentos.data, me.profissional?.id, aoAbrirNova]);
 
   function abrirNova() {
     setF({ versao: "", data: todayISO(), profissional_id: me.profissional?.id ?? "", agendamento_id: "", conduta: "", dor_eva: null, arquivos: [] });
