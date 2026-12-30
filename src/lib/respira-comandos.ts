@@ -884,7 +884,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // (antes "agenda vazia amanhã" abria o cartão de AGENDAR um paciente chamado "vazia")
   // "a agenda tá cheia amanhã?", "a tarde de sexta está lotada?", "a agenda da Carla está livre?": horários livres
   // (antes "a agenda tá cheia amanhã?" abria o cartão de AGENDAR um paciente chamado "cheia")
-  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)) {
+  if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)
+    // "quais horários tem amanhã de manhã?", "que horários temos na sexta?", "quais horários sobram hoje à tarde?":
+    // horários livres (antes "não entendi"). Só com dia/turno depois; "quais horários tem a Ana?" não entra aqui.
+    || /^(?:quais|que) (?:os |as )?horarios (?:ainda )?(?:tem|temos|tenho|ha|sobram|sobrando|restam|sobrou)(?: (?:disponiveis|livres|vagos|abertos|ainda))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|\d{1,2}\/\d{1,2}))*$/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
   if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula|horario)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|^(?:a )?que horas (?:e|vai ser|sera|chega|vem|comeca) (?:o |a )?proxim[oa]\b|\bhorario d[oa] proxim[oa] (?:paciente|sessao|atendimento|consulta|aula)\b|^(?:qual (?:e |a )?|como (?:esta|ta) )?(?:a )?(?:taxa de )?ocupacao(?: d[aeo] agenda)?(?: (?:d[aeo] |pra |para |dessa |desta |nesta |nessa )?(?:hoje|amanha|depois de amanha|semana|mes|segunda|terca|quarta|quinta|sexta|sabado))?$|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^(?:os |meus |nossos )?horarios (?:d[eo] |pra |para )?(?:hoje|amanha|depois de amanha|(?:na |no |essa |esta |da )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado))\b|^o que (?:tem|temos|tenho|eu tenho) (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
@@ -1362,7 +1365,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "preciso escrever a evolução da Ana", "vou fazer a evolução do Joaquim": também (antes procurava a última
   // evolução de um paciente "preciso escrever ana")
-  const novaEvolucao = /^(?:(?:eu )?(?:preciso|tenho que|vou|quero|devo|pode|podemos|vamos) )?(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  const novaEvolucao = /^(?:(?:eu )?(?:preciso|tenho que|vou|quero|devo|pode|podemos|vamos) )?(?:escrever|escreva|registrar|registre|fazer|faca|lancar|lance|criar|crie|adicionar|adicione|preencher|preencha|nova)(?: uma| a)?(?: nova)? evolucao (?:(?:d[aoe]|para|pra|pro|n[ao]) )?(?:paciente )?(?!(?:pendentes?|atrasad\w*|hoje|ontem|semana|mes|de hoje|da semana|do mes)$)([a-z][a-z ]+)$/.exec(t)?.[1];
   if (novaEvolucao) {
     const n = limparNome(novaEvolucao, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
@@ -1378,8 +1381,17 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
+  // "copiar a última evolução da Ana", "repetir a última evolução do Joaquim": abre a aba Evoluções, onde a nova
+  // evolução tem o botão "Copiar a última evolução" (nada é gravado; antes procurava o paciente "copiar ana")
+  const copiarEvolucao = /^(?:(?:eu )?(?:quero|vou|pode|preciso) )?(?:copiar|copia|copie|repetir|repete|repita|duplicar|duplica|duplique|aproveitar|reaproveitar)(?: a)? ultima evolucao (?:d[aoe]|para|pra|pro) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  if (copiarEvolucao) {
+    const n = limparNome(copiarEvolucao, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: n };
+  }
   if (/\b(ultima )?evoluc\w*\b/.test(t)) {
-    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual)\b/g);
+    // "qual foi a última evolução da Ana?", "como foi a última evolução do Joaquim?": antes procurava o paciente "foi ana"
+    // "fazer evolução hoje", "fazer evolução pendente": sem paciente, vira a lista de pendentes (antes paciente "fazer")
+    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual|foi|como|era|fazer|faca|escrever|escreva|lancar|lance|criar|crie|nova|novas|pendentes?|atrasad\w*)\b/g);
     if (n) return { tipo: "ultima_evolucao", nome: n };
     // "Evoluções de hoje", "evoluções da semana", "evoluções": sem paciente, mostra as evoluções pendentes do período
     // (antes pedia o nome de um paciente vazio)

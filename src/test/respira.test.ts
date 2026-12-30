@@ -2140,3 +2140,30 @@ describe("vistoria 29/12 22h: 'quantos confirmaram/pagaram', lembrete pra todo m
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 29/12 23h: evoluções e horários", () => {
+  it.each([
+    // antes procurava o paciente "copiar ana" / "foi ana" / "lancar ana paula"
+    ["Copiar a última evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Quero repetir a última evolução do Joaquim", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "joaquim" }],
+    ["Qual foi a última evolução da Ana?", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["Como foi a última evolução do Joaquim?", { tipo: "ultima_evolucao", nome: "joaquim" }],
+    ["Registrar evolução Maria", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "maria" }],
+    ["Lançar evolução Ana Paula", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana paula" }],
+    ["Fazer evolução hoje", { tipo: "evolucoes_pendentes", data: "2026-12-12", ate: "2026-12-12" }],
+    // antes "não entendi"
+    ["Quais horários tem amanhã de manhã?", { tipo: "livres", data: "2026-12-13", turno: "manha" }],
+    ["Quais horários sobram hoje à tarde?", { tipo: "livres", data: "2026-12-12", turno: "tarde" }],
+    // continuam como antes
+    ["Última evolução da Ana", { tipo: "ultima_evolucao", nome: "ana" }],
+    ["Escrever evolução da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Evoluções pendentes", { tipo: "evolucoes_pendentes" }],
+    ["Tem horário amanhã de manhã?", { tipo: "livres", data: "2026-12-13", turno: "manha" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("'quais horários tem a Ana?' não vira horários livres", () => {
+    expect(interpretar("Quais horários tem a Ana?").tipo).not.toBe("livres");
+  });
+});

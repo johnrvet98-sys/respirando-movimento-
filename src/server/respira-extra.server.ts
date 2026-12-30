@@ -577,9 +577,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const { data, error } = await db.from("evolucoes").select("data, conduta, dor_eva, profissionais(nome)").eq("paciente_id", p.id).is("deleted_at", null).order("data", { ascending: false }).limit(1);
       if (error) return { texto: "Só fisioterapeutas e administradores podem ver evoluções.", sugestoes: [] };
       const e = (data ?? [])[0] as { data: string; conduta: string; dor_eva: number | null; profissionais: { nome: string } | null } | undefined;
-      if (!e) return { texto: `${p.nome} ainda não tem evolução registrada.`, sugestoes: [], links: [fichaLink(p)] };
+      // atalho de um toque para escrever a próxima evolução (abre a aba Evoluções, nada é gravado)
+      const escrever = `Escrever evolução de ${p.nome}`;
+      if (!e) return { texto: `${p.nome} ainda não tem evolução registrada.`, sugestoes: [escrever], links: [fichaLink(p)] };
       const conduta = e.conduta.length > 600 ? `${e.conduta.slice(0, 600)}…` : e.conduta;
-      return { texto: `Última evolução de ${p.nome} (${fmtDate(`${e.data}T15:00:00Z`)}${e.profissionais?.nome ? `, ${primeiro(e.profissionais.nome)}` : ""}${e.dor_eva != null ? `, dor ${e.dor_eva}/10` : ""}):\n${conduta}`, sugestoes: [], links: [fichaLink(p)] };
+      return { texto: `Última evolução de ${p.nome} (${fmtDate(`${e.data}T15:00:00Z`)}${e.profissionais?.nome ? `, ${primeiro(e.profissionais.nome)}` : ""}${e.dor_eva != null ? `, dor ${e.dor_eva}/10` : ""}):\n${conduta}`, sugestoes: [escrever], links: [fichaLink(p)] };
     }
 
     case "ultima_visita": {
