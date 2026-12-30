@@ -2388,4 +2388,17 @@ describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que ven
   it("etapa desconhecida não acha nada", () => {
     expect(acharEtapaCrm("xyz", etapas)).toBeUndefined();
   });
+  // vistoria 30/12 09h: pedido do paciente ("pediu pra", "quer") não entra no nome e não engole a nova data
+  it.each([
+    ["Ana pediu pra desmarcar", { tipo: "cancelar", nome: "ana", data: null }],
+    ["A Ana pediu para cancelar amanhã", { tipo: "cancelar", nome: "ana", data: "2026-12-31" }],
+    ["Ana Paula quer cancelar", { tipo: "cancelar", nome: "ana paula" }],
+    ["Ana vai desmarcar", { tipo: "cancelar", nome: "ana" }],
+    ["Ana pediu pra remarcar pra sexta às 9", { tipo: "remarcar", nome: "ana", data: "2027-01-01", hora: "09:00" }],
+    ["Ana pediu para mudar pra segunda", { tipo: "remarcar", nome: "ana", data: "2027-01-04" }],
+    ["A Ana quer mudar pra amanhã às 10", { tipo: "remarcar", nome: "ana", data: "2026-12-31", hora: "10:00" }],
+    ["Remarcar Alice para sexta às 10", { tipo: "remarcar", nome: "alice", data: "2027-01-01", hora: "10:00" }],
+  ] as [string, Partial<Intencao>][])("pedido do paciente: %s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
 });

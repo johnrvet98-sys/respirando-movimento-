@@ -927,10 +927,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
   // "passa a Ana para quinta às 10h", "joga o Joaquim pra sexta": jeito falado de remarcar (passa pelo cartão de Confirmar)
   // "quem remarcou?", "quantos reagendaram hoje?": pergunta, não pedido (antes abria o cartão de remarcar o paciente "quem")
+  // "Ana pediu pra remarcar pra sexta às 9", "a Ana quer mudar pra segunda": o "pra" do pedido sai antes de achar a
+  // nova data (antes a data se perdia, e "pediu para mudar pra segunda" dava "não entendi")
+  const tPedido = t.replace(/\b(pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) (?:pra|para|de) (?=remarc|reagend|mud|troc|alter|transfer)/, "$1 ");
   if (!/^(?:quem|quant[oa]s|quais|qual)\b/.test(t) && /\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)
-    || mudarPara(t, hoje)) {
+    || mudarPara(t, hoje) || (/\b(?:pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) mudar (?:para|pra|pro) /.test(tPedido) && mudarPara(tPedido.replace(/^.*?\b(?:pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) mudar/, "muda a x"), hoje))) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
-    const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
+    const [antes = "", depois] = tPedido.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
     return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|mov(?:e|a|er)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
@@ -946,7 +949,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
       && !/\b(?:todos|todas|tudo|os horarios|as sessoes|os atendimentos) d[aoe] (?!(?:hoje|amanha|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b)[a-z]/.test(t)) {
       return data ? { tipo: "bloquear_agenda", data: data.data } : { tipo: "bloquear_agenda" };
     }
-    return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
+    // "Ana pediu pra desmarcar", "Ana quer cancelar", "Ana vai desmarcar": o verbo do pedido não entra no nome
+    // (antes procurava a paciente "ana pediu"/"ana quer")
+    return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar|pediu|pede|pedindo|quer|querem|queria|precisa|precisou|deseja|vai|vou)\b/g), data: data?.data ?? null };
   }
   // "primeiro horário disponível com a Carla", "primeiro horário livre": sem dia, é o PRÓXIMO livre (antes mostrava
   // só os livres de hoje). Com dia ("primeiro horário livre amanhã") continua listando os livres daquele dia.
@@ -1070,6 +1075,7 @@ export const EXEMPLOS = [
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
+  "A Alice pediu pra remarcar pra segunda às 9",
   "Cancelar Joaquim Vilela amanhã",
   "Tirar Ana Silva da agenda amanhã",
   "Adiar Ana Silva para segunda",
