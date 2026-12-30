@@ -2534,3 +2534,33 @@ describe("vistoria 30/12 15h: etapa do CRM sem a palavra lead e início/fim do d
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 30/12 16h: folga sem a palavra folga e manhã cedo", () => {
+  it.each([
+    ["Vou folgar sexta", { tipo: "bloquear_agenda", data: "2026-12-18" }],
+    ["A Carla vai folgar amanhã", { tipo: "bloquear_agenda", data: "2026-12-13" }],
+    ["Não vou atender sexta", { tipo: "bloquear_agenda", data: "2026-12-18" }],
+    ["Não vou trabalhar amanhã", { tipo: "bloquear_agenda", data: "2026-12-13" }],
+    ["Amanhã não tem atendimento", { tipo: "bloquear_agenda", data: "2026-12-13" }],
+    ["A Ana vai faltar sexta", { tipo: "cancelar", nome: "ana" }],
+    ["Quem vem amanhã cedo?", { tipo: "agenda", data: "2026-12-13", turno: "manha" }],
+    ["Tem vaga sexta cedinho?", { tipo: "livres", data: "2026-12-18", turno: "manha" }],
+    ["O que tenho amanhã cedo?", { tipo: "agenda", data: "2026-12-13", turno: "manha" }],
+    ["Agenda de hoje à noitinha", { tipo: "agenda", data: "2026-12-12", turno: "noite" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+  it("não atender o telefone não vira folga", () => {
+    expect(interpretar("A Ana não vai atender o telefone").tipo).not.toBe("bloquear_agenda");
+  });
+  it("marcar amanhã cedo continua sendo agendar", () => {
+    expect(interpretar("Marca a Ana amanhã cedo")).toMatchObject({ tipo: "agendar", nome: "ana", data: "2026-12-13" });
+  });
+  it("folga com dia cita o dia na resposta", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "bloquear_agenda", data: "2026-12-18" }, texto: "vou folgar sexta", acoes, hoje, servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("em 18/12");
+    expect(r?.sugestoes?.[0]).toBe("Agenda de 18/12");
+    expect(acoes).toHaveLength(0);
+  });
+});

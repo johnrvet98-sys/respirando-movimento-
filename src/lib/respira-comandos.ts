@@ -86,6 +86,10 @@ export function extrairTurno(t: string): Turno | null {
   // "depois do almoço" = tarde; "antes do almoço" = manhã ("quem vem depois do almoço?", "tem vaga antes do almoço?")
   if (/\b(?:depois|apos) do almoco\b/.test(t)) return "tarde";
   if (/\bantes do almoco\b/.test(t)) return "manha";
+  // "quem vem amanhã cedo?", "tem vaga sexta cedinho?", "logo cedo", "de manhãzinha" = manhã; "à noitinha" = noite
+  // (antes mostrava o dia inteiro)
+  if (/\b(?:(?:hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|logo|bem|mais) ced(?:o|inho)|manhazinha)\b/.test(t)) return "manha";
+  if (/\bnoitinha\b/.test(t)) return "noite";
   const m = /\b(?:de|da|na|pela|a|parte da|periodo da|turno da) (manha|tarde|noite)\b/.exec(t);
   return (m?.[1] as Turno | undefined) ?? null;
 }
@@ -114,6 +118,11 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:preciso |vou |quero )?(?:bloque\w*|trav\w*) (?:a |o |os |as |um |uma |minha |meus |meu |esse |este |essa |esta )?(?:agenda|horarios?|periodo|dia|tarde|manha|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(pedido)
     || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
     || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)
+    // "vou folgar sexta", "a Carla vai folgar amanhã", "não vou atender sexta", "não vou trabalhar amanhã",
+    // "amanhã não tem atendimento": mesma resposta, já com o dia (antes "não entendi")
+    || /^(?:(?:vou|vamos|preciso|a [a-z]+ vai|o [a-z]+ vai|a [a-z]+ quer|o [a-z]+ quer) )?folgar\b/.test(pedido)
+    || /^(?:(?:eu|a [a-z]+|o [a-z]+) )?nao (?:vou|vamos|vai) (?:atender|trabalhar|abrir)\b(?! (?:o |a |as |os |no |na |meu |minha |seu |sua )?(?:telefone|celular|ligac\w*|whats\w*|zap|mensage\w*|link|e ?mail|porta|app|aplicativo|arquivo|pdf|documento)\b)/.test(pedido)
+    || /^(?:(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia \d{1,2}(?:\/\d{1,2})?) )?nao (?:tem|tera|vai ter|teremos|vamos ter) (?:atendimento|expediente)\b/.test(pedido)
     // "férias da Carla", "vou tirar férias semana que vem", "a Carla vai entrar de férias": mesma resposta (antes "não entendi")
     || /^(?:(?:vou|vamos|quero|preciso|a [a-z]+ vai|o [a-z]+ vai) )?(?:(?:tirar|dar|ter|entrar de|sair de) )?ferias\b/.test(pedido)
     // "feriado dia 1", "vai ter recesso de fim de ano", "a clínica vai estar fechada dia 31": mesma resposta (antes "não entendi")
@@ -626,7 +635,7 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     if (turno) {
       const d = extrairData(n, hoje);
       const resto = (d ? n.replace(d.trecho, " ") : n)
-        .replace(/\b(?:(?:depois|apos|antes) do almoco|(?:de|da|na|pela|a|parte da|periodo da|turno da) (?:manha|tarde|noite))\b/g, " ")
+        .replace(/\b(?:(?:depois|apos|antes) do almoco|(?:de|da|na|pela|a|parte da|periodo da|turno da) (?:manha|tarde|noite|manhazinha|noitinha)|(?:logo |bem |mais )?ced(?:o|inho))\b/g, " ")
         .replace(/\s+/g, " ").trim();
       if (/^(?:o que (?:eu )?(?:tenho|tem|temos|ha)|(?:eu )?(?:tenho|tem|temos|ha) (?:algo|alguma coisa|alguem|algum paciente|alguma paciente|pacientes?|atendimentos?|sessoes?|aulas?))(?: (?:marcad[oa]s?|agendad[oa]s?|pra|para))?$/.test(resto)) {
         const dia = d && !d.semana ? d.data : hoje;

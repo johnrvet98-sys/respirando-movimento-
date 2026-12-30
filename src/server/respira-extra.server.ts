@@ -139,13 +139,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: "De nada! 😊 Se precisar de mais alguma coisa, é só me chamar.", sugestoes: ["Agenda de hoje", "Resumo do dia"] };
     case "despedida":
       return { texto: "Até mais! 👋 Bom trabalho — quando precisar, é só me chamar.", sugestoes: ["Agenda de amanhã", "Resumo do dia"] };
-    case "bloquear_agenda":
+    case "bloquear_agenda": {
+      const dia = i.data ? `${i.data.slice(8, 10)}/${i.data.slice(5, 7)}` : null;
       return {
-        texto: "Ainda não consigo bloquear horários, desmarcar todos de um dia, dar folga, marcar férias ou feriado/recesso na agenda por aqui. Abra a Agenda para organizar esse período — antes, se quiser, eu mostro quem já está marcado nesses dias para você avisar ou remarcar.",
+        // com o dia citado ("vou folgar sexta"), o texto já fala dele para a pessoa saber que foi entendido
+        texto: `Ainda não consigo bloquear horários, desmarcar todos de um dia, dar folga, marcar férias ou feriado/recesso na agenda por aqui. Abra a Agenda para organizar esse período — antes, se quiser, eu mostro quem já está marcado ${dia ? `em ${dia}` : "nesses dias"} para você avisar ou remarcar.`,
         // "cancela todos de sexta": a primeira sugestão já é a agenda daquele dia ("Agenda de 01/01")
-        sugestoes: i.data ? [`Agenda de ${i.data.slice(8, 10)}/${i.data.slice(5, 7)}`, "Agenda da semana"] : ["Agenda de amanhã", "Agenda da semana"],
+        sugestoes: dia ? [`Agenda de ${dia}`, "Agenda da semana"] : ["Agenda de amanhã", "Agenda da semana"],
         links: [{ rotulo: "Abrir Agenda", para: "/agenda" }],
       };
+    }
     case "buscar_biblioteca": {
       if (!(await ehClinico(ctx))) return { texto: ACESSO_CLINICO, sugestoes: [] };
       const biblioteca = i.modulo
