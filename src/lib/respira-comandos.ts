@@ -97,7 +97,7 @@ const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|
 const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp)(?:$|\s+)/iu;
 const NUMERO_DIGITADO = /^[+() .\d-]+$/;
 
-function comandoInterno(original: string, t: string): Intencao | null {
+function comandoInterno(original: string, t: string, hoje?: string): Intencao | null {
   const pedido = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?/, "").replace(/ por favor$/, "");
   if (/^(?:ajuda|comandos|quais (?:sao )?(?:os )?(?:seus )?comandos|(?:mostre|listar|liste) (?:os )?comandos|o que (?:voce )?(?:pode|consegue|sabe) fazer|como (?:voce )?(?:funciona|pode (?:me )?ajudar))$/.test(pedido)) {
     return { tipo: "catalogo" };
@@ -118,7 +118,10 @@ function comandoInterno(original: string, t: string): Intencao | null {
     // "feriado dia 1", "vai ter recesso de fim de ano", "a clínica vai estar fechada dia 31": mesma resposta (antes "não entendi")
     || /^(?:(?:vai ter|vamos ter|tem|teremos|sera|vai ser) )?(?:um |o )?(?:feriado|recesso)\b/.test(pedido)
     || /^(?:a )?clinica (?:vai )?(?:estar |ficar |fica |esta |ta )?fechada\b/.test(pedido)) {
-    return { tipo: "bloquear_agenda" };
+    // "fecha a agenda sexta", "bloquear amanhã à tarde": guarda o dia para a sugestão já ser a agenda dele
+    // (antes o dia se perdia e a sugestão era sempre "Agenda de amanhã")
+    const dia = hoje ? extrairData(pedido, hoje) : null;
+    return dia && !dia.semana ? { tipo: "bloquear_agenda", data: dia.data } : { tipo: "bloquear_agenda" };
   }
 
   // "voltar ao início", "página inicial", "ir pro CRM", "voltar para a agenda": navegação (antes "não entendi")
@@ -604,7 +607,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   // "a Ana vai se atrasar", "o Joaquim avisou que vai atrasar 15 minutos", "a Ana tá atrasada": mostra o próximo
   // horário do paciente (antes "não entendi"). Não grava nada. Perguntas e pagamentos atrasados não entram.
-  const atraso = /^(?!(?:quem|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
+  const atraso = /^(?!(?:quem|alguem|algum|alguma|tem|ha|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
   if (atraso && !/\b(?:avisou|disse|falou|mandou)$/.test(atraso[1])) return { tipo: "consultar_paciente", nome: atraso[1] };
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
   if (/^(?:(?:tem|temos|ha|chegou|chegaram|algum|alguma) )?(?:(?:novos?|novas?) )?(?:agendamentos?|marcac\w*|solicitac\w*|reservas?)\b/.test(semPrefixo)
@@ -688,6 +691,17 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (saiu && !/^(?:quem|quant\w*|quais|pacientes?|todos?|alguem|ninguem|gente|eu|voce|ele|ela|eles|elas)\b/.test(saiu)) {
     const n = limparNome(saiu, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
+  }
+  // "dá baixa na sessão da Ana", "dar baixa no atendimento do João": marcar presença (passa pelo cartão de
+  // Confirmar; antes "não entendi"). "Baixa no pagamento/mensalidade" não entra aqui.
+  const baixa = /^(?:(?:pode |preciso |vou |quero )?(?:dar|da|de|faz|fazer|faca) )?(?:a )?baixa (?:n[ao]s? |d[ao]s? )?(?:sessao|sessoes|atendimento|consulta|horario|agendamento|presenca|aula)(?: de hoje)? (?:d[aoe]|pra|para|pro) (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
+  if (baixa && !/\b(?:quem|todos?|todo mundo)\b/.test(baixa)) {
+    const n = limparNome(baixa.replace(/\b(?:hoje|ontem)\b/g, " "), []);
+    if (n) return { tipo: "status", status: "compareceu", nome: n, data: null };
+  }
+  // "tem alguém atrasado hoje?", "quem está atrasado?": mostra a agenda de hoje (só leitura; antes "não entendi")
+  if (/^(?:(?:tem|ha) )?(?:alguem|algum paciente|algum aluno|quem|paciente) (?:esta |ta )?atrasad[oa]s?(?: (?:hoje|agora|ai))?$/.test(semPrefixo)) {
+    return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
   }
   // "check-in da Ana", "fazer check-in do Joaquim": marcar presença (passa pelo cartão de Confirmar; antes "não entendi")
   const checkin = /^(?:(?:fazer|faz|faca|dar|da|registrar|registre) )?(?:o )?check ?in(?: d[aoe]| pra| para| pro| n[ao])? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
@@ -835,7 +849,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const ate = /^(?:e )?como (?:esta|ta|anda)\b/.test(t) ? mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate : hoje;
     return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate, profissional: null };
   }
-  const extra = comandoInterno(texto, t) ?? entenderExtra(texto, t, hoje, ctx);
+  const extra = comandoInterno(texto, t, hoje) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
   const hora = extrairHora(data ? t.replace(data.trecho, " ") : t);
@@ -959,6 +973,8 @@ export const EXEMPLOS = [
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
   "Check-in da Ana Silva",
+  "Dar baixa na sessão da Ana",
+  "Tem alguém atrasado hoje?",
   "Mensalidades vencendo",
   "Anamnese da Ana Silva",
   "Plano de tratamento da Ana Silva",
@@ -1187,6 +1203,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if ((/\bportal\b/.test(t) || (/\blink\b/.test(t) && /\bexercicios?\b/.test(t))) && /\b(link|acesso|mand\w*|envi\w*|ger\w*|liber\w*)\b/.test(t)) {
     const n = nome(/\b(link|portal|acesso|ao|exercicios?|mand\w*|envi\w*|ger\w*|liber\w*|cri\w*)\b/g);
     if (n) return { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: n };
+  }
+  // "manda o link da anamnese para a Ana", "link da ficha de avaliação do João": não existe formulário para o
+  // paciente preencher; abre a aba Avaliações do paciente (só navegação). Antes preparava o envio do link de
+  // AGENDAMENTO para um paciente chamado "anamnese ana".
+  if (/\blink\b/.test(t) && /\b(?:anamnese|ficha|avaliacao|questionario)\b/.test(t)) {
+    const n = nome(/\b(link|anamnese|ficha|fichas|avaliacao|questionario|inicial|mand\w*|envi\w*|pass\w*|ger\w*|cri\w*)\b/g);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: n };
   }
   // "link da Ana", "passa o link pra Ana", "link de agendamento do João": mesmo cartão de Confirmar do envio do link
   // (antes "link da Ana" caía em "não entendi" e "passa o link pra Ana" abria o cartão de REMARCAR sem paciente)

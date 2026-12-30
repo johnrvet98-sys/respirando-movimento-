@@ -1433,7 +1433,8 @@ describe("Respira — vistoria 25/12 20h", () => {
   it.each(["Feriado dia 1", "Vai ter feriado sexta", "Recesso de fim de ano", "A clínica vai estar fechada dia 31"])(
     "%s explica como organizar a agenda (não bloqueia sozinha)",
     (frase) => {
-      expect(interpretar(frase)).toEqual({ tipo: "bloquear_agenda" });
+      // desde a vistoria 30/12 01h o dia citado vem junto (para a sugestão "Agenda de dd/mm")
+      expect(interpretar(frase)).toMatchObject({ tipo: "bloquear_agenda" });
     },
   );
 
@@ -2193,5 +2194,33 @@ describe("vistoria 30/12 00h: pacotes, mover e pix", () => {
 
   it("'quanto caiu a ocupação?' não vira recebido", () => {
     expect(interpretar("Quanto caiu a ocupação?").tipo).not.toBe("fin_recebido");
+  });
+});
+
+describe("vistoria 30/12 01h: dar baixa na sessão, alguém atrasado, link da anamnese e dia do bloqueio", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Dá baixa na sessão da Ana", { tipo: "status", status: "compareceu", nome: "ana", data: null }],
+    ["Dar baixa no atendimento do João Silva", { tipo: "status", status: "compareceu", nome: "joao silva", data: null }],
+    ["Baixa na presença da Maria hoje", { tipo: "status", status: "compareceu", nome: "maria", data: null }],
+    ["Tem alguém atrasado hoje?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", profissional: null }],
+    ["Quem está atrasado?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", profissional: null }],
+    ["Alguém está atrasado?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", profissional: null }],
+    ["Manda o link da anamnese para a Ana", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" }],
+    ["Link da ficha de avaliação do João", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joao" }],
+    ["Fecha a agenda sexta", { tipo: "bloquear_agenda", data: "2027-01-01" }],
+    ["Bloquear amanhã à tarde", { tipo: "bloquear_agenda", data: "2026-12-31" }],
+    ["Fechar a agenda", { tipo: "bloquear_agenda" }],
+    // continuam como antes
+    ["A Ana tá atrasada", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Manda o link pra Ana", { tipo: "link", nome: "ana" }],
+    ["Mandar link de exercícios para a Alice", { tipo: "abrir_aba_paciente", aba: "assistente", painel: "exercicios", nome: "alice" }],
+  ] as [string, Intencao][])("%s", (texto, esperado) => {
+    expect(ler(texto)).toEqual(esperado);
+  });
+
+  it("dar baixa no pagamento não vira presença", () => {
+    expect(ler("Dar baixa no pagamento da Ana")).not.toMatchObject({ tipo: "status" });
   });
 });
