@@ -414,7 +414,8 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
 // remarcar (passa pelo cartão de Confirmar). Só vale com data ou hora depois de "para", senão "mudar o lead Ana
 // para contato" viraria remarcar.
 function mudarPara(t: string, hoje: string): boolean {
-  const m = /^(?:mud|adiant|antecip|atras|adi|posterg|prorrog)(?:a|e|ar|ue|uar) (?:a |o )?(?:paciente )?[a-z][a-z ]*? (?:para|pra|pro) (.+)$/.exec(t);
+  // "move a Carla para sexta 10h", "mover o Joaquim pra amanhã às 9h": também remarcar (antes "não entendi")
+  const m = /^(?:(?:mud|adiant|antecip|atras|adi|posterg|prorrog)(?:a|e|ar|ue|uar)|mov(?:e|a|er)) (?:a |o )?(?:paciente )?(?!lead\b)[a-z][a-z ]*? (?:para|pra|pro) (.+)$/.exec(t);
   return !!m?.[1] && (!!extrairData(m[1], hoje) || !!extrairHora(m[1]));
 }
 
@@ -620,7 +621,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // aba Financeiro da paciente (antes procurava um paciente chamado "acaba ana" / "ana acaba").
   // "quando vence a mensalidade do pilates?" (sem paciente): abre a aba Mensalidades.
   const vencePacote = /^quando (?:acaba|termina|vence|expira|renova|finaliza|vai acabar|vai vencer) (?:o |a )?(?:pacote|mensalidade|plano|contrato)(?: de (?:sessoes|aulas|pilates|fisioterapia))? d[aoe]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
-    ?? /^(?:o |a )?(?:pacote|mensalidade|plano|contrato) d[aoe] (?:paciente )?([a-z][a-z ]*?) (?:acaba|termina|vence|expira|renova|finaliza|vai acabar|vai vencer)(?: quando| em que dia| que dia)?$/.exec(semPrefixo)?.[1];
+    ?? /^(?:o |a )?(?:pacote|mensalidade|plano|contrato) d[aoe] (?:paciente )?([a-z][a-z ]*?) (?:acaba|termina|vence|expira|renova|finaliza|vai acabar|vai vencer)(?: quando| em que dia| que dia)?$/.exec(semPrefixo)?.[1]
+    // "o pacote da Ana acabou?", "a mensalidade do Joaquim já venceu?", "o plano da Ana terminou?": também a aba
+    // Financeiro da paciente (antes procurava a paciente "ana acabou")
+    ?? /^(?:o |a )?(?:pacote|mensalidade|plano|contrato) d[aoe] (?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:acabou|terminou|venceu|expirou|finalizou|esta vencid[oa]|ta vencid[oa]|esta acabando|ta acabando|esta no fim|ta no fim)$/.exec(semPrefixo)?.[1];
   if (vencePacote && (/\b(?:pilates|fisioterapia|rpg|clinica|todos?|pacientes|alunos|alunas|mes|semana)\b/.test(vencePacote) || acharNaLista(vencePacote, ctx.servicos))) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
@@ -699,7 +703,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "quem vence o plano essa semana?", "de quem acaba o pacote amanhã?", "quem está com o plano vencendo?",
     // "plano de quem vence hoje?", "quem tem plano pra renovar?" (antes "não entendi" ou abria a agenda de hoje)
     || /^(?:de )?quem (?:vence|vai vencer|acaba|vai acabar|termina|vai terminar|expira)(?: (?:o |a )?(?:pacote|plano|mensalidade|contrato))(?: .*)?$/.test(semPrefixo)
-    || /^quem (?:esta|ta|estao|tao) com (?:o |a )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
+    // "quais pacientes estão com o pacote acabando?", "quais alunos têm plano vencendo?" (antes abria a agenda de hoje)
+    || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:esta|ta|estao|tao|tem|teem) (?:com )?(?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
     || /^(?:o |a )?(?:pacote|plano|mensalidade) de quem (?:vence|vai vencer|acaba|vai acabar|termina|expira)(?: .*)?$/.test(semPrefixo)
     || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)) {
     return { tipo: "navegar", pagina: "mensalidades" };
@@ -861,7 +866,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const [antes = "", depois] = t.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|mov(?:e|a|er)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     // "desmarca todo mundo de amanhã", "cancela todos de sexta", "cancelar a agenda de hoje", "cancela tudo amanhã":
@@ -1051,6 +1056,9 @@ export const EXEMPLOS = [
   "Qual o lucro do mês?",
   "Tem alguém atrasado no pagamento?",
   "Quais leads estão atrasados?",
+  "O pacote da Alice acabou?",
+  "Quais pacientes estão com o pacote acabando?",
+  "Quanto caiu no pix hoje?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1245,7 +1253,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)) {
+  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)
+    // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
+    || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
     if (porMes) return { tipo: "fin_recebido", ...porMes };
@@ -1294,9 +1304,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
   // "mudar o lead Ana para agendado", "leva o lead Joaquim pra perdido": também move de etapa (antes abria o cartão
   // de AGENDAR "mudar ana" ou buscava o telefone); sem a palavra "lead", "mudar a Ana pra sexta" segue sendo remarcar
-  if ((/\b(mover|mova|passar|passe)\b/.test(t) || /^(?:mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)) (?:o |a )?lead\b/.test(t)) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia|exercicios?|treinos?|prescric\w*)\b/.test(t) && !data && !extrairHora(t)) {
+  // "move o lead Carla para agendado" (imperativo "move"): antes abria o cartão de AGENDAR a Carla
+  if ((/\b(mover|mova|move|passar|passe)\b/.test(t) || /^(?:mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)) (?:o |a )?lead\b/.test(t)) && /\b(para|pra) /.test(t) && !/\b(horario|hora|dia|exercicios?|treinos?|prescric\w*)\b/.test(t) && !data && !extrairHora(t)) {
     const [antes = "", depois] = t.split(/\b(?:para|pra)\b/, 2);
-    return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|passar|passe|lead|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e))\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
+    return { tipo: "mover_lead", nome: limparNome(antes.replace(/\b(mover|mova|move|passar|passe|lead|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e))\b/g, " "), []), etapa: (depois ?? "").replace(/\b(etapa|a|o|de|coluna)\b/g, " ").replace(/\s+/g, " ").trim() };
   }
 
   // Pedidos de agendamento online

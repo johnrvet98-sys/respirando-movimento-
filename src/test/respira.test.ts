@@ -2167,3 +2167,31 @@ describe("vistoria 29/12 23h: evoluções e horários", () => {
     expect(interpretar("Quais horários tem a Ana?").tipo).not.toBe("livres");
   });
 });
+
+describe("vistoria 30/12 00h: pacotes, mover e pix", () => {
+  it.each([
+    // antes abria a agenda de hoje / procurava a paciente "ana acabou"
+    ["Quais pacientes estão com o pacote acabando?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Quais alunos têm plano vencendo?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Pacote da Ana acabou?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["A mensalidade do Joaquim já venceu?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    // antes abria o cartão de AGENDAR a Carla / "não entendi"
+    ["Move o lead Carla para agendado", { tipo: "mover_lead", nome: "carla", etapa: "agendado" }],
+    ["Move a Carla para sexta 10h", { tipo: "remarcar", nome: "carla", data: "2026-12-18", hora: "10:00" }],
+    ["Mover o Joaquim pra amanhã às 9h", { tipo: "remarcar", nome: "joaquim", data: "2026-12-13", hora: "09:00" }],
+    ["Quanto caiu no pix hoje?", { tipo: "fin_recebido", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quanto já pingou na conta essa semana?", { tipo: "fin_recebido", data: "2026-12-06", ate: "2026-12-12" }],
+    // continuam como antes
+    ["Quem tem pacote acabando?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Quando acaba o pacote da Ana?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Mova o lead Carla para agendado", { tipo: "mover_lead", nome: "carla", etapa: "agendado" }],
+    ["Passa a Ana pra sexta 10h", { tipo: "remarcar", nome: "ana", data: "2026-12-18", hora: "10:00" }],
+    ["Quanto entrou hoje?", { tipo: "fin_recebido", data: "2026-12-12" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("'quanto caiu a ocupação?' não vira recebido", () => {
+    expect(interpretar("Quanto caiu a ocupação?").tipo).not.toBe("fin_recebido");
+  });
+});
