@@ -71,6 +71,11 @@ function medirPainel(canto: Canto) {
 }
 
 const SUGESTOES = ["O que você consegue fazer?", "Resumo do dia", "Agenda de hoje", "Horários livres amanhã", "Abra o CRM"];
+// No fim do dia (a partir das 17h) a pergunta mais comum passa a ser o dia seguinte: acrescenta o atalho
+// "Agenda de amanhã" e "Quem não confirmou amanhã?" sem tirar os de sempre
+function sugestoesDaHora(agora = new Date()): string[] {
+  return agora.getHours() >= 17 ? [...SUGESTOES, "Agenda de amanhã", "Quem não confirmou amanhã?"] : SUGESTOES;
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reconhecedor = any;
@@ -355,7 +360,7 @@ function RespiraBolha() {
                   Oi! Eu sou a <strong className="text-rm-blue">Respira</strong>. Fale ou escreva comandos como os de baixo. Para agendar, remarcar ou cancelar eu preparo e você só confirma.
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {SUGESTOES.map((s) => (
+                  {sugestoesDaHora().map((s) => (
                     <button key={s} type="button" onClick={() => void enviar(s)} className="rounded-full border bg-card px-3 py-1.5 text-xs hover:border-rm-blue hover:text-rm-blue min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue">
                       {s}
                     </button>

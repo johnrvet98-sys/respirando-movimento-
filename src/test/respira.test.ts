@@ -2108,3 +2108,30 @@ describe("vistoria 29/12 21h: 'quantas pessoas…', atraso no pagamento, despesa
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 29/12 22h: 'quantos confirmaram/pagaram', lembrete pra todo mundo, relatório, próxima sessão e ocupação", () => {
+  it.each([
+    // antes abria o cartão de CONFIRMAR do paciente "quantos"
+    ["Quantos confirmaram para amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    // antes abria a agenda do dia
+    ["Quantas pessoas pagaram hoje?", { tipo: "fin_recebido", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quantos não pagaram?", { tipo: "fin_nao_pagou" }],
+    // antes procurava o paciente "mundo"
+    ["Manda lembrete pra todo mundo de amanhã", { tipo: "lembretes", data: "2026-12-13" }],
+    // antes abria a ficha do paciente "relatorio" / "não entendi"
+    ["Cadê o relatório?", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Mostra o relatório do mês", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    // novos
+    ["Que horas é a próxima sessão?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Qual o horário do próximo paciente?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Taxa de ocupação da semana", { tipo: "agenda", data: "2026-12-12" }],
+    ["Como está a ocupação de amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    // continuam como antes
+    ["Mandar lembrete pra Ana", { tipo: "lembretes", nome: "ana" }],
+    ["Relatório da Ana", { tipo: "abrir_aba_paciente", nome: "ana" }],
+    ["Quantos faltaram hoje?", { tipo: "faltas", data: "2026-12-12" }],
+    ["Confirmar a Ana amanhã", { tipo: "status", status: "confirmado" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
