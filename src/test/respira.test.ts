@@ -2441,4 +2441,29 @@ describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que ven
   ] as [string, Partial<Intencao>][])("quem falta: %s", (texto, esperado) => {
     expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
   });
+  // vistoria 30/12 12h: "tira a Ana de sexta" desmarca (cartão de Confirmar); "o que tenho à tarde?" mostra a agenda do
+  // turno; "quem está acabando o pacote?" abre as Mensalidades (antes "não entendi" nos três)
+  it.each([
+    ["tira a Ana de sexta", { tipo: "cancelar", nome: "ana", data: "2027-01-01" }],
+    ["retira o Joaquim de amanhã", { tipo: "cancelar", nome: "joaquim", data: "2026-12-31" }],
+    ["remove a Ana na segunda às 9", { tipo: "cancelar", nome: "ana", data: "2027-01-04" }],
+    ["tira a Ana Paula de quinta", { tipo: "cancelar", nome: "ana paula", data: "2026-12-31" }],
+    ["tira o horário da Ana de sexta", { tipo: "cancelar", nome: "ana", data: "2027-01-01" }],
+    ["tira a Ana da agenda amanhã", { tipo: "cancelar", nome: "ana", data: "2026-12-31" }],
+    ["tira a presença do Joaquim hoje", { tipo: "abrir", nome: "joaquim" }],
+    ["o que tenho à tarde?", { tipo: "agenda", data: "2026-12-30", ate: "2026-12-30", turno: "tarde" }],
+    ["o que tem depois do almoço?", { tipo: "agenda", data: "2026-12-30", turno: "tarde" }],
+    ["tenho algo de manhã?", { tipo: "agenda", data: "2026-12-30", turno: "manha" }],
+    ["tem paciente à noite amanhã?", { tipo: "agenda", data: "2026-12-31", turno: "noite" }],
+    ["tem vaga à tarde?", { tipo: "livres", turno: "tarde" }],
+    ["quem está acabando o pacote?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["quem tá terminando o plano?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["quem vai terminar o pacote essa semana?", { tipo: "navegar", pagina: "mensalidades" }],
+  ] as [string, Partial<Intencao>][])("vistoria 12h: %s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
+  it("não desmarca quando é troca de dia", () => {
+    expect(entenderComando("tira a Ana de sexta e coloca na segunda", "2026-12-30", { servicos: [], profissionais: [] }).tipo).not.toBe("cancelar");
+    expect(entenderComando("tira a Ana de sexta pra segunda", "2026-12-30", { servicos: [], profissionais: [] }).tipo).not.toBe("cancelar");
+  });
 });

@@ -603,6 +603,21 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       return { tipo: "faltas", ...periodoPassado(n, hoje, d) };
     }
   }
+  // "o que tenho à tarde?", "o que tem depois do almoço?", "tenho algo de manhã?", "tem paciente à noite amanhã?":
+  // agenda do dia (hoje se não disser o dia) só no turno citado (só leitura; antes "não entendi")
+  {
+    const turno = extrairTurno(n);
+    if (turno) {
+      const d = extrairData(n, hoje);
+      const resto = (d ? n.replace(d.trecho, " ") : n)
+        .replace(/\b(?:(?:depois|apos|antes) do almoco|(?:de|da|na|pela|a|parte da|periodo da|turno da) (?:manha|tarde|noite))\b/g, " ")
+        .replace(/\s+/g, " ").trim();
+      if (/^(?:o que (?:eu )?(?:tenho|tem|temos|ha)|(?:eu )?(?:tenho|tem|temos|ha) (?:algo|alguma coisa|alguem|algum paciente|alguma paciente|pacientes?|atendimentos?|sessoes?|aulas?))(?: (?:marcad[oa]s?|agendad[oa]s?|pra|para))?$/.test(resto)) {
+        const dia = d && !d.semana ? d.data : hoje;
+        return { tipo: "agenda", data: dia, ate: dia, profissional: null, turno };
+      }
+    }
+  }
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
   // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
@@ -630,6 +645,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "tira a Ana da agenda amanhã", "remover o Joaquim da agenda", "exclui o horário da Ana", "apaga o agendamento do
     // Joaquim": é desmarcar (passa pelo cartão de Confirmar). Antes mostrava a agenda do dia ou buscava "exclui ana".
     .replace(/^(?:tir|remov|retir)(?:a|e|ar|er) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) d[oa] (?:agenda|horario)\b/, "desmarcar $1")
+    // "tira a Ana de sexta", "retira o Joaquim de amanhã", "remove a Ana na segunda às 9": desmarcar aquele dia (cartão
+    // de Confirmar; antes "não entendi"). Só com o dia logo depois do nome e sem "pra/para/e coloca…" (isso é remarcar).
+    .replace(/^(?!.*\b(?:pra|para|e (?:coloca|poe|bota|passa|muda|marca|agenda))\b)(?:tir|remov|retir)(?:a|e|ar|er) (?!(?:(?:a|o|as|os) )?(?:falta|presenca|lembrete|mensagem|bloqueio|folga|ferias|horario|agendamento|consulta|sessao|aula|atendimento|foto|duvida)s?\b)(?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:de |d[oa] |n[oa] )?((?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia \d).*)$/, "desmarcar $1 $2")
     .replace(/^(?:exclu(?:i|a|ir)|apag(?:a|ue|ar)|remov(?:e|a|er)|tir(?:a|e|ar)) (?:o |a )?(?:horario|agendamento|consulta|sessao|aula|atendimento) d[aoe] (?:paciente )?/, "desmarcar ")
     // "a Ana deu bolo", "o Joaquim furou", "Ana ausente hoje": é falta (cartão de Confirmar). Antes "não entendi".
     // Perguntas ("quem está ausente?") não são reescritas.
@@ -787,7 +805,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "quais pacientes estão com o pacote acabando?", "quais alunos têm plano vencendo?" (antes abria a agenda de hoje)
     || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:esta|ta|estao|tao|tem|teem) (?:com )?(?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
     || /^(?:o |a )?(?:pacote|plano|mensalidade) de quem (?:vence|vai vencer|acaba|vai acabar|termina|expira)(?: .*)?$/.test(semPrefixo)
-    || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)) {
+    || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)
+    // "quem está acabando o pacote?", "quem tá terminando o plano?", "quem vai terminar o pacote essa semana?"
+    // (antes "não entendi")
+    || /^quem (?:esta|ta|estao|tao|vai|vao) (?:acabando|terminando|vencendo|finalizando|acabar|terminar|finalizar) (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?)(?: .*)?$/.test(semPrefixo)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
   // "o que vence hoje?", "vencimentos da semana", "mensalidades que vencem amanhã", "quem paga hoje?", "cobranças de hoje",
@@ -1166,6 +1187,7 @@ export const EXEMPLOS = [
   "Escrever evolução da Alice",
   "Anota a evolução do Joaquim",
   "Quem falta chegar hoje?",
+  "O que tenho à tarde?",
   "Prescrever exercícios para a Alice",
   "Fazer avaliação do Joaquim",
   "Endereço da Alice",
