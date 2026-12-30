@@ -166,8 +166,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "qual o lucro do mês?", "como está o saldo?", "quanto sobrou esse mês?" também (antes "não entendi")
   // "cadê o relatório?", "mostra o relatório do mês", "onde fica o relatório mensal?" também (antes abria a ficha do
-  // paciente "relatorio" ou "não entendi")
-  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |mostrar |mostre |mostra |cade |onde (?:esta|ta|fica) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
+  // paciente "relatorio" ou "não entendi"). "gera/puxa o relatório financeiro", "me mostra o relatório" também
+  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |(?:me )?(?:mostrar|mostre|mostra) |cade |onde (?:esta|ta|fica) |(?:gerar|gere|gera|emitir|emite|tirar|tira|puxar|puxa|me passa) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "relatorio financeiro" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
@@ -274,8 +274,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     if (/^(?:comprovantes?|recibos?)$/.test(destino)) return { tipo: "navegar", pagina: "comprovante" };
   }
   // "gerar recibo", "emitir comprovante", "recibo da Ana": página Comprovante, onde se escolhe o paciente
-  // (só abre a página; antes "não entendi")
-  const recibo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|tirar|imprimir|imprima) )?(?:um |o )?(?:comprovante|recibo)s?(?: de (?:servico|pagamento|atendimento|sessao))?(?: (?:d[aoe]|para|pra|pro) (?:(?:o|a) )?(?:paciente )?([a-z][a-z ]*))?$/.exec(pedido);
+  // (só abre a página; antes "não entendi"). "gera/emite/faz/imprime o recibo da Ana", "me dá o recibo", "preciso de um recibo" também
+  const recibo = /^(?:(?:gerar|gere|gera|emitir|emita|emite|fazer|faca|faz|preparar|prepare|prepara|tirar|tira|imprimir|imprima|imprime|me (?:da|de|ve|passa)|preciso(?: de)?|precisava(?: de)?) )?(?:um |o )?(?:comprovante|recibo)s?(?: de (?:servico|pagamento|atendimento|sessao))?(?: (?:d[aoe]|para|pra|pro) (?:(?:o|a) )?(?:paciente )?([a-z][a-z ]*))?$/.exec(pedido);
   if (recibo) {
     // "recibo da Ana Júlia": a página já abre buscando o nome como foi escrito (com acento)
     const qtd = recibo[1]?.trim().split(/\s+/).length ?? 0;
@@ -328,7 +328,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (desdeQuando && !/\bnao\b/.test(desdeQuando) && !SEM_PACIENTE.test(desdeQuando)) return { tipo: "abrir", nome: desdeQuando };
   // "laudo da Ana", "relatório do Joaquim", "emitir laudo pra Ana": aba Documentos da paciente, onde se escolhe o
   // modelo em "+ Emitir documento…" (só abre; nada é gravado). Antes "não entendi".
-  const laudo = /^(?:(?:gerar|gere|emitir|emita|fazer|faca|preparar|prepare|imprimir|imprima|abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|criar|crie) )?(?:um |uma |o |a )?(?:laudo(?: fisioterapeutico)?|relatorio(?: clinico| de evolucao| de alta)?) (?:d[aoe]|para|pra|pro|ao) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
+  const laudo = /^(?:(?:gerar|gere|gera|emitir|emita|emite|fazer|faca|faz|preparar|prepare|imprimir|imprima|abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|criar|crie) )?(?:um |uma |o |a )?(?:laudo(?: fisioterapeutico)?|relatorio(?: clinico| de evolucao| de alta)?) (?:d[aoe]|para|pra|pro|ao) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)?.[1]?.trim();
   if (laudo && !SEM_PACIENTE.test(laudo) && !/\b(?:financeiro|despesas?|receitas?|faturamento|vendas|atendimentos|sessoes|leads|crm|whatsapp|caixa)\b/.test(laudo)) {
     return { tipo: "abrir_aba_paciente", aba: "documentos", nome: laudo };
   }
@@ -1115,7 +1115,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     if (nome) return { tipo: "consultar_paciente", nome };
   }
   // "mostrar a Alice", "ver o Joaquim": sem outro pedido reconhecido, abre a ficha (só leitura)
-  const verPaciente = /^(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
+  // "me mostra a Ana", "me abre o João": com "me" na frente também (antes caía na ajuda)
+  const verPaciente = /^(?:me )?(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
   if (verPaciente && !/^(?:(?:os|as) )?(?:dados|informac\w*|infos?|historico|situacao|lembretes?|mensagens?|conversas?|leads?|relatorios?|configurac\w*|ajustes|equipe|meus?|minhas?|perfil|profissionais|servicos|pacotes|planos|contas|despesas|tarefas|notificac\w*)\b/.test(verPaciente) && limparNome(verPaciente, [])) return { tipo: "abrir", nome: limparNome(verPaciente, []) };
   return { tipo: "ajuda" };
 }
@@ -1176,6 +1177,7 @@ export const EXEMPLOS = [
   "Despesas do mês",
   "Gastei 80 com material",
   "Recibo da Ana Silva",
+  "Gera o relatório financeiro",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",

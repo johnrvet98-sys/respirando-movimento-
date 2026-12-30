@@ -2642,3 +2642,27 @@ describe("vistoria 30/12 19h: perguntas de volta/retorno e 'tá agendada?'", () 
     expect(interpretar("Quando a Ana volta?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
   });
 });
+
+describe("vistoria 30/12 20h: recibo e relatório com verbo do dia a dia, 'me mostra a Ana'", () => {
+  it.each(["Gera recibo da Ana", "gera um recibo pra Ana", "emite recibo da Ana", "faz um recibo pra Ana", "me dá o recibo da Ana", "preciso de um recibo da Ana", "imprime o recibo da Ana"])("%s abre o Comprovante buscando Ana", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "comprovante", busca: "Ana" });
+  });
+  it("gera comprovante sem nome abre a página", () => {
+    expect(interpretar("gera comprovante")).toEqual({ tipo: "navegar", pagina: "comprovante" });
+    expect(interpretar("gera o recibo da Ana Júlia")).toEqual({ tipo: "navegar", pagina: "comprovante", busca: "Ana Júlia" });
+  });
+  it.each(["gera o relatório financeiro", "me mostra o relatório", "puxa o relatório do mês", "gera o relatório"])("%s abre o relatório financeiro", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "relatorio financeiro" });
+  });
+  it("relatório/laudo de paciente com 'gera'/'faz' abre os documentos", () => {
+    expect(interpretar("gera o relatório da Ana")).toEqual({ tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" });
+    expect(interpretar("faz o laudo do João")).toEqual({ tipo: "abrir_aba_paciente", aba: "documentos", nome: "joao" });
+  });
+  it("'me mostra a Ana' abre a ficha; páginas continuam iguais", () => {
+    expect(interpretar("me mostra a Ana")).toEqual({ tipo: "abrir", nome: "ana" });
+    expect(interpretar("me abre o João")).toEqual({ tipo: "abrir", nome: "joao" });
+    expect(interpretar("me mostra os leads")).toEqual({ tipo: "navegar", pagina: "crm" });
+    expect(interpretar("me mostra meus dados")).toEqual({ tipo: "ajuda" });
+    expect(interpretar("manda o recibo pra Ana")).toEqual({ tipo: "ajuda" });
+  });
+});
