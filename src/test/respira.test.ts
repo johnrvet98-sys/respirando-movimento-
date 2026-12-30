@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { completarComandoRespira, entenderComando, exemplosParecidos, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { haQuantoTempo } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
@@ -2344,5 +2344,48 @@ describe("vistoria 30/12 07h: lembrar de ligar, dias que o paciente vem, cadastr
     ["Lembretes de amanhã", { tipo: "lembretes", data: "2026-12-31" }],
   ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
     expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
+});
+
+describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que vencem", () => {
+  it.each([
+    ["Passa o lead Ana para agendado", { tipo: "mover_lead", nome: "ana", etapa: "agendado" }],
+    ["Marca o lead Ana como perdido", { tipo: "mover_lead", nome: "ana", etapa: "perdido" }],
+    ["Põe o lead Joaquim em avaliação", { tipo: "mover_lead", nome: "joaquim", etapa: "avaliacao" }],
+    ["Passa o lead da Maria Silva pra perdido", { tipo: "mover_lead", nome: "maria silva", etapa: "perdido" }],
+    ["Passar a Ana para agendado", { tipo: "mover_lead", nome: "ana", etapa: "agendado" }],
+    ["Passa a Ana para sexta 10h", { tipo: "remarcar", nome: "ana", hora: "10:00" }],
+    ["Abre o calendário", { tipo: "navegar", pagina: "agenda" }],
+    ["Calendário de amanhã", { tipo: "agenda", data: "2026-12-31" }],
+    ["O que tem no calendário hoje?", { tipo: "agenda", data: "2026-12-30" }],
+    ["Quais mensalidades vencem essa semana?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Quais cobranças vencem amanhã?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["Mensalidades vencidas", { tipo: "fin_vencidas" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
+  const etapas = [
+    { nome: "Novo contato", tipo: "aberta", chave: "novo" },
+    { nome: "Em conversa", tipo: "aberta", chave: "qualificacao" },
+    { nome: "Avaliação agendada", tipo: "aberta", chave: "avaliacao_agendada" },
+    { nome: "Avaliação realizada", tipo: "aberta", chave: "avaliacao_realizada" },
+    { nome: "Plano apresentado", tipo: "aberta", chave: "proposta" },
+    { nome: "Fechou (paciente)", tipo: "ganho", chave: "ganho" },
+    { nome: "Perdido", tipo: "perdido", chave: "perdido" },
+  ];
+  it.each([
+    ["agendado", "Avaliação agendada"],
+    ["avaliacao", "Avaliação agendada"],
+    ["realizada", "Avaliação realizada"],
+    ["fechado", "Fechou (paciente)"],
+    ["virou paciente", "Fechou (paciente)"],
+    ["perdida", "Perdido"],
+    ["conversando", "Em conversa"],
+    ["proposta", "Plano apresentado"],
+  ])("etapa %s → %s", (dito, nome) => {
+    expect(acharEtapaCrm(dito, etapas)?.nome).toBe(nome);
+  });
+  it("etapa desconhecida não acha nada", () => {
+    expect(acharEtapaCrm("xyz", etapas)).toBeUndefined();
   });
 });

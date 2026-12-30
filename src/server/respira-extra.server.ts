@@ -1,7 +1,7 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
 import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
-import { PAGINAS_RESPIRA, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { PAGINAS_RESPIRA, acharEtapaCrm, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
 import { diasAte, fmtDate, fmtMoney, fmtTime, formatPhone, haQuantoTempo, localToISO, normalizePhoneBR, todayISO } from "@/lib/format";
 import {
@@ -710,7 +710,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         db.from("crm_etapas").select("id, nome, tipo, chave").order("ordem"),
       ]);
       const ets = (etapas ?? []) as { id: string; nome: string; tipo: string; chave: string | null }[];
-      const alvoEt = ets.find((e) => norm(e.nome) === i.etapa) ?? ets.find((e) => norm(e.nome).includes(i.etapa) || i.etapa.includes(norm(e.nome))) ?? ets.find((e) => i.etapa.split(" ").every((w) => norm(e.nome).includes(w)));
+      const alvoEt = acharEtapaCrm(i.etapa, ets);
       if (!alvoEt) return { texto: `Não achei a etapa “${i.etapa}”. Etapas: ${ets.map((e) => e.nome).join(", ")}.`, sugestoes: ets.filter((e) => e.tipo === "aberta").slice(0, 4).map((e) => `Mover ${nomeOriginal(texto, i.nome)} para ${e.nome}`) };
       if (alvoEt.tipo === "perdido") return { texto: "Para marcar como perdido é preciso escolher o motivo. Faça pelo CRM.", sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
       const ls = ((leads ?? []) as { id: string; nome: string; etapa_id: string }[]).filter((l) => i.nome.split(" ").every((w) => norm(l.nome).split(" ").some((n) => n.startsWith(w))));

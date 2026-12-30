@@ -598,6 +598,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "quantas pessoas vêm amanhã?", "quantas pessoas tem hoje?": o mesmo que "quantos pacientes…" (antes procurava o paciente "quantas pessoas")
   const t = quemFez(norm(texto).replace(/^(?:respira )?quant[oa]s pessoas\b/, "quantos pacientes").replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
     .replace(/\balun[oa]s\b/g, "pacientes")
+    // "abre o calendário", "calendário de amanhã", "o que tem no calendário hoje?": o mesmo que a agenda (antes
+    // procurava um paciente chamado "calendario" ou dava "não entendi")
+    .replace(/\bo calendario\b/g, "a agenda").replace(/\b(d|n)o calendario\b/g, "$1a agenda").replace(/\bcalendario\b/g, "agenda")
     // "nova aluna Júlia sexta 9h", "aluno novo Pedro amanhã": o mesmo que paciente novo (antes "não entendi")
     .replace(/\b(novo|nova) alun[oa]\b/g, "$1 paciente").replace(/\balun[oa] (novo|nova)\b/g, "paciente $1")
     .replace(/\bpacientes com (?:sessao|sessoes|atendimento|atendimentos|consulta|consultas|horario|horarios|aula|aulas)\b/g, "pacientes agendados")
@@ -634,6 +637,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   const atraso = /^(?!(?:quem|alguem|algum|alguma|tem|ha|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
   if (atraso && !/\b(?:avisou|disse|falou|mandou)$/.test(atraso[1])) return { tipo: "consultar_paciente", nome: atraso[1] };
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
+  // "passa o lead Ana para agendado", "marca o lead Ana como perdido", "põe o lead Joaquim em avaliação": com a palavra
+  // "lead" é sempre mudar a etapa no CRM (com Confirmar). Antes "passa" virava REMARCAR a Ana e "marca ... como perdido"
+  // abria o cartão de AGENDAR o paciente "ana perdido".
+  const leadEtapa = /^(?:(?:pass(?:ar|e|a)|marc(?:ar|e|a)|mov(?:er|e|a)|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)|p(?:or|oe|onha)|joga|jogue|jogar) )?(?:o |a )?lead (?:d[oa] )?([a-z][a-z ]*?) (?:para|pra|como|em|na etapa|na coluna) (?:a |o |etapa |coluna )?([a-z][a-z ]*)$/.exec(semPrefixo);
+  if (leadEtapa && !extrairHora(t) && !/\b(?:hoje|amanha|ontem|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(leadEtapa[2])) {
+    const nomeLead = limparNome(leadEtapa[1], []);
+    if (nomeLead) return { tipo: "mover_lead", nome: nomeLead, etapa: leadEtapa[2].trim() };
+  }
   if (/^(?:(?:tem|temos|ha|chegou|chegaram|algum|alguma) )?(?:(?:novos?|novas?) )?(?:agendamentos?|marcac\w*|solicitac\w*|reservas?)\b/.test(semPrefixo)
     && /\b(?:online|site|internet|pendentes?|aguardando|esperando aprovacao)\b/.test(semPrefixo)
     && !/\b(?:agend(?:ar|e|a)|marc(?:ar|e|a)|aprov(?:ar|e|a))\b/.test(semPrefixo)) {
@@ -765,7 +776,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (new RegExp(`^(?:(?:as|os) )?(?:contas?|boletos?|despesas?)(?: (?:da clinica|a pagar))? (?:que )?${venceVerbo}${quandoVence}`).test(semPrefixo)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
-  const vencComData = new RegExp(`^(?:(?:o que|quem|que|quais|qual) ${venceVerbo}|(?:os )?vencimentos?|(?:as |os )?(?:mensalidades?|pacotes?|planos?|cobrancas?) (?:que )?${venceVerbo}|quem (?:paga|pagam|vai pagar|vao pagar|tem que pagar|tem (?:pra|para) pagar|precisa pagar)|(?:as )?cobrancas?|(?:o que|quanto) (?:eu )?(?:tenho|temos|tem|vou ter|vamos ter) (?:pra|para|a) receber)${quandoVence}`).exec(semPrefixo);
+  const vencComData = new RegExp(`^(?:(?:o que|quem|que|quais|qual) ${venceVerbo}|(?:os )?vencimentos?|(?:(?:as|os|quais|que|quais as|quais os) )?(?:mensalidades?|pacotes?|planos?|cobrancas?) (?:que )?${venceVerbo}|quem (?:paga|pagam|vai pagar|vao pagar|tem que pagar|tem (?:pra|para) pagar|precisa pagar)|(?:as )?cobrancas?|(?:o que|quanto) (?:eu )?(?:tenho|temos|tem|vou ter|vamos ter) (?:pra|para|a) receber)${quandoVence}`).exec(semPrefixo);
   if (vencComData) {
     const semData = !/ (?:hoje|amanha|semana|mes|dia)$/.test(semPrefixo);
     if (semData && /^(?:quem (?:tem que|tem (?:pra|para)|precisa) pagar|(?:o que|quanto) .* receber)$/.test(semPrefixo)) return { tipo: "fin_nao_pagou" };
@@ -995,6 +1006,26 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
 
 // "atestado da Ana" → "Atestado": o tipo de documento pedido, com o nome usado em "+ Emitir documento…"
 // (aba Documentos do paciente). null quando o texto não cita um tipo.
+// Acha a etapa do CRM pelo que foi dito: "agendado" acha "Avaliação agendada", "fechado"/"ganho"/"virou paciente"
+// acham "Fechou (paciente)", "perdida"/"desistiu" acham "Perdido", "conversando" acha "Em conversa". Antes só aceitava
+// o nome quase exato, e "mover o lead Ana para agendado" (até o exemplo sugerido) respondia "Não achei a etapa".
+export function acharEtapaCrm<E extends { nome: string; tipo: string; chave?: string | null }>(etapa: string, etapas: E[]): E | undefined {
+  const alvo = norm(etapa).replace(/^(?:a|o|etapa|coluna) /, "");
+  if (!alvo) return undefined;
+  const nomes = etapas.map((e) => ({ e, n: norm(e.nome) }));
+  const direto = nomes.find((x) => x.n === alvo) ?? nomes.find((x) => x.n.includes(alvo) || alvo.includes(x.n));
+  if (direto) return direto.e;
+  // a chave interna da etapa ("proposta", "qualificacao") também vale
+  const porChave = etapas.find((e) => e.chave && norm(e.chave.replace(/_/g, " ")) === alvo);
+  if (porChave) return porChave;
+  if (/^(?:ganh\w*|fech\w*|conclu\w*|convert\w*|(?:virou )?paciente|matricul\w*)$/.test(alvo)) return etapas.find((e) => e.tipo === "ganho");
+  if (/^(?:perd\w*|desist\w*)$/.test(alvo)) return etapas.find((e) => e.tipo === "perdido");
+  const radical = (w: string) => w.slice(0, Math.min(w.length, 5));
+  const palavras = alvo.split(" ").filter((w) => w.length >= 3 && !/^(?:de|da|do|em|na|no|para|pra)$/.test(w));
+  if (!palavras.length) return undefined;
+  return nomes.find((x) => palavras.every((w) => x.n.split(" ").some((p) => p.startsWith(radical(w)))))?.e;
+}
+
 export function tipoDocumentoPedido(texto: string): string | null {
   const t = norm(texto);
   if (/\bdeclaracao\b|\batestado de comparecimento\b/.test(t)) return "Declaração de comparecimento";
