@@ -167,15 +167,18 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
-  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedido)
-    || /^(?:novo|fazer|faca|fazer um) cadastro$/.test(pedido)
+  // "cadastrar paciente Maria Silva 31 99999-8888", "cadastra a Maria telefone 3199…": o telefone no fim não atrapalha
+  // (antes "não entendi" ou procurava o telefone do paciente "cadastra maria")
+  const pedidoCad = !/^cadastr(?:ar|e|a)\b/.test(pedido) ? pedido : pedido.replace(/(?: (?:com )?(?:o )?(?:telefone|tel|fone|celular|whatsapp|whats|zap|numero))? \+?\d[\d ]{7,}\d$/, "").trim();
+  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? (?:paciente|cadastro|aluno|aluna)(?! d[aoe] )(?: [a-z]+)*$/.test(pedidoCad)
+    || /^(?:novo|fazer|faca|fazer um) cadastro$/.test(pedidoCad)
     // "novo paciente", "nova aluna" sozinhos (sem data/hora): também levam ao botão "Novo paciente"
-    || /^(?:(?:um|uma) )?(?:(?:novo|nova) (?:paciente|aluno|aluna)|(?:paciente|aluno|aluna) (?:novo|nova))$/.test(pedido)
-    || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedido)) {
+    || /^(?:(?:um|uma) )?(?:(?:novo|nova) (?:paciente|aluno|aluna)|(?:paciente|aluno|aluna) (?:novo|nova))$/.test(pedidoCad)
+    || /^cadastr(?:ar|e|a) (?:a |o )?[a-z]+(?: [a-z]+)*$/.test(pedidoCad)) {
     // "cadastra a Ana Souza", "cadastrar paciente Maria Lima": guarda o nome dito para já sugerir o agendamento
     // (antes respondia só "abra Pacientes", sem o nome)
     const verbo = /^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?=\s|$)/;
-    const nome = !verbo.test(pedido) ? "" : pedido
+    const nome = !verbo.test(pedidoCad) ? "" : pedidoCad
       .replace(verbo, "")
       .replace(/^(?:\s+(?:um|uma|o|a|novo|nova|paciente|cadastro|aluno|aluna|pra mim|para mim)(?=\s|$))+/, "")
       .replace(/\s+(?:pra mim|para mim|novo|nova)$/, "")
@@ -827,6 +830,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(temMarcado, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "que dias a Ana vem?", "em que dias o Joaquim faz pilates?", "qual dia da semana a Ana vem?": próximos
+  // atendimentos do paciente (só leitura; antes "não entendi")
+  const diasQueVem = /^(?:em )?(?:que|quais|qual|quais sao os) (?:dias?|dias? da semana|horarios?) (?:que )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vem|vai vir|costuma vir|faz|tem|treina)(?: (?:pilates|fisioterapia|fisio|rpg|aula|aulas|sessao|sessoes|consulta|atendimento|aqui|na clinica))?$/.exec(t)?.[1];
+  if (diasQueVem && !/(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica|todos?|pacientes|alunos)/.test(diasQueVem)) {
+    const prof = acharNaLista(diasQueVem, ctx.profissionais);
+    const n = prof ? null : limparNome(diasQueVem, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   // "quantos pacientes atendi esse mês?", "quantos pacientes em dezembro?": o mesmo (antes só a agenda de hoje)
   // "quantos atendimentos fizemos esse mês?", "agenda deste mês", "atendimentos do mês passado": o mês inteiro
   // (a resposta vira um resumo com totais). Antes mostrava só a agenda de hoje, e "agenda deste mês" abria o
@@ -1033,6 +1044,7 @@ export const EXEMPLOS = [
   "Adiar Ana Silva para segunda",
   "Bota a Ana amanhã às 15h",
   "Coloca a Ana às 10 amanhã",
+  "Que dias a Ana vem?",
   "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
@@ -1259,6 +1271,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\blink\b/.test(t) && (/\b(agend\w*|mand\w*|envi\w*|pass\w*)\b/.test(t) || /^(?:o )?link (?:de agendamento )?(?:d[ao]|pr[ao]|para(?: a| o)?) \w/.test(t) && !/^(?:o )?link (?:de agendamento )?(?:d[ao]|pr[ao]|para(?: a| o)?) (?:site|agenda|sistema|clinica|instagram|whatsapp|zap|pagina|app|aplicativo|formulario|google|maps|endereco|pix)\b/.test(t))) {
     const n = nome(/\b(link|agendamento|agendar|agenda|online|mand\w*|envi\w*|pass\w*)\b/g);
     if (n || /\b(agend\w*|mand\w*|envi\w*)\b/.test(t)) return { tipo: "link", nome: n };
+  }
+  // "me lembra de ligar pra Ana amanhã", "lembrete pra amanhã ligar pra Ana", "lembrar de retornar o Joaquim": a Respira
+  // não guarda lembretes pessoais; mostra o contato com o botão Ligar (só leitura). Antes preparava o lembrete de
+  // WhatsApp para um paciente "ligar ana" ou para todos os pacientes de amanhã.
+  const lembrarLigar = /^(?:(?:me |nos )?(?:lembr(?:ar|a|e)|lembretes?)(?: (?:me|pra mim|para mim))?(?: (?:pra|para) (?:hoje|amanha|depois de amanha))?(?: (?:de|pra|para|que (?:tenho|preciso) (?:de )?))? )(?:ligar|telefonar|retornar(?: a ligacao)?) (?:(?:pra|para|pro|ao|a|o|à) )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:hoje|amanha|depois de amanha|(?:de |a |à )?(?:manha|tarde|noite)|mais tarde|(?:na |no )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)?))*$/.exec(t)?.[1];
+  if (lembrarLigar && !/(?:todos|todas|todo mundo|pacientes|alunos|leads?|clinica|eu|mim|voce|quem)/.test(lembrarLigar)) {
+    const n = limparNome(lembrarLigar, []);
+    if (n) return { tipo: "telefone", nome: n };
   }
   // "lembretes de amanhã", "quem recebe lembrete amanhã?": prepara o envio (sempre pelo cartão de Confirmar,
   // que mostra quem recebe e quem fica de fora); antes não era entendido

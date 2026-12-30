@@ -2329,3 +2329,20 @@ describe("vistoria 30/12 06h: coloca/põe/inclui com 'às 10' ou só com o dia",
     expect(entenderComando(texto, "2026-12-30", { servicos: [], profissionais: [] })).not.toMatchObject({ tipo: "agendar" });
   });
 });
+
+describe("vistoria 30/12 07h: lembrar de ligar, dias que o paciente vem, cadastro com telefone", () => {
+  it.each([
+    ["Me lembra de ligar pra Ana amanhã", { tipo: "telefone", nome: "ana" }],
+    ["Lembrete pra amanhã ligar pra Ana", { tipo: "telefone", nome: "ana" }],
+    ["Lembrar de retornar o Joaquim", { tipo: "telefone", nome: "joaquim" }],
+    ["Que dias a Ana vem?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Em que dias o Joaquim faz pilates?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["Qual dia da semana a Ana vem?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Cadastrar paciente Maria Silva 31 99999-8888", { tipo: "cadastrar_paciente", nome: "maria silva" }],
+    ["Cadastra a Maria Silva telefone 31999998888", { tipo: "cadastrar_paciente", nome: "maria silva" }],
+    ["Mandar lembrete pra Ana", { tipo: "lembretes", nome: "ana" }],
+    ["Lembretes de amanhã", { tipo: "lembretes", data: "2026-12-31" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
+});

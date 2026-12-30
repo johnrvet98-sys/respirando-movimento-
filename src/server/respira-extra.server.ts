@@ -478,12 +478,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const digitos = (data?.telefone ?? "").replace(/\D/g, "");
       const ligar = data?.telefone_e164 ? { rotulo: "Ligar", url: `tel:+${data.telefone_e164}` } : digitos.length >= 10 ? { rotulo: "Ligar", url: `tel:${digitos}` } : null;
       const whats = data?.telefone_e164 ? { rotulo: "Abrir no WhatsApp", url: `https://wa.me/${data.telefone_e164}` } : null;
-      const pediuLigar = /^\s*(?:respira[, ]+)?(?:lig|telefon)/i.test(texto);
+      // "me lembra de ligar pra Ana": não há lembrete pessoal; o contato vem com o botão Ligar primeiro
+      const lembrarLigar = /\blembr\S*\b.*\b(?:ligar|telefonar|retornar)\b/i.test(texto);
+      const pediuLigar = lembrarLigar || /^\s*(?:respira[, ]+)?(?:lig|telefon)/i.test(texto);
       links.unshift(...[pediuLigar ? ligar : whats, pediuLigar ? whats : ligar].filter((l): l is { rotulo: string; url: string } => !!l));
       // "mensagens da Ana", "a Ana recebeu o lembrete?": o histórico das conversas fica na página WhatsApp
-      const pediuConversa = /mensage|conversa|lembrete|recado|recebeu|respondeu|\bviu\b|\bleu\b/i.test(texto);
+      const pediuConversa = !lembrarLigar && /mensage|conversa|lembrete|recado|recebeu|respondeu|\bviu\b|\bleu\b/i.test(texto);
       if (pediuConversa) links.push({ rotulo: "Abrir página WhatsApp", para: "/whatsapp" });
-      const dica = pediuConversa ? "\nO histórico de mensagens e lembretes enviados fica na página WhatsApp." : "";
+      const dica = lembrarLigar
+        ? "\nAinda não guardo lembretes pessoais (não anotei nada). O botão Ligar já está aqui embaixo."
+        : pediuConversa ? "\nO histórico de mensagens e lembretes enviados fica na página WhatsApp." : "";
       return { texto: (tel ? `${p.nome}: ${formatPhone(tel)}${data?.email ? `\n${data.email}` : ""}` : `${p.nome} não tem telefone cadastrado.`) + dica, sugestoes: [], links };
     }
     case "abrir": {
