@@ -711,6 +711,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const nomeLead = limparNome(leadEtapa[1], []);
     if (nomeLead) return { tipo: "mover_lead", nome: nomeLead, etapa: leadEtapa[2].trim() };
   }
+  // "passa a Maria para a etapa agendado", "muda a Maria para convertido no funil", "coloca a Maria em agendado no CRM":
+  // sem a palavra "lead", mas com "etapa"/"coluna" ou terminando em "no CRM"/"no funil", também é mudar a etapa (com
+  // Confirmar). Antes viravam REMARCAR a Maria, "não entendi" ou o cartão de AGENDAR "coloca maria crm".
+  const etapaSemLead = /^(?:pass(?:ar|e|a)|mov(?:er|e|a)|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)|p(?:or|oe|onha)|joga|jogue|jogar) (?:o |a )?(?:paciente |contato )?(?:d[oa] )?([a-z][a-z ]*?) (?:para|pra|em|na|como) (?:a |o )?(?:(etapa|coluna) )?([a-z][a-z ]*?)( (?:no|do|na) (?:crm|funil|kanban))?$/.exec(semPrefixo);
+  if (etapaSemLead && (etapaSemLead[2] || etapaSemLead[4]) && !extrairHora(t) && !extrairData(t, hoje)) {
+    const nomeLead = limparNome(etapaSemLead[1], []);
+    if (nomeLead && etapaSemLead[3]) return { tipo: "mover_lead", nome: nomeLead, etapa: etapaSemLead[3].trim() };
+  }
   if (/^(?:(?:tem|temos|ha|chegou|chegaram|algum|alguma) )?(?:(?:novos?|novas?) )?(?:agendamentos?|marcac\w*|solicitac\w*|reservas?)\b/.test(semPrefixo)
     && /\b(?:online|site|internet|pendentes?|aguardando|esperando aprovacao)\b/.test(semPrefixo)
     && !/\b(?:agend(?:ar|e|a)|marc(?:ar|e|a)|aprov(?:ar|e|a))\b/.test(semPrefixo)) {
@@ -1033,6 +1041,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // (antes "agenda vazia amanhã" abria o cartão de AGENDAR um paciente chamado "vazia")
   // "a agenda tá cheia amanhã?", "a tarde de sexta está lotada?", "a agenda da Carla está livre?": horários livres
   // (antes "a agenda tá cheia amanhã?" abria o cartão de AGENDAR um paciente chamado "cheia")
+  // "que horas acaba/termina meu dia?", "que horas começa amanhã?", "quem é o último de hoje?": mostra a agenda do
+  // dia (antes buscava a paciente "acaba meu"/"comeca" ou dava "não entendi"). Só leitura.
+  if (/^(?:a )?(?:que horas|quando) (?:acaba|termina|comeca|encerra|fecha|abre)(?: (?:o |a )?(?:meu|minha|nosso|nossa)?(?: ?(?:dia|agenda|expediente|atendimento|trabalho)))?(?: (?:de |d[ao] )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))?$/.test(t)
+    || /^quem (?:e|vai ser|sera) (?:o |a )?(?:ultim|primeir)[oa](?: (?:de |d[ao] )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))?$/.test(t)) {
+    return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda };
+  }
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)
     // "quais horários tem amanhã de manhã?", "que horários temos na sexta?", "quais horários sobram hoje à tarde?":
     // horários livres (antes "não entendi"). Só com dia/turno depois; "quais horários tem a Ana?" não entra aqui.

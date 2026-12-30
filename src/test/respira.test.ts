@@ -2515,3 +2515,22 @@ describe("vistoria 30/12 14h: parabéns, desde quando é paciente e despesas fal
     expect(interpretar("Manda parabéns pra todos").tipo).not.toBe("mensagem");
   });
 });
+
+describe("vistoria 30/12 15h: etapa do CRM sem a palavra lead e início/fim do dia", () => {
+  it.each([
+    ["Passa a Maria para a etapa agendado", { tipo: "mover_lead", nome: "maria", etapa: "agendado" }],
+    ["Muda a Maria para convertido no funil", { tipo: "mover_lead", nome: "maria", etapa: "convertido" }],
+    ["Coloca a Maria em agendado no CRM", { tipo: "mover_lead", nome: "maria", etapa: "agendado" }],
+    ["Joga a Maria pra coluna perdido", { tipo: "mover_lead", nome: "maria", etapa: "perdido" }],
+    ["Mova a Maria para agendado no CRM", { tipo: "mover_lead", nome: "maria", etapa: "agendado" }],
+    ["Passa a Ana para sexta", { tipo: "remarcar", nome: "ana", data: "2026-12-18" }],
+    ["Que horas acaba meu dia?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["A que horas termina meu dia?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Que horas começa amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["Quem é o último de hoje?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Quem vai ser o primeiro amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+    ["Que horas a Ana vem?", { tipo: "consultar_paciente", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
