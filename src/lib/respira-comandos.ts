@@ -98,8 +98,11 @@ type PaginaRespira = keyof typeof PAGINAS_RESPIRA;
 type AbaPaciente = "evolucoes" | "documentos" | "avaliacoes" | "financeiro" | "plano";
 
 // "mudar o número da Ana para …" e "novo telefone da Ana 31 9…" também atualizam (antes buscava o paciente "mudar ana")
-const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar|novo) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp|numero)(?:$| )/;
-const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mude|mudar|novo)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp|n[uú]mero)(?:$|\s+)/iu;
+// "muda o telefone/whats/zap da Ana pra ..." (antes "muda" virava parte do nome e só mostrava o telefone)
+const ATUALIZAR_TELEFONE = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mud(?:e|a|ar)|novo) (?:o )?(?:numero (?:de )?)?(?:telefone|celular|whatsapp|whats|zap|fone|numero)(?:$| )/;
+const ATUALIZAR_TELEFONE_ORIGINAL = /^(?:atualiz(?:ar|e|a)|troc(?:ar|que|a)|alter(?:ar|e|a)|corrig(?:ir|e)|corrija|mud(?:e|a|ar)|novo)\s+(?:o\s+)?(?:n[uú]mero\s+(?:de\s+)?)?(?:telefone|celular|whatsapp|whats|zap|fone|n[uú]mero)(?:$|\s+)/iu;
+// "o telefone da Ana mudou para 31...", "o número novo da Ana é 31...", "o zap da Ana agora é 31...": telefone novo
+const TELEFONE_MUDOU = /^(?:o\s+)?(?:n[uú]mero|telefone|celular|whatsapp|whats|zap|fone)\s+(?:novo\s+)?d[aoe]\s+(?:paciente\s+)?(.+?)\s+(?:mudou\s+(?:para|pra)|agora\s+[eé]|(?:novo\s+)?[eé]|passou\s+a\s+ser)\s*:?\s+(\+?\(?\d[\d() .-]{7,}\d)[.!?]*$/iu;
 const NUMERO_DIGITADO = /^[+() .\d-]+$/;
 
 function comandoInterno(original: string, t: string, hoje?: string): Intencao | null {
@@ -194,6 +197,11 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
       .replace(/\s+(?:pra mim|para mim|novo|nova)$/, "")
       .trim();
     return nome && nome.split(" ").length <= 4 ? { tipo: "cadastrar_paciente", nome } : { tipo: "cadastrar_paciente" };
+  }
+
+  const mudou = TELEFONE_MUDOU.exec(original.trim().replace(/^(?:respira[, ]+)?/iu, ""));
+  if (mudou?.[1] && mudou[2] && mudou[1].split(/\s+/).length <= 4) {
+    return { tipo: "atualizar_telefone", nome: norm(mudou[1]), telefone: mudou[2].trim() };
   }
 
   if (ATUALIZAR_TELEFONE.test(pedido)) {

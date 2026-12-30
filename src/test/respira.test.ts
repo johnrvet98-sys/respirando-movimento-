@@ -2593,3 +2593,25 @@ describe("vistoria 30/12 17h: WhatsApp sozinho", () => {
     expect(interpretar("WhatsApp da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
   });
 });
+
+describe("vistoria 30/12 18h: mudar telefone com muda/whats/zap e frases de mudança", () => {
+  it.each([
+    ["Muda o telefone da Ana para 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["muda o whats da Ana pra 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["Muda o zap da Ana", { tipo: "atualizar_telefone", nome: "ana", telefone: null }],
+    ["O telefone da Ana mudou para 31999998888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31999998888" }],
+    ["O número novo da Ana é 31 99999-8888", { tipo: "atualizar_telefone", nome: "ana", telefone: "31 99999-8888" }],
+    ["O zap da Maria Souza agora é (31) 99999-8888", { tipo: "atualizar_telefone", nome: "maria souza", telefone: "(31) 99999-8888" }],
+    ["Respira, o celular do João passou a ser 31988887777", { tipo: "atualizar_telefone", nome: "joao", telefone: "31988887777" }],
+  ] as const)("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual(esperado);
+  });
+  it("consultas e remarcação continuam como antes", () => {
+    expect(interpretar("Qual o telefone da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+    expect(interpretar("Zap da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+    expect(interpretar("Muda o horário da Ana para 15h")).toMatchObject({ tipo: "remarcar", nome: "ana", hora: "15:00" });
+  });
+  it("responder só com o número completa a troca", () => {
+    expect(completarComandoRespira("31999998888", "Muda o zap da Ana")).toBe("Atualizar telefone de ana para 31999998888");
+  });
+});

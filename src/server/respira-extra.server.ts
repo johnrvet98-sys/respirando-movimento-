@@ -187,7 +187,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     }
     case "atualizar_telefone": {
       if (!i.nome) return { texto: "Informe o nome do paciente. Por exemplo, “Atualizar telefone de Ana Silva”.", sugestoes: [] };
-      if (!i.telefone) return { texto: "Qual é o novo telefone? Responda com DDD e número.", sugestoes: [] };
+      if (!i.telefone) {
+        // cita o paciente na pergunta ("Qual é o novo telefone de Ana Silva?") para a pessoa saber de quem está falando
+        const quem = i.nome.split(" ").map((p) => (["da", "de", "do", "das", "dos", "e"].includes(p) ? p : p.charAt(0).toUpperCase() + p.slice(1))).join(" ");
+        return { texto: `Qual é o novo telefone de ${quem}? Responda com DDD e número, por exemplo (31) 99999-0000.`, sugestoes: [] };
+      }
       const telefone = /^[+() .\d-]+$/.test(i.telefone) ? normalizePhoneBR(i.telefone) : null;
       if (!telefone || !/^55[1-9]\d{9,10}$/.test(telefone)) {
         return { texto: "Informe um telefone brasileiro com DDD no comando. Por exemplo, “Atualizar telefone de Ana Silva para (31) 99999-0000”.", sugestoes: [] };
