@@ -210,6 +210,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|acess(?:e|ar)|ir para|va para) )?(?:as? |os? )?(?:configurac\w*|ajustes|config|conexao|status|qr ?code|qr|codigo qr) (?:do |da |de )?(?:whatsapp|whats|zap)$|^(?:conectar|reconectar|conecte|reconecte|conecta|reconecta) (?:o )?(?:whatsapp|whats|zap)$|^(?:o )?(?:whatsapp|whats|zap) (?:esta |ta )?(?:conectado|desconectado|caiu|caido|fora do ar|offline|online)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "whatsapp" };
   }
+  // "mostra os leads", "me mostra o funil": página do CRM (antes "não entendi"; "mostra" não entra na regra geral abaixo)
+  if (/^(?:me )?mostra (?:os |meus |o |todos os )?(?:leads?|funil(?: de vendas)?)$/.test(pedido)) return { tipo: "navegar", pagina: "crm" };
   const destino = /^(?:abra|abrir|abre|mostrar|mostre|veja|ver|acesse|acessar|ir para|va para|me (?:leve|leva) para) (?:os? |as? )?(.+)$/.exec(pedido)?.[1];
   if (destino) {
     const assistente = /^(acompanhamento(?: funcional)?|relatos do portal|plano de exercicios|prescricao(?: de exercicios)?|mapa corporal|escalas e medidas) d[aoe] (?:paciente )?(.+)$/.exec(destino);
@@ -236,7 +238,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes|cadastros?)$/.test(destino)) return { tipo: "navegar", pagina: "pacientes" };
     if (/^(?:conversas?|mensagens(?: nao lidas)?|conversas do whatsapp|zap)$/.test(destino)) return { tipo: "navegar", pagina: "whatsapp" };
     // "mostrar leads", "abrir o funil": página do CRM (antes "não entendi")
-    if (/^(?:leads?|funil(?: de vendas)?|contatos do crm|oportunidades)$/.test(destino)) return { tipo: "navegar", pagina: "crm" };
+    // "mostra os leads", "ver meus leads": com artigo também (antes "não entendi")
+    if (/^(?:(?:os|meus|todos os) )?(?:leads?|funil(?: de vendas)?|contatos do crm|oportunidades)$/.test(destino)) return { tipo: "navegar", pagina: "crm" };
     // "abrir meu perfil" abria a ficha de um paciente chamado "meu"; "abrir configurações" não era entendido
     if (/^(?:ajustes|configuracao|config)$/.test(destino)) return { tipo: "navegar", pagina: "configuracoes" };
     if (/^(?:perfil|minha conta|meus dados)$/.test(destino)) return { tipo: "navegar", pagina: "meu perfil" };
@@ -901,7 +904,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // a Respira não desmarca em massa. Antes abria o cartão de desmarcar um paciente chamado "mundo"/"agenda"/"tudo"
     // (ou sem nome). Agora explica e oferece mostrar quem está marcado.
     if (/^(?:(?:pode|preciso|quero|vou) )?(?:cancel\w*|desmarc\w*) (?:(?:a |o )?(?:agenda|dia)(?: toda| inteira| inteiro)?|todo mundo|todos|todas|tudo|geral|os pacientes|as sessoes|os atendimentos|os horarios)\b/.test(t)
-      && !/\b(?:quem|quant\w*|quais)\b/.test(t)) {
+      && !/\b(?:quem|quant\w*|quais)\b/.test(t)
+      // "cancela todos os horários da Ana": é de UM paciente, segue para o cartão de desmarcar a Ana
+      // (antes respondia que não desmarca em massa)
+      && !/\b(?:todos|todas|tudo|os horarios|as sessoes|os atendimentos) d[aoe] (?!(?:hoje|amanha|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b)[a-z]/.test(t)) {
       return data ? { tipo: "bloquear_agenda", data: data.data } : { tipo: "bloquear_agenda" };
     }
     return { tipo: "cancelar", nome: nomeLimpo(/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/g), data: data?.data ?? null };
@@ -1091,6 +1097,8 @@ export const EXEMPLOS = [
   "O pacote da Alice acabou?",
   "Quais pacientes estão com o pacote acabando?",
   "Quanto caiu no pix hoje?",
+  "Confirmar presenças de amanhã",
+  "Qual paciente mais faltou?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1501,7 +1509,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "pacientes faltosos", "quem mais falta?", "quem falta muito": faltas dos últimos 30 dias (ou do período citado).
   // Antes abria o cartão de MARCAR FALTA para um paciente inexistente.
-  if (/\bfaltos[oa]s?\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
+  // "qual paciente mais faltou?", "quais alunos faltam muito?": mesma lista (antes mostrava a última vinda do paciente "mais")
+  if (/\bfaltos[oa]s?\b|^(?:qual|quais|quem sao)(?: (?:o|os|a|as))? (?:pacientes?|alunos?|alunas?)(?: que)? (?:mais (?:falta|faltou|faltam|faltaram)|falta(?:m)? (?:muito|mais|demais))\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
     return { tipo: "faltas", ...p };
   }
@@ -1551,7 +1560,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "confirmar amanhã", "confirmar todos de amanhã": sem paciente, mostra quem falta confirmar no dia
   // (antes abria o cartão de Confirmar pedindo "Qual paciente?")
-  if (/^(?:confirm(?:ar|e|a))\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t) && !nome(/\b(confirm\w*|tud[oa]|geral)\b/g)) {
+  if (/^(?:confirm(?:ar|e|a))\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t) && !nome(/\b(confirm\w*|tud[oa]|geral|(?:as |os )?(?:presencas?|sessoes|atendimentos|agendamentos|consultas|horarios|pacientes))\b/g)) {
+    // "confirmar presenças de amanhã", "confirmar as sessões de hoje": também é a lista do dia
+    // (antes abria o cartão de Confirmar para um paciente chamado "presenças")
     return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
   }
   if (/\bconfirm\w*\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t)) return { tipo: "status", status: "confirmado", nome: nome(/\bconfirm\w*\b/g), data: data?.data ?? null };

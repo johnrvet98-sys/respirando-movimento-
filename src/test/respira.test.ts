@@ -2250,3 +2250,25 @@ describe("vistoria 30/12 02h: avisar paciente, quem está na clínica, relatóri
     expect(completarComandoRespira("não", "Avisa a Ana")).toBe("não");
   });
 });
+
+describe("vistoria 30/12 03h: cancelar tudo de um paciente, confirmar presenças, quem mais falta e mostrar leads", () => {
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Cancela todos os horários da Ana", { tipo: "cancelar", nome: "ana" }],
+    ["Desmarca todas as sessões do João Pedro", { tipo: "cancelar", nome: "joao pedro" }],
+    ["Cancela todos os horários de amanhã", { tipo: "bloquear_agenda", data: "2026-12-31" }],
+    ["Desmarca todo mundo de amanhã", { tipo: "bloquear_agenda", data: "2026-12-31" }],
+    ["Confirmar presenças de amanhã", { tipo: "nao_confirmados", data: "2026-12-31" }],
+    ["Confirmar as sessões de hoje", { tipo: "nao_confirmados", data: "2026-12-30" }],
+    ["Confirma a Ana de amanhã", { tipo: "status", status: "confirmado", nome: "ana", data: "2026-12-31" }],
+    ["Qual paciente mais faltou?", { tipo: "faltas", data: "2026-12-01", ate: "2026-12-30" }],
+    ["Quais alunos faltam muito?", { tipo: "faltas" }],
+    ["A Ana falta muito?", { tipo: "faltas", nome: "ana" }],
+    ["Mostra os leads", { tipo: "navegar", pagina: "crm" }],
+    ["Ver meus leads", { tipo: "navegar", pagina: "crm" }],
+    ["Mostra a agenda", { tipo: "agenda" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(ler(texto)).toMatchObject(esperado);
+  });
+});
