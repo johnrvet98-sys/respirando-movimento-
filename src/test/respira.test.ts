@@ -2418,4 +2418,27 @@ describe("vistoria 30/12 08h: lead para etapa, calendário, mensalidades que ven
   ] as [string, Partial<Intencao>][])("anotar: %s", (texto, esperado) => {
     expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
   });
+  // vistoria 30/12 11h: "quem falta hoje?", "falta alguém chegar?", "quantos faltam hoje?", "quem falta agendar?"
+  // são perguntas (antes abriam o cartão de MARCAR FALTA do paciente "quem"/"alguem chegar"/"quantos"/"quem agendar")
+  it.each([
+    ["quem falta hoje?", { tipo: "faltas", data: "2026-12-30", ate: "2026-12-30" }],
+    ["falta alguém hoje?", { tipo: "faltas", data: "2026-12-30" }],
+    ["quem falta ontem", { tipo: "faltas", data: "2026-12-29" }],
+    ["quem falta essa semana", { tipo: "faltas", data: "2026-12-24", ate: "2026-12-30" }],
+    ["quem falta amanhã?", { tipo: "agenda", data: "2026-12-31" }],
+    ["quem falta chegar?", { tipo: "agenda", data: "2026-12-30" }],
+    ["quem ainda falta chegar hoje", { tipo: "agenda", data: "2026-12-30" }],
+    ["falta alguém chegar?", { tipo: "agenda", data: "2026-12-30" }],
+    ["quem falta vir amanhã", { tipo: "agenda", data: "2026-12-31" }],
+    ["quantos faltam hoje?", { tipo: "agenda", data: "2026-12-30" }],
+    ["quem falta agendar?", { tipo: "inativos", dias: 30 }],
+    ["quem ainda falta marcar horário", { tipo: "inativos", dias: 30 }],
+    ["quem mais falta?", { tipo: "faltas", data: "2026-12-01" }],
+    ["quem falta confirmar amanhã", { tipo: "nao_confirmados", data: "2026-12-31" }],
+    ["quem falta pagar", { tipo: "fin_nao_pagou" }],
+    ["marca falta da Ana", { tipo: "status", status: "faltou", nome: "ana" }],
+    ["Ana falta hoje", { tipo: "status", status: "faltou", nome: "ana" }],
+  ] as [string, Partial<Intencao>][])("quem falta: %s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
 });

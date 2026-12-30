@@ -580,6 +580,29 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     if (dia > hoje && /\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(n)) dia = somaDias(dia, -7);
     return { tipo: "agenda", data: dia, ate: dia, profissional: null };
   }
+  // "quem falta chegar?", "quem ainda falta vir hoje?", "falta alguém chegar?", "quantos faltam hoje?": agenda do dia
+  // (só leitura). Antes abria o cartão de MARCAR FALTA para o paciente "quem chegar"/"alguem chegar"/"quantos".
+  if (/^(?:quem (?:ainda )?falta(?:m)?|(?:ainda )?falta alguem|quant[oa]s(?: pacientes)? (?:ainda )?falta(?:m)?) (?:vir|chegar)\b/.test(n)
+    || /^quant[oa]s(?: pacientes)? (?:ainda )?faltam(?: (?:hoje|agora|ainda|pra hoje|para hoje))?$/.test(n)) {
+    const d = extrairData(n, hoje)?.data ?? hoje;
+    return { tipo: "agenda", data: d, ate: d, profissional: null };
+  }
+  // "quem falta agendar?", "quem ainda falta marcar horário?": pacientes parados sem nada marcado (só leitura;
+  // antes abria o cartão de MARCAR FALTA do paciente "quem agendar")
+  if (/^quem (?:ainda )?falta (?:agendar|marcar|remarcar)(?: (?:horario|sessao|retorno|a proxima(?: sessao)?|de novo))?$/.test(n)) {
+    return { tipo: "inativos", dias: 30 };
+  }
+  // "quem falta hoje?", "falta alguém hoje?", "quem faltou alguém ontem?": lista de faltas do dia (só leitura).
+  // Antes abria o cartão de MARCAR FALTA para o paciente "quem"/"alguem".
+  {
+    const d = extrairData(n, hoje);
+    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim();
+    if (/^(?:quem falta|(?:tem |teve )?(?:falta|faltou) alguem|alguem falta)$/.test(resto)) {
+      // dia que ainda vai chegar ("quem falta amanhã?") não tem falta: mostra a agenda do dia
+      if (d && !d.semana && d.data > hoje) return { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
+      return { tipo: "faltas", ...periodoPassado(n, hoje, d) };
+    }
+  }
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
   // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
@@ -1142,6 +1165,7 @@ export const EXEMPLOS = [
   "Histórico da Alice",
   "Escrever evolução da Alice",
   "Anota a evolução do Joaquim",
+  "Quem falta chegar hoje?",
   "Prescrever exercícios para a Alice",
   "Fazer avaliação do Joaquim",
   "Endereço da Alice",
