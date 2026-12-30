@@ -617,8 +617,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     .replace(/^quem (?:atende|trabalha|(?:esta|ta) atendendo|vai atender)\b(?! agora\b)/, "agenda")
     // "bota a Ana amanhã às 15h", "coloca o Joaquim sexta 9h", "põe a Ana segunda 10h": é agendar (com Confirmar).
     // Só com hora no texto e sem falta/presença/lembrete/mensagem (esses seguem como antes).
-    .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha) /, (m: string, _i: number, str: string) =>
-      /\b\d{1,2}(?:h\d{0,2}|:\d{2}| ?horas?)\b/.test(str) && !/\b(?:falta|presenca|lembretes?|mensagens?|msg|etapa|lead|crm)\b/.test(str) ? "agendar " : m));
+    // "coloca a Ana às 10 amanhã", "põe a Ana amanhã às 10", "inclui a Ana sexta às 9": hora escrita só com "às"
+    // também vale (antes "não entendi"). "coloca a Ana sexta", "põe o Joaquim amanhã de manhã": com dia e sem hora
+    // também vira agendar, como "marca a Ana amanhã" (o cartão de Confirmar pede a hora).
+    .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha|inclu(?:i|a|ir)) /, (m: string, _i: number, str: string) =>
+      (/\b\d{1,2}(?:h\d{0,2}|:\d{2}| ?horas?)\b/.test(str) || /\bas \d{1,2}\b(?! (?:pacientes|sessoes|aulas|vezes|semanas|dias|reais)\b)/.test(str)
+        || /\b(?:hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(str)) &&
+      !/\b(?:ficha|prontuario|nota|observacao|evolucao|espera)\b/.test(str) && !/\b(?:falta|presenca|lembretes?|mensagens?|msg|etapa|lead|crm)\b/.test(str) ? "agendar " : m));
   // "agendamentos online", "agendamentos pendentes", "marcações pelo site", "tem agendamento online?": pedidos de
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   // "a Ana vai se atrasar", "o Joaquim avisou que vai atrasar 15 minutos", "a Ana tá atrasada": mostra o próximo
@@ -1027,6 +1032,7 @@ export const EXEMPLOS = [
   "Tirar Ana Silva da agenda amanhã",
   "Adiar Ana Silva para segunda",
   "Bota a Ana amanhã às 15h",
+  "Coloca a Ana às 10 amanhã",
   "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",

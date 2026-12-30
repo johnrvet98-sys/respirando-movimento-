@@ -2312,3 +2312,20 @@ describe("vistoria 30/12 05h: idade e plano do paciente", () => {
     expect(ler(texto)).not.toMatchObject({ tipo: "abrir_aba_paciente" });
   });
 });
+
+describe("vistoria 30/12 06h: coloca/põe/inclui com 'às 10' ou só com o dia", () => {
+  it.each([
+    ["Coloca a Ana às 10 amanhã", { tipo: "agendar", nome: "ana", data: "2026-12-31", hora: "10:00" }],
+    ["Põe a Ana amanhã às 10", { tipo: "agendar", nome: "ana", data: "2026-12-31", hora: "10:00" }],
+    ["Inclui a Ana sexta às 9", { tipo: "agendar", nome: "ana", hora: "09:00" }],
+    ["Coloca o João Pedro amanhã às 10", { tipo: "agendar", nome: "joao pedro", hora: "10:00" }],
+    ["Coloca a Ana sexta", { tipo: "agendar", nome: "ana", hora: null }],
+    ["Põe o Joaquim amanhã de manhã", { tipo: "agendar", nome: "joaquim", data: "2026-12-31" }],
+    ["Coloca falta na Ana hoje", { tipo: "status", status: "faltou", nome: "ana" }],
+  ] as [string, Partial<Intencao>][])("%s", (texto, esperado) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: ["Pilates"], profissionais: [] })).toMatchObject(esperado);
+  });
+  it.each(["Coloca na ficha da Ana: dor lombar hoje", "Coloca a Ana na lista de espera amanhã"])("%s não vira agendar", (texto) => {
+    expect(entenderComando(texto, "2026-12-30", { servicos: [], profissionais: [] })).not.toMatchObject({ tipo: "agendar" });
+  });
+});

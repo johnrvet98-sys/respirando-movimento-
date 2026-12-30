@@ -513,3 +513,9 @@
 - Melhoria: dois novos exemplos nas sugestões ("Qual o plano da Ana?", "Quantos anos tem a Ana?"), que aparecem quando a Respira não entende um pedido parecido.
 - Respira aprendeu: "Quantos anos tem a X?" / "A X tem quantos anos?" = abre a ficha (data de nascimento); "Plano/contrato da X", "Qual plano a X tem/faz?", "Qual pacote o X fechou?" = aba Financeiro da paciente (só leitura). "Plano de tratamento/exercícios da X" seguem nas abas clínicas; "Plano do Pilates"/"Planos da clínica" não viram paciente. 980 frases dos testes e exemplos comparadas antes/depois: nenhuma mudou.
 
+
+## 30/12/2026 06h (BRT)
+- Verificado: último commit (031768f) com CI e Publicar na Cloudflare verdes; WhatsApp online (uma queda rápida código 500 às 05h53, reconectou na hora — padrão conhecido); fila sem falhas e sem lembretes atrasados (285 pendentes = lembretes futuros); nenhuma mensagem de WhatsApp com falha nem conversa nas últimas 24h (sem leads aguardando); sem erros no Postgres; avisos do Supabase iguais aos anteriores (RLS sem política em 4 tabelas, funções security definer, proteção de senha vazada desligada).
+- Corrigido: "Coloca a Ana às 10 amanhã", "Põe a Ana amanhã às 10" e "Inclui a Ana sexta às 9" davam "não entendi" (o atalho só reconhecia hora escrita com "h" ou ":"); "Coloca a Ana na agenda amanhã às 10" mostrava a agenda em vez de agendar.
+- Melhoria: novo exemplo nas sugestões ("Coloca a Ana às 10 amanhã").
+- Respira aprendeu: "coloca/põe/bota/inclui a X às 10 (dia)" = agendar com Confirmar; "coloca a X sexta" / "põe o X amanhã de manhã" (com dia e sem hora) = cartão de agendar que pede a hora, igual a "marca a X amanhã". Falta, presença, lembrete, ficha e lista de espera não viram agendamento. 1852 frases dos testes e exemplos comparadas antes/depois: nenhuma mudou.
