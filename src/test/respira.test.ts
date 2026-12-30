@@ -2615,3 +2615,30 @@ describe("vistoria 30/12 18h: mudar telefone com muda/whats/zap e frases de muda
     expect(completarComandoRespira("31999998888", "Muda o zap da Ana")).toBe("Atualizar telefone de ana para 31999998888");
   });
 });
+
+describe("vistoria 30/12 19h: perguntas de volta/retorno e 'tá agendada?'", () => {
+  it.each([
+    ["Que dia a Ana volta?", "ana"],
+    ["Qual dia o João volta", "joao"],
+    ["Que dia a Ana vem de novo?", "ana"],
+    ["A Ana tá agendada?", "ana"],
+    ["A Ana está marcada essa semana?", "ana"],
+    ["O João tá marcado amanhã?", "joao"],
+    ["A Ana retorna quando?", "ana"],
+  ] as const)("%s consulta o paciente (antes abria AGENDAR ou 'não entendi')", (texto, nome) => {
+    expect(interpretar(texto)).toEqual({ tipo: "consultar_paciente", nome });
+  });
+  it("quem volta/retorna num dia mostra a agenda do dia", () => {
+    expect(interpretar("Quem volta amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+    expect(interpretar("quem retorna amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+  });
+  it("profissional 'está agendada amanhã?' mostra a agenda dela", () => {
+    const ctx = { servicos: [], profissionais: ["Carla"] };
+    expect(entenderComando("A Carla está agendada amanhã?", hoje, ctx)).toMatchObject({ tipo: "agenda", profissional: "Carla", data: "2026-12-13" });
+  });
+  it("marcar e inativos continuam como antes", () => {
+    expect(interpretar("Marca a Ana amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "ana", hora: "10:00" });
+    expect(interpretar("Quem não volta mais")).toMatchObject({ tipo: "inativos" });
+    expect(interpretar("Quando a Ana volta?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+  });
+});
