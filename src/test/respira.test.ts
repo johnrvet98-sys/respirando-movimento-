@@ -3103,3 +3103,35 @@ describe("Respira: 'agenda dessa semana' e 'semana passada' (vistoria 31/12 12h)
     expect(em("Agenda Maria amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-01", hora: "10:00" });
   });
 });
+
+describe("vistoria 31/12 13h: feriados pelo nome e datas passadas em faltas/recebido", () => {
+  const em = (texto: string, h = "2026-12-31") => entenderComando(texto, h, { servicos: [], profissionais: ["Ana"] });
+  const agenda = (data: string, ate: string) => ({ tipo: "agenda", data, ate, profissional: null });
+  it("feriado dito pelo nome vira a data (antes agenda de HOJE ou 'não entendi')", () => {
+    expect(em("Agenda do ano novo")).toEqual(agenda("2027-01-01", "2027-01-01"));
+    expect(em("Tem alguém no ano novo?")).toEqual(agenda("2027-01-01", "2027-01-01"));
+    expect(em("Tem paciente no réveillon?")).toEqual(agenda("2026-12-31", "2026-12-31"));
+    expect(em("Quem vem na véspera de ano novo?")).toEqual(agenda("2026-12-31", "2026-12-31"));
+    expect(em("Agenda do primeiro dia do ano")).toEqual(agenda("2027-01-01", "2027-01-01"));
+    expect(em("Agenda de Tiradentes")).toEqual(agenda("2027-04-21", "2027-04-21"));
+    expect(em("Horários livres no ano novo")).toMatchObject({ tipo: "livres", data: "2027-01-01" });
+    expect(em("Bloquear agenda no ano novo")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-01" });
+    expect(em("Agendar Maria no ano novo às 10h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-01", hora: "10:00" });
+  });
+  it("faltas, cancelamentos e recebido olham para trás", () => {
+    expect(em("Quem faltou no Natal?")).toEqual({ tipo: "faltas", data: "2026-12-25", ate: "2026-12-25" });
+    expect(em("Quem faltou no Natal?", "2026-06-10")).toEqual({ tipo: "faltas", data: "2025-12-25", ate: "2025-12-25" });
+    expect(em("Quem cancelou dia 25/12?")).toEqual({ tipo: "cancelados", data: "2026-12-25", ate: "2026-12-25" });
+    expect(em("Quem faltou dia 2?")).toEqual({ tipo: "faltas", data: "2026-12-02", ate: "2026-12-02" });
+    expect(em("Quem faltou sexta?")).toEqual({ tipo: "faltas", data: "2026-12-25", ate: "2026-12-25" });
+    expect(em("Quanto recebi segunda?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-28", ate: "2026-12-28" });
+    expect(em("Quanto recebi no Natal?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-25" });
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("Feliz ano novo")).toEqual({ tipo: "resumo", data: "2026-12-31" });
+    expect(em("Feliz Natal")).toEqual({ tipo: "resumo", data: "2026-12-31" });
+    expect(em("Desmarcações de amanhã")).toEqual({ tipo: "cancelados", data: "2027-01-01", ate: "2027-01-01" });
+    expect(em("Quem faltou ontem?")).toEqual({ tipo: "faltas", data: "2026-12-30", ate: "2026-12-30" });
+    expect(em("Primeiro dia útil do ano novo")).toEqual(agenda("2027-01-04", "2027-01-04"));
+  });
+});

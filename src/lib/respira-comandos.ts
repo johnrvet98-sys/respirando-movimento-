@@ -438,6 +438,22 @@ function diaUtilDesde(iso: string) {
   return d;
 }
 
+// Feriados e datas festivas ditos pelo nome (texto já normalizado). Ordem importa: "véspera de Natal" antes de "Natal".
+const FERIADO_NOMES: [RegExp, string][] = [
+  [/^vespera de natal$/, "12-24"],
+  [/^(?:vespera de ano novo|reveillon|virada (?:do|de) ano)$/, "12-31"],
+  [/^(?:ano novo|primeiro dia do ano)$/, "01-01"],
+  [/^natal$/, "12-25"],
+  [/^tiradentes$/, "04-21"],
+  [/^dia do trabalh(?:o|ador)$/, "05-01"],
+  [/^(?:nossa senhora aparecida|dia das criancas)$/, "10-12"],
+  [/^finados$/, "11-02"],
+  [/^proclamacao da republica$/, "11-15"],
+  [/^consciencia negra$/, "11-20"],
+];
+const FERIADO_POR_NOME =
+  /(?:\b(?:no|do|na|da|pro|para o|o|a|em|de)(?: dia)?(?: de| do| da)? )?\b(vespera de natal|vespera de ano novo|reveillon|virada (?:do|de) ano|ano novo|primeiro dia do ano|natal|tiradentes|dia do trabalh(?:o|ador)|nossa senhora aparecida|dia das criancas|finados|proclamacao da republica|consciencia negra)\b/;
+
 export function extrairData(t: string, hoje: string): { data: string; trecho: string; semana?: boolean } | null {
   let m: RegExpExecArray | null;
   // "próximo dia útil", "volta do feriado", "depois do feriado": o dia útil seguinte (antes caía na agenda de HOJE).
@@ -454,6 +470,19 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
     // já passou: o do mês seguinte ("primeiro dia útil" sem mês) ou o do ano que vem (mês/ano dito)
     if (d < hoje) d = m[1] || /\bdo ano\b/.test(m[0]) ? primeiro(ano + 1, mes) : primeiro(mesAtual === 12 ? ano + 1 : ano, (mesAtual % 12) + 1);
     return { data: d, trecho: m[0] };
+  }
+  // "agenda do ano novo", "tem alguém no réveillon?", "quem vem no Natal?", "agenda de Tiradentes": a data do
+  // feriado (a próxima, contando hoje). Antes caía na agenda de HOJE ou em "não entendi". "Feliz Natal"/"feliz ano
+  // novo" continuam sendo só cumprimento.
+  if ((m = FERIADO_POR_NOME.exec(t)) && !/\b(?:feliz|boas?|bom)(?: (?:dia|de|do))* $/.test(t.slice(0, m.index + m[0].indexOf(m[1] ?? "")))) {
+    const nome = m[1] ?? "";
+    const mmdd = FERIADO_NOMES.find(([re]) => re.test(nome))?.[1];
+    if (mmdd) {
+      const ano = Number(hoje.slice(0, 4));
+      let d = `${ano}-${mmdd}`;
+      if (d < hoje) d = `${ano + 1}-${mmdd}`;
+      return { data: d, trecho: m[0].trim() };
+    }
   }
   if ((m = /\bdepois de amanha\b/.exec(t))) return { data: somaDias(hoje, 2), trecho: m[0] };
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
@@ -1314,6 +1343,8 @@ export const EXEMPLOS = [
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
+  "Agenda do ano novo",
+  "Quem faltou no Natal?",
   "Horários livres na sexta",
   "A agenda está folgada amanhã?",
   "A Ana Silva desistiu",
@@ -1478,8 +1509,18 @@ function anoCitado(t: string, hoje: string): { data: string; ate: string; rotulo
 const NOMES_MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
 /** Recebimentos são sempre no passado: "dia 5 de dezembro" já passou não vira o ano que vem. */
-function diaPassado(d: string, hoje: string): string {
-  if (d <= hoje || d.slice(0, 4) === hoje.slice(0, 4)) return d;
+function diaPassado(d: string, hoje: string, trecho = ""): string {
+  if (d <= hoje) return d;
+  // "quem faltou dia 2?" no fim do mês: o dia 2 DESTE mês (extrairData pulou para o mês que vem)
+  if (/^dia \d{1,2}$/.test(trecho)) {
+    const ant = `${d.slice(5, 7) === "01" ? Number(d.slice(0, 4)) - 1 : d.slice(0, 4)}-${d.slice(5, 7) === "01" ? "12" : String(Number(d.slice(5, 7)) - 1).padStart(2, "0")}${d.slice(7)}`;
+    if (ant <= hoje) return ant;
+  }
+  // "quem faltou sexta?", "quanto recebi segunda?": a última sexta/segunda (antes a do ano passado ou a próxima)
+  if (/\b(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(trecho) && !/\bproxim/.test(trecho) && somaDias(d, -7) <= hoje) return somaDias(d, -7);
+  // "quem faltou no Natal?" em junho: o Natal passado
+  if (FERIADO_POR_NOME.test(trecho)) return `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`;
+  if (d.slice(0, 4) === hoje.slice(0, 4)) return d;
   const antes = `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`;
   return antes <= hoje ? antes : d;
 }
@@ -1526,7 +1567,9 @@ function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrair
   // "quem mais faltou esse ano?", "faltas de 2025": o ano citado (o atual até hoje)
   const ano = data ? null : anoCitado(t, hoje);
   if (ano) return { data: ano.data, ate: ano.ate };
-  const d = data?.data ?? hoje;
+  // "quem faltou no Natal?", "quem cancelou dia 25/12?": a data já passada (antes ia para o ano que vem)
+  // "desmarcações de amanhã" continua sendo amanhã
+  const d = data && /\b(?:amanha|proxim\w*|que vem)\b/.test(data.trecho) ? data.data : diaPassado(data?.data ?? hoje, hoje, data?.trecho);
   return { data: d, ate: d };
 }
 
@@ -1678,7 +1721,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (/\bmes\b/.test(t)) return { tipo: "fin_recebido", ...intervaloPadrao(t, hoje, 0), rotulo: "este mês" };
     if (SEMANA_PASSADA.test(t)) return { tipo: "fin_recebido", ...semanaPassada(hoje), rotulo: rotuloSemanaPassada(hoje) };
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
-    const d = diaPassado(data?.data ?? hoje, hoje);
+    const d = diaPassado(data?.data ?? hoje, hoje, data?.trecho);
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
@@ -1701,7 +1744,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
     if (SEMANA_PASSADA.test(t)) return { tipo: "fin_recebido", ...semanaPassada(hoje), rotulo: rotuloSemanaPassada(hoje) };
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
-    const d = diaPassado(data?.data ?? hoje, hoje);
+    const d = diaPassado(data?.data ?? hoje, hoje, data?.trecho);
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
 
