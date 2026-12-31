@@ -3074,3 +3074,32 @@ describe("Respira: próximo dia útil e 'como tá amanhã?' (vistoria 31/12 11h)
     expect(em("Quem vem sexta?")).toEqual(dia("2027-01-01"));
   });
 });
+
+describe("Respira: 'agenda dessa semana' e 'semana passada' (vistoria 31/12 12h)", () => {
+  const em = (texto: string, h = "2026-12-31") => entenderComando(texto, h, { servicos: [], profissionais: ["Ana"] });
+  const agenda = (data: string, ate: string) => ({ tipo: "agenda", data, ate, profissional: null });
+  it("'agenda dessa/desta semana' mostra a semana (antes virava AGENDAR o paciente 'dessa')", () => {
+    expect(em("Agenda dessa semana")).toEqual(agenda("2026-12-31", "2027-01-02"));
+    expect(em("Mostra a agenda desta semana")).toEqual(agenda("2026-12-31", "2027-01-02"));
+    expect(em("Como tá a agenda dessa semana?")).toEqual(agenda("2026-12-31", "2027-01-02"));
+  });
+  it("'semana passada' é a semana anterior de segunda a domingo (antes os últimos 7 dias)", () => {
+    expect(em("Quanto entrou semana passada?")).toEqual({ tipo: "fin_recebido", data: "2026-12-21", ate: "2026-12-27", rotulo: "na semana passada (21/12 a 27/12)" });
+    expect(em("Quem pagou na semana anterior?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-21", ate: "2026-12-27" });
+    expect(em("Quem faltou semana passada?")).toEqual({ tipo: "faltas", data: "2026-12-21", ate: "2026-12-27" });
+    expect(em("Quem cancelou semana passada?")).toEqual({ tipo: "cancelados", data: "2026-12-21", ate: "2026-12-27" });
+    expect(em("Agenda da semana passada")).toEqual(agenda("2026-12-21", "2026-12-26"));
+    expect(em("Quanto entrou semana passada?", "2026-06-15")).toMatchObject({ data: "2026-06-08", ate: "2026-06-14" });
+  });
+  it("'quem veio essa semana / semana passada' mostra a semana, não um dia só", () => {
+    expect(em("Quem veio essa semana?")).toEqual(agenda("2026-12-28", "2026-12-31"));
+    expect(em("Quem veio semana passada?")).toEqual(agenda("2026-12-21", "2026-12-26"));
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("Quanto recebi essa semana?")).toMatchObject({ tipo: "fin_recebido", data: "2026-12-25", ate: "2026-12-31" });
+    expect(em("Agenda da semana que vem")).toEqual(agenda("2027-01-04", "2027-01-09"));
+    expect(em("Agenda da Ana dessa semana")).toEqual({ tipo: "agenda", data: "2026-12-31", ate: "2027-01-02", profissional: "Ana" });
+    expect(em("Quem veio ontem?")).toEqual(agenda("2026-12-30", "2026-12-30"));
+    expect(em("Agenda Maria amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-01", hora: "10:00" });
+  });
+});

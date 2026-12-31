@@ -461,7 +461,10 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
   if ((m = /\banteontem\b/.exec(t))) return { data: somaDias(hoje, -2), trecho: m[0] };
   if ((m = /\bontem\b/.exec(t))) return { data: somaDias(hoje, -1), trecho: m[0] };
   if ((m = /\b(?:(?:na |da )?semana que vem|(?:na |da )?proxima semana)\b/.exec(t))) return { data: somaDias(hoje, ((8 - dow(hoje)) % 7) || 7), trecho: m[0], semana: true };
-  if ((m = /\b(essa|esta|nesta|nessa|da|na)? ?semana\b/.exec(t))) return { data: hoje, trecho: m[0], semana: true };
+  // "agenda da semana passada": de segunda a sábado da semana anterior (antes mostrava a semana ATUAL)
+  if ((m = /\b(?:(?:na |da )?semana (?:passada|anterior))\b/.exec(t))) return { data: somaDias(hoje, -((dow(hoje) + 6) % 7) - 7), trecho: m[0], semana: true };
+  // "agenda dessa/desta semana": antes o "dessa" sobrava e virava o paciente "dessa" no cartão de AGENDAR
+  if ((m = /\b(essa|esta|nesta|nessa|dessa|desta|da|na)? ?semana\b/.exec(t))) return { data: hoje, trecho: m[0], semana: true };
   if ((m = /\b(?:dia )?(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t)) && m[1] && m[2]) {
     const ano = m[3] ? (m[3].length === 2 ? `20${m[3]}` : m[3]) : hoje.slice(0, 4);
     let d = `${ano}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
@@ -1450,6 +1453,14 @@ function mesPassado(hoje: string): { data: string; ate: string } {
   return { data: `${base}01`, ate: `${base}${String(ultimo).padStart(2, "0")}` };
 }
 const MES_PASSADO = /\bmes (passado|anterior|retrasado)\b/;
+/** "semana passada", "semana anterior": a semana de segunda a domingo antes desta (antes eram os últimos 7 dias). */
+const SEMANA_PASSADA = /\bsemana (passada|anterior)\b/;
+function semanaPassada(hoje: string): { data: string; ate: string } {
+  const seg = somaDias(hoje, -((dow(hoje) + 6) % 7) - 7);
+  return { data: seg, ate: somaDias(seg, 6) };
+}
+const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+const rotuloSemanaPassada = (hoje: string) => { const s = semanaPassada(hoje); return `na semana passada (${ddmm(s.data)} a ${ddmm(s.ate)})`; };
 
 /** "faturamento do ano", "quanto entrou em 2025", "receita do ano passado": o ano inteiro (o atual vai até hoje). */
 function anoCitado(t: string, hoje: string): { data: string; ate: string; rotulo: string } | null {
@@ -1505,6 +1516,7 @@ const PERIODO_CITADO = /\b(?:semana|mes|ano(?! que vem)|20\d\d|janeiro|fevereiro
 /** Período olhando para trás: semana = últimos 7 dias, mês = do dia 1 até hoje, mês passado inteiro, ou o dia citado. */
 function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrairData>): { data: string; ate: string } {
   if (MES_PASSADO.test(t)) return mesPassado(hoje);
+  if (SEMANA_PASSADA.test(t)) return semanaPassada(hoje);
   if (data?.semana && data.data > hoje) return { data: data.data, ate: somaDias(data.data, 6) };
   if (data?.semana || /\bsemana\b/.test(t)) return { data: somaDias(hoje, -6), ate: hoje };
   // "quem faltou em novembro?", "cancelamentos de outubro": o mês citado (até hoje, se for o atual)
@@ -1664,6 +1676,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const porAno = data ? null : anoCitado(t, hoje);
     if (porAno) return { tipo: "fin_recebido", ...porAno };
     if (/\bmes\b/.test(t)) return { tipo: "fin_recebido", ...intervaloPadrao(t, hoje, 0), rotulo: "este mês" };
+    if (SEMANA_PASSADA.test(t)) return { tipo: "fin_recebido", ...semanaPassada(hoje), rotulo: rotuloSemanaPassada(hoje) };
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = diaPassado(data?.data ?? hoje, hoje);
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
@@ -1686,6 +1699,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const porAno = data ? null : anoCitado(t, hoje);
     if (porAno) return { tipo: "fin_recebido", ...porAno };
     if (/\bmes\b/.test(t)) { const r = intervaloPadrao(t, hoje, 0); return { tipo: "fin_recebido", ...r, rotulo: "este mês" }; }
+    if (SEMANA_PASSADA.test(t)) return { tipo: "fin_recebido", ...semanaPassada(hoje), rotulo: rotuloSemanaPassada(hoje) };
     if (data?.semana) return { tipo: "fin_recebido", data: somaDias(hoje, -6), ate: hoje, rotulo: "nos últimos 7 dias" };
     const d = diaPassado(data?.data ?? hoje, hoje);
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
@@ -1922,6 +1936,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem ainda não chegou?", "quem atendeu hoje?": também só leitura (antes abria "marcar presença" do paciente "quem nao")
   if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja |ainda nao |ainda )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)
     || /^quem (?:ja )?(?:atendeu|atenderam)\b/.test(t)) {
+    // "quem veio essa semana?": de segunda até hoje; "quem veio semana passada?": a semana anterior inteira (antes só um dia)
+    if (data?.semana) {
+      const ini = data.data === hoje ? somaDias(hoje, -((dow(hoje) + 6) % 7)) : data.data;
+      return { tipo: "agenda", data: ini, ate: data.data === hoje ? hoje : somaDias(ini, 6 - dow(ini) || 6), profissional: acharNaLista(t, ctx.profissionais) };
+    }
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: d, profissional: acharNaLista(t, ctx.profissionais) };
   }
