@@ -295,7 +295,16 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
           conta("solicitado") && `• Aguardando aprovação: ${conta("solicitado")}`,
         ].filter(Boolean);
         const profs = !i.profissional && porProf.size > 1 ? `\nPor profissional: ${[...porProf].sort((a, b) => b[1] - a[1]).map(([p, n]) => `${p} ${n}`).join(" · ")}` : "";
-        return { texto: `Atendimentos${quem} ${periodo}${turnoTxt}: ${lista.length} no total.${partes.length ? `\n${partes.join("\n")}` : ""}${profs}`, sugestoes: ["Quanto recebemos este mês?", "Quem faltou essa semana?"] };
+        // ano inteiro ("como foi o ano?", "balanço de 2026"): título "em 2026" e botões do ano, não do mês
+        const anoTodo = i.data.endsWith("-01-01") && i.ate.slice(0, 4) === i.data.slice(0, 4) && i.ate.slice(5) >= "12-01";
+        const anoNum = i.data.slice(0, 4);
+        const esteAno = anoNum === hoje.slice(0, 4);
+        const titulo = anoTodo ? `em ${anoNum}${esteAno && i.ate === hoje ? " (até hoje)" : ""}` : periodo;
+        const corte = lista.length >= 2000 ? "\n(Contei os primeiros 2.000 atendimentos.)" : "";
+        const sugestoesLongo = anoTodo
+          ? [esteAno ? "Quanto recebemos este ano?" : `Quanto recebemos em ${anoNum}?`, esteAno ? "Quem mais faltou esse ano?" : `Faltas de ${anoNum}`]
+          : ["Quanto recebemos este mês?", "Quem faltou essa semana?"];
+        return { texto: `Atendimentos${quem} ${titulo}${turnoTxt}: ${lista.length} no total.${partes.length ? `\n${partes.join("\n")}` : ""}${profs}${corte}`, sugestoes: sugestoesLongo };
       }
       // quantos já confirmaram, para responder "quem confirmou amanhã" de relance
       const confirmados = lista.filter((a) => a.status === "confirmado").length;

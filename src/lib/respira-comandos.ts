@@ -761,6 +761,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   // "a Ana vai se atrasar", "o Joaquim avisou que vai atrasar 15 minutos", "a Ana tá atrasada": mostra o próximo
   // horário do paciente (antes "não entendi"). Não grava nada. Perguntas e pagamentos atrasados não entram.
+  // "Como foi o ano?", "Balanço de 2026", "Retrospectiva do ano", "Quantos atendimentos fiz esse ano?", "Atendimentos
+  // do ano passado": a agenda do ano inteiro com os totais (antes "não entendi", resumo só de hoje ou paciente "ano")
+  if (/^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |esse |este )?(?:ano(?: (?:de )?20\d\d| passado)?|20\d\d)|(?:o |um |a )?(?:balanco|fechamento|relatorio|panorama|resumo|retrospectiva)(?: geral)? (?:(?:d[aoe]|n[ao]|deste|desse) )?(?:(?:esse|este) )?(?:ano(?: (?:de )?20\d\d| passado| anterior)?|20\d\d)|(?:quant[oa]s|total de|numero de) (?:atendimentos|sessoes|consultas|aulas|agendamentos|pacientes)(?: (?:a gente |nos )?(?:fizemos|tivemos|fez|teve|foram|houve|realizad[oa]s))?(?: (?:da |na )?clinica)? (?:n[oa]|d[oa]|neste|nesse|deste|desse|este|esse|em) (?:ano(?: passado| anterior)?|20\d\d)|(?:os )?atendimentos (?:d[oa]|deste|desse|neste|nesse|em|de) (?:ano(?: passado| anterior)?|20\d\d))$/.test(t)) {
+    const ano = anoCitado(t, hoje);
+    if (ano) return { tipo: "agenda", data: ano.data, ate: ano.ate, profissional: null };
+  }
   const atraso = /^(?!(?:o que|que|quem|alguem|algum|alguma|tem|ha|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
   if (atraso && !/\b(?:avisou|disse|falou|mandou)$/.test(atraso[1])) return { tipo: "consultar_paciente", nome: atraso[1] };
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
@@ -1332,6 +1338,8 @@ export const EXEMPLOS = [
   "A Alice já pagou?",
   "Alunos de amanhã",
   "Quantos atendimentos fizemos esse mês?",
+  "Como foi o ano?",
+  "Quem mais faltou esse ano?",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
   "Confirmar amanhã",
@@ -1426,12 +1434,21 @@ function intervaloPadrao(t: string, hoje: string, padraoDias: number): { data: s
   return { data: hoje, ate: somaDias(hoje, padraoDias) };
 }
 
+/** Palavras que pedem um período em vez do padrão: semana, mês (pelo nome também) ou ano. */
+const PERIODO_CITADO = /\b(?:semana|mes|ano(?! que vem)|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/;
+
 /** Período olhando para trás: semana = últimos 7 dias, mês = do dia 1 até hoje, mês passado inteiro, ou o dia citado. */
 function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrairData>): { data: string; ate: string } {
   if (MES_PASSADO.test(t)) return mesPassado(hoje);
   if (data?.semana && data.data > hoje) return { data: data.data, ate: somaDias(data.data, 6) };
   if (data?.semana || /\bsemana\b/.test(t)) return { data: somaDias(hoje, -6), ate: hoje };
+  // "quem faltou em novembro?", "cancelamentos de outubro": o mês citado (até hoje, se for o atual)
+  const mes = data ? null : mesCitado(t, hoje);
+  if (mes) return { data: mes.data, ate: mes.ate < hoje ? mes.ate : hoje };
   if (/\bmes\b/.test(t)) return { data: `${hoje.slice(0, 8)}01`, ate: hoje };
+  // "quem mais faltou esse ano?", "faltas de 2025": o ano citado (o atual até hoje)
+  const ano = data ? null : anoCitado(t, hoje);
+  if (ano) return { data: ano.data, ate: ano.ate };
   const d = data?.data ?? hoje;
   return { data: d, ate: d };
 }
@@ -1456,7 +1473,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     || /^(?:e )?quem (?:e|sao) (?:o |a |os |as )?nov[oa]s?(?: (?:aqui|na clinica|no pilates|na fisio))?(?: (?:hoje|ontem|(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes))?$/.test(t)
     || /^(?:e )?quem (?:chegou|chegaram|entrou|entraram) (?:de novo |novo |nova )?(?:(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes)$/.test(t))
     && !/\b(?:agend\w*|marc\w*|encaix\w*|cadastr(?:ar|e|a))\b/.test(t)) {
-    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: `${hoje.slice(0, 8)}01`, ate: hoje };
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: `${hoje.slice(0, 8)}01`, ate: hoje };
     return { tipo: "pacientes_novos", ...p };
   }
 
@@ -1632,7 +1649,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "novos contatos da semana", "quem nos procurou esse mês", "contatos novos do mês passado": respeitam o período
   // (antes mostravam só os de hoje). "Quem me procurou hoje?" também entra aqui.
-  const crmPeriodo = (): Intencao => /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
+  const crmPeriodo = (): Intencao => PERIODO_CITADO.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos |me )?(?:entrou em contato|procurou(?: a clinica)?(?: (?:hoje|ontem|essa|esta|esse|este|nessa|nesta|nesse|neste|no|na|semana|mes)\b|$))/.test(t)) return crmPeriodo();
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)
@@ -1741,7 +1758,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     // "quem precisa de evolução?", "quais pacientes estão precisando de evolução hoje?": também (antes mostrava a
     // última evolução do paciente "quem precisa")
     || /^(?:quem|quais(?: (?:pacientes?|alun[oa]s?))?) (?:ainda )?(?:precisa|precisam|(?:esta|estao|ta|tao) precisando)(?: de| da| fazer| fazer a)? (?:uma )?evoluc\w*\b/.test(t)) {
-    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
   // "copiar a última evolução da Ana", "repetir a última evolução do Joaquim": abre a aba Evoluções, onde a nova
@@ -1758,7 +1775,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     if (n) return { tipo: "ultima_evolucao", nome: n };
     // "Evoluções de hoje", "evoluções da semana", "evoluções": sem paciente, mostra as evoluções pendentes do período
     // (antes pedia o nome de um paciente vazio)
-    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
   // "contato de emergência do Joaquim": fica na ficha (antes buscava o telefone de "emergencia joaquim")
@@ -1807,12 +1824,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // Antes abria o cartão de MARCAR FALTA para um paciente inexistente.
   // "qual paciente mais faltou?", "quais alunos faltam muito?": mesma lista (antes mostrava a última vinda do paciente "mais")
   if (/\bfaltos[oa]s?\b|^(?:qual|quais|quem sao)(?: (?:o|os|a|as))? (?:pacientes?|alunos?|alunas?)(?: que)? (?:mais (?:falta|faltou|faltam|faltaram)|falta(?:m)? (?:muito|mais|demais))\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
-    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
     return { tipo: "faltas", ...p };
   }
   // "quantas faltas a Alice tem?", "faltas do Joaquim", "quantas vezes a Alice faltou?": faltas DESSE paciente
   // (antes mostrava as faltas da clínica no dia). Sem período: últimos 90 dias.
-  const faltasDe = /^(?:quant[oa]s |(?:as |ver |mostr(?:ar|e|a) (?:as )?)?)faltas (?:d[aoe] |(?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:ja )?(?:tem|teve|tem tido))?(?: (?:na|nesta|nessa|essa|esta|no|neste|nesse|este|esse) (?:semana|mes))?$/.exec(t)?.[1]
+  const faltasDe = /^(?:quant[oa]s |(?:as |ver |mostr(?:ar|e|a) (?:as )?)?)faltas (?:d[aoe] |(?:a|o) )(?:paciente )?([a-z][a-z ]*?)(?: (?:ja )?(?:tem|teve|tem tido))?(?: (?:na|nesta|nessa|essa|esta|no|neste|nesse|este|esse|em|de) (?:semana|mes|ano|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))?$/.exec(t)?.[1]
     ?? /^quant[oa]s vezes (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:faltou|falta)\b/.exec(t)?.[1]
     // "a Ana faltou quantas vezes?" (antes mostrava só a última vinda)
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?faltou quant[oa]s vezes\b/.exec(t)?.[1]
@@ -1821,7 +1838,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:(?:ja )?(?:falta|faltou|faltava|tem faltado) (?:muito|demais|bastante|com frequencia|toda hora|sempre)|costuma faltar)$/.exec(t)?.[1];
   if (faltasDe && !/\b(?:hoje|amanha|ontem|anteontem|semana|mes|dia|clinica|pilates|fisioterapia|pacientes|alunos|alunas|gente|quem|segunda|terca|quarta|quinta|sexta|sabado|domingo|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^\d/.test(faltasDe) && !acharNaLista(faltasDe, ctx.profissionais)) {
     const n = limparNome(faltasDe, []);
-    const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -89), ate: hoje };
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -89), ate: hoje };
     if (n) return { tipo: "faltas", ...p, nome: n };
   }
   // "quantas vezes a Ana veio?", "o Joaquim veio quantas vezes?": última vinda, última falta e próximo horário (só leitura;

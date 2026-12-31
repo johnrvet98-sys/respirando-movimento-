@@ -2992,3 +2992,30 @@ describe("vistoria 31/12 08h: conversas esperando resposta", () => {
     expect(r?.texto).toContain("🔴 = esperando há mais de 5 min");
   });
 });
+
+describe("vistoria 31/12 09h: balanço do ano e períodos por mês/ano", () => {
+  const em = (texto: string) => entenderComando(texto, "2026-12-31", { servicos: [], profissionais: [] });
+  const ano = { tipo: "agenda", data: "2026-01-01", ate: "2026-12-31", profissional: null };
+  it("entende o balanço do ano", () => {
+    expect(em("Como foi o ano?")).toEqual(ano);
+    expect(em("Balanço de 2026")).toEqual(ano);
+    expect(em("Retrospectiva do ano")).toEqual(ano);
+    expect(em("Resumo do ano")).toEqual(ano);
+    expect(em("Quantos atendimentos fiz esse ano?")).toEqual(ano);
+    expect(em("Atendimentos do ano")).toEqual(ano);
+    expect(em("Como foi o ano passado?")).toEqual({ ...ano, data: "2025-01-01", ate: "2025-12-31" });
+  });
+  it("faltas, cancelamentos e leads respeitam o mês ou o ano citado", () => {
+    expect(em("Quem mais faltou esse ano?")).toEqual({ tipo: "faltas", data: "2026-01-01", ate: "2026-12-31" });
+    expect(em("Quem faltou em novembro?")).toEqual({ tipo: "faltas", data: "2026-11-01", ate: "2026-11-30" });
+    expect(em("Faltas da Ana esse ano")).toEqual({ tipo: "faltas", data: "2026-01-01", ate: "2026-12-31", nome: "ana" });
+    expect(em("Cancelamentos de outubro")).toEqual({ tipo: "cancelados", data: "2026-10-01", ate: "2026-10-31" });
+    expect(em("Quantos leads chegaram em novembro?")).toEqual({ tipo: "crm_novos", data: "2026-11-01", ate: "2026-11-30" });
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("Resumo do dia")).toEqual({ tipo: "resumo", data: "2026-12-31" });
+    expect(em("Quem faltou ontem?")).toEqual({ tipo: "faltas", data: "2026-12-30", ate: "2026-12-30" });
+    expect(em("Como foi novembro?")).toEqual({ tipo: "agenda", data: "2026-11-01", ate: "2026-11-30", profissional: null });
+    expect(em("Quanto faturei em 2026?")).toMatchObject({ tipo: "fin_recebido", data: "2026-01-01" });
+  });
+});
