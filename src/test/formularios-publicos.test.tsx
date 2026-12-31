@@ -74,7 +74,9 @@ describe("agendamento público", () => {
     expect(consentimento).not.toBeChecked();
     fireEvent.click(consentimento);
     fireEvent.click(screen.getByRole("button", { name: "Solicitar horário" }));
-    expect(await screen.findByRole("heading", { name: "Pedido enviado!" })).toHaveFocus();
+    const pedidoEnviado = await screen.findByRole("heading", { name: "Pedido enviado!" });
+    // o foco vai para o título num efeito depois de ele aparecer (falhou de forma intermitente no CI em 31/12)
+    await waitFor(() => expect(pedidoEnviado).toHaveFocus());
     expect(mocks.solicitar).toHaveBeenCalledWith({ data: expect.objectContaining({ consentimento: true }) });
 
     fireEvent.click(screen.getByRole("button", { name: "Agendar outro horário" }));
