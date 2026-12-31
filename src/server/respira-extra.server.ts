@@ -699,10 +699,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "crm_esperando": {
       const { data } = await db.from("leads").select("id, nome, aguardando_desde, crm_etapas!inner(tipo)").not("aguardando_desde", "is", null).eq("crm_etapas.tipo", "aberta").order("aguardando_desde").limit(20);
       const lista = (data ?? []) as { nome: string; aguardando_desde: string }[];
-      if (!lista.length) return { texto: "Ninguém esperando resposta no WhatsApp. 👏", sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
+      // botões para o próximo passo natural no CRM (antes a resposta terminava sem sugestão)
+      const sugestoes = ["Leads novos hoje", "Ações atrasadas no CRM"];
+      if (!lista.length) return { texto: "Ninguém esperando resposta no WhatsApp. 👏", sugestoes, links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
       const min = (d: string) => Math.round((Date.now() - new Date(d).getTime()) / 60000);
-      const tempo = (m: number) => (m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`);
-      return { texto: `Esperando resposta (${lista.length}):\n${lista.map((l) => `• ${l.nome} – há ${tempo(min(l.aguardando_desde))}${min(l.aguardando_desde) > 5 ? " 🔴" : ""}`).join("\n")}`, sugestoes: [], links: [{ rotulo: "Responder no CRM", para: "/crm" }] };
+      // "agora há pouco" em vez de "há 0 min"; legenda do 🔴 para quem não sabe o que ele significa
+      const tempo = (m: number) => (m < 1 ? "agora há pouco" : `há ${m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`}`);
+      const atrasado = lista.some((l) => min(l.aguardando_desde) > 5);
+      return { texto: `Esperando resposta (${lista.length}):\n${lista.map((l) => `• ${l.nome} – ${tempo(min(l.aguardando_desde))}${min(l.aguardando_desde) > 5 ? " 🔴" : ""}`).join("\n")}${atrasado ? "\n\n🔴 = esperando há mais de 5 min" : ""}`, sugestoes, links: [{ rotulo: "Responder no CRM", para: "/crm" }] };
     }
     case "crm_atrasadas": {
       const { data } = await db.from("leads").select("nome, proxima_acao, proxima_acao_em, crm_etapas!inner(tipo)").lt("proxima_acao_em", agora).eq("crm_etapas.tipo", "aberta").order("proxima_acao_em").limit(20);

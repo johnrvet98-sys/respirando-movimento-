@@ -2946,3 +2946,49 @@ describe("vistoria 31/12 07h: novos comandos", () => {
     expect(em("mensagem para Ana: como foi novembro?")).toMatchObject({ tipo: "mensagem", nome: "ana" });
   });
 });
+
+describe("vistoria 31/12 08h: conversas esperando resposta", () => {
+  const em = (texto: string) => entenderComando(texto, "2026-12-31", { servicos: [], profissionais: [] });
+  it.each([
+    "Tem alguém no WhatsApp esperando?",
+    "Tem alguém esperando no WhatsApp?",
+    "Alguém esperando no zap?",
+    "Tem mensagem pra responder?",
+    "Tem lead pra responder?",
+    "Quem eu não respondi?",
+    "Quem ainda não respondi no whats?",
+    "Tem conversa pendente?",
+    "Temos conversas pendentes no zap",
+  ])("%s", (texto) => {
+    expect(em(texto)).toEqual({ tipo: "crm_esperando" });
+  });
+  it("sem canal nem resposta não chuta (pode ser a sala de espera)", () => {
+    expect(em("Quem tá esperando?").tipo).not.toBe("crm_esperando");
+    expect(em("Tem paciente esperando na recepção?").tipo).not.toBe("crm_esperando");
+    expect(em("Quem não respondeu?").tipo).not.toBe("crm_esperando");
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("WhatsApp da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+    expect(em("Mensagens para responder")).toEqual({ tipo: "crm_esperando" });
+    expect(em("mensagem para Ana: tem alguém esperando no zap?")).toMatchObject({ tipo: "mensagem", nome: "ana" });
+  });
+  it("lista vazia traz botões do CRM", async () => {
+    const x = args("Tem alguém esperando no WhatsApp?");
+    const q = { select: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), limit: vi.fn().mockResolvedValue({ data: [] }) };
+    x.ctx.supabase.from.mockReturnValue(q);
+    const r = await responderExtra(x);
+    expect(r?.texto).toBe("Ninguém esperando resposta no WhatsApp. 👏");
+    expect(r?.sugestoes).toEqual(["Leads novos hoje", "Ações atrasadas no CRM"]);
+  });
+  it("mostra 'agora há pouco' e explica o 🔴", async () => {
+    const x = args("Tem alguém esperando no WhatsApp?");
+    const agora = new Date().toISOString();
+    const antes = new Date(Date.now() - 20 * 60000).toISOString();
+    const q = { select: vi.fn().mockReturnThis(), not: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), limit: vi.fn().mockResolvedValue({ data: [{ nome: "Bia", aguardando_desde: antes }, { nome: "Caio", aguardando_desde: agora }] }) };
+    x.ctx.supabase.from.mockReturnValue(q);
+    const r = await responderExtra(x);
+    expect(r?.texto).toContain("• Bia – há 20 min 🔴");
+    expect(r?.texto).toContain("• Caio – agora há pouco");
+    expect(r?.texto).toContain("🔴 = esperando há mais de 5 min");
+  });
+});

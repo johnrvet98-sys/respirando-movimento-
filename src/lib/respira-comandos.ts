@@ -595,6 +595,20 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/^(?:(?:tem|teve|ha) )?alguem (?:me |nos |te )?(?:mandou|mandaram|enviou|escreveu|chamou|respondeu|falou|ligou)\b|^(?:chegou|chegaram|tem|teve|ha) (?:alguma |nova )?(?:mensage(?:m|ns)|msgs?)(?: nova)? de alguem\b/.test(n)) {
     return { tipo: "crm_esperando" };
   }
+  // "tem alguém no whatsapp esperando?", "alguém esperando no zap?", "tem mensagem pra responder?", "quem eu não
+  // respondi?", "tem conversa pendente?": conversas esperando resposta (só leitura). Antes procurava o TELEFONE do
+  // paciente "alguem esperando" ou dava "não entendi". Sem canal nem "resposta" ("quem tá esperando?") continua sem
+  // palpite, porque pode ser a sala de espera.
+  const CANAL = "(?:no|pelo|na) (?:whatsapp|whats|zap|crm|caixa de entrada)";
+  if (
+    new RegExp(`^(?:(?:tem|ha|existe) )?(?:alguem|gente|quem)(?: (?:ta|esta|ficou))?(?: ${CANAL})? (?:me |nos )?(?:esperando|aguardando)(?: (?:resposta|retorno))?(?: ${CANAL})?(?: (?:ainda|ai|agora))?$`).test(n) &&
+    /\b(?:whatsapp|whats|zap|crm|caixa de entrada|resposta|retorno)\b/.test(n)
+  ) return { tipo: "crm_esperando" };
+  if (
+    new RegExp(`^(?:(?:tem|ha|tenho|temos) )?(?:alguma |algum )?(?:mensage(?:m|ns)|msgs?|conversas?|leads?)(?: ${CANAL})? (?:pra|para|a|por) responder(?: ${CANAL})?(?: (?:ainda|ai|agora|hoje))?$`).test(n) ||
+    /^quem (?:(?:eu|a gente|nos) )?(?:ainda )?nao (?:respondi|respondemos)(?: (?:no|pelo) (?:whatsapp|whats|zap|crm))?(?: (?:ainda|hoje))?$/.test(n) ||
+    new RegExp(`^(?:(?:tem|ha|tenho|temos) )?(?:alguma |algum )?(?:conversas?|mensage(?:m|ns)|msgs?) pendentes?(?: ${CANAL})?$`).test(n)
+  ) return { tipo: "crm_esperando" };
   // "manda parabéns pra Ana", "deseja feliz aniversário à Ana", "dá os parabéns pro Joaquim": mensagem de aniversário
   // pronta (sempre pelo cartão de Confirmar). Antes "não entendi" ou listava os aniversariantes da semana.
   const parabens = /^(?:mand\w*|envi\w*|desej\w*|da|de|dar|fal\w*|diz|diga) (?:os |um |uma |o )?(?:parabens|feliz aniversario|felicitac\w*|mensagem de (?:parabens|aniversario)) (?:pra|para|pro|a|ao|as) (?:(?:a|o) )?(?:paciente )?([a-z]+(?: [a-z]+){0,5})$/.exec(n)?.[1];
