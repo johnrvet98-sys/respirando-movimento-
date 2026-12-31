@@ -424,8 +424,37 @@ function somaDias(iso: string, n: number) {
 const dow = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 
 /** Encontra a data no texto (relativa a `hoje`, AAAA-MM-DD). Devolve a data e o trecho usado. */
+// Feriados nacionais de data fixa (sem Carnaval/Páscoa/Corpus Christi, que mudam a cada ano).
+const FERIADOS_FIXOS: Record<string, string> = {
+  "01-01": "Ano Novo", "04-21": "Tiradentes", "05-01": "Dia do Trabalho", "09-07": "Independência", "10-12": "Nossa Senhora Aparecida",
+  "11-02": "Finados", "11-15": "Proclamação da República", "11-20": "Consciência Negra", "12-25": "Natal",
+};
+/** Nome do feriado nacional de data fixa naquele dia (AAAA-MM-DD), ou null. */
+export const feriadoNacional = (iso: string): string | null => FERIADOS_FIXOS[iso.slice(5)] ?? null;
+/** Primeiro dia útil (segunda a sexta, fora feriado nacional fixo) a partir de `iso`, inclusive. */
+function diaUtilDesde(iso: string) {
+  let d = iso;
+  for (let i = 0; i < 10 && (dow(d) === 0 || dow(d) === 6 || feriadoNacional(d)); i++) d = somaDias(d, 1);
+  return d;
+}
+
 export function extrairData(t: string, hoje: string): { data: string; trecho: string; semana?: boolean } | null {
   let m: RegExpExecArray | null;
+  // "próximo dia útil", "volta do feriado", "depois do feriado": o dia útil seguinte (antes caía na agenda de HOJE).
+  // "primeiro dia útil do ano / de janeiro / do mês que vem": o primeiro dia útil daquele mês.
+  if ((m = /\b(?:(?:o |no |do |pro |para o )?proximo dia util|(?:na |da )?volta do feriado|(?:o dia )?depois do feriado)\b/.exec(t)))
+    return { data: diaUtilDesde(somaDias(hoje, 1)), trecho: m[0] };
+  if ((m = new RegExp(`\\b(?:o |no |do |pro )?primeiro dia util(?: (?:do ano(?: que vem| novo)?|de (${Object.keys(MESES).join("|")})|do mes que vem|do proximo mes))?\\b`).exec(t))) {
+    const ano = Number(hoje.slice(0, 4));
+    const mesAtual = Number(hoje.slice(5, 7));
+    const proxMes = /mes que vem|proximo mes/.test(m[0]);
+    const mes = /\bdo ano\b/.test(m[0]) ? 1 : m[1] ? (MESES[m[1]] ?? 1) : proxMes ? (mesAtual % 12) + 1 : mesAtual;
+    const primeiro = (a: number, ms: number) => diaUtilDesde(`${a}-${String(ms).padStart(2, "0")}-01`);
+    let d = primeiro(proxMes && mesAtual === 12 ? ano + 1 : ano, mes);
+    // já passou: o do mês seguinte ("primeiro dia útil" sem mês) ou o do ano que vem (mês/ano dito)
+    if (d < hoje) d = m[1] || /\bdo ano\b/.test(m[0]) ? primeiro(ano + 1, mes) : primeiro(mesAtual === 12 ? ano + 1 : ano, (mesAtual % 12) + 1);
+    return { data: d, trecho: m[0] };
+  }
   if ((m = /\bdepois de amanha\b/.exec(t))) return { data: somaDias(hoje, 2), trecho: m[0] };
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
   if ((m = /\bhoje\b/.exec(t))) return { data: hoje, trecho: m[0] };
@@ -1208,6 +1237,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const nome = nomeLimpo(/\b(quando|que|horas|qual|horario|em|dia|proxim\w*|sessao|consulta|atendimento|esta|ta|agendad\w*|marcad\w*|vem|volta|retorna)\b/g);
     if (nome) return { tipo: "consultar_paciente", nome };
   }
+  // "Como tá amanhã?", "Como vai ser sexta?", "Como fica o próximo dia útil?", "amanhã": só uma data (com ou sem
+  // "como tá/fica/vai ser") é pedido de ver a agenda daquele dia (antes "não entendi")
+  if (data && !hora && /^(?:como (?:ta|esta|fica|vai ser|vai ficar|sera|que ta|que esta))?(?: (?:o|a|no|na|pra|para|de|do|da|dia))*$/.test(t.replace(data.trecho, " ").replace(/\s+/g, " ").trim())) {
+    const ate = data.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : data.data;
+    return { tipo: "agenda", data: data.data, ate, profissional: null };
+  }
   // "mostrar a Alice", "ver o Joaquim": sem outro pedido reconhecido, abre a ficha (só leitura)
   // "me mostra a Ana", "me abre o João": com "me" na frente também (antes caía na ajuda)
   const verPaciente = /^(?:me )?(?:abr(?:a|e|ir)|mostr(?:a|e|ar)|ver|veja) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
@@ -1259,6 +1294,7 @@ export const EXEMPLOS = [
   "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
+  "Agenda do próximo dia útil",
   "Check-in da Ana Silva",
   "Dar baixa na sessão da Ana",
   "Tem alguém atrasado hoje?",

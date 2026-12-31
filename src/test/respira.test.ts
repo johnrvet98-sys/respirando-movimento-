@@ -3045,3 +3045,32 @@ describe("Respira: 'tem alguém amanhã?' e semana do mês (vistoria 31/12 10h)"
     expect(em("Agendar Ana amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "ana", data: "2027-01-01", hora: "10:00" });
   });
 });
+
+describe("Respira: próximo dia útil e 'como tá amanhã?' (vistoria 31/12 11h)", () => {
+  const em = (texto: string, h = "2026-12-31") => entenderComando(texto, h, { servicos: [], profissionais: [] });
+  const dia = (d: string) => ({ tipo: "agenda", data: d, ate: d, profissional: null });
+  it("'próximo dia útil'/'volta do feriado' pula fim de semana e feriado", () => {
+    // 01/01/2027 é feriado (sexta), 02 e 03 fim de semana: o próximo dia útil é segunda 04/01
+    expect(em("Agenda do próximo dia útil")).toEqual(dia("2027-01-04"));
+    expect(em("Quem vem depois do feriado?")).toEqual(dia("2027-01-04"));
+    expect(em("Agenda da volta do feriado")).toEqual(dia("2027-01-04"));
+    expect(em("Quem vem no primeiro dia útil do ano?")).toEqual(dia("2027-01-04"));
+    expect(em("Agenda do primeiro dia útil de fevereiro")).toEqual(dia("2027-02-01"));
+    expect(em("Tem horário livre no próximo dia útil?")).toMatchObject({ tipo: "livres", data: "2027-01-04" });
+    expect(em("Quem não confirmou no próximo dia útil?")).toEqual({ tipo: "nao_confirmados", data: "2027-01-04" });
+    expect(em("Próximo dia útil", "2026-06-15")).toEqual(dia("2026-06-16"));
+    expect(em("Próximo dia útil", "2026-06-19")).toEqual(dia("2026-06-22"));
+  });
+  it("só a data (com ou sem 'como tá') mostra a agenda do dia", () => {
+    expect(em("Como tá amanhã?")).toEqual(dia("2027-01-01"));
+    expect(em("Como vai ser sexta?")).toEqual(dia("2027-01-01"));
+    expect(em("Amanhã")).toEqual(dia("2027-01-01"));
+    expect(em("Como vai ser a semana que vem?")).toEqual({ tipo: "agenda", data: "2027-01-04", ate: "2027-01-09", profissional: null });
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("e amanhã?")).toEqual({ tipo: "ajuda" });
+    expect(em("Agendar Maria no próximo dia útil às 9h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-04", hora: "09:00" });
+    expect(em("Agenda de amanhã")).toEqual(dia("2027-01-01"));
+    expect(em("Quem vem sexta?")).toEqual(dia("2027-01-01"));
+  });
+});

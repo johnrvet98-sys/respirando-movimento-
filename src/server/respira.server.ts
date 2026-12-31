@@ -1,7 +1,7 @@
 // Ferramentas da Respira (consultas e propostas de ação) — só no servidor, com o login do usuário (RLS).
 import { fmtDate, fmtTime, localToISO, TZ } from "@/lib/format";
 import { horariosLivres } from "@/lib/slots";
-import { entenderComando, exemplosParecidos, type Intencao } from "@/lib/respira-comandos";
+import { entenderComando, exemplosParecidos, feriadoNacional, type Intencao } from "@/lib/respira-comandos";
 
 const DURACAO_PADRAO = 50;
 
@@ -285,11 +285,14 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         // dia vazio ("tem alguém amanhã?" no feriado): além dos horários livres, botão para ver o dia seguinte, para
         // a conversa não parar ali; dia que já passou não oferece horário livre
         const seguinte = i.data === i.ate ? somaDiasIso(i.data, 1) : null;
+        // feriado nacional fixo (01/01, 25/12...): diz qual é e oferece a volta, em vez de horários livres no feriado
+        const feriado = i.data === i.ate ? feriadoNacional(i.data) : null;
         const sugestoes = [
-          ...(i.ate >= hoje ? [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] : []),
+          ...(i.ate >= hoje && !feriado ? [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] : []),
           ...(seguinte ? [seguinte === somaDiasIso(hoje, 1) ? "Agenda de amanhã" : `Agenda do dia ${ddmm(seguinte)}`] : []),
+          ...(feriado && i.data >= hoje ? ["Agenda do próximo dia útil"] : []),
         ];
-        return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}.`, sugestoes };
+        return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}${feriado ? ` (feriado: ${feriado})` : ""}.`, sugestoes };
       }
       // mês inteiro ("quantos atendimentos fizemos esse mês?"): resumo com totais em vez de centenas de linhas
       if (longo) {
