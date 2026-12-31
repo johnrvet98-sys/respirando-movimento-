@@ -1529,7 +1529,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
-  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)) return { tipo: "fin_nao_pagou" };
+  if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)
+    // "tem alguém sem pagar?", "quem saiu sem pagar hoje", "quem ainda não acertou?", "tem algo pendente pra receber?" (antes "não entendi")
+    || /\b(?:alguem|algum paciente|algum aluno|alguma aluna|pacientes?|alunos?|alunas?|quem)\b.*\bsem pagar\b|^quem (?:ainda )?nao (?:acertou|acertaram)\b|\bpendentes? (?:pra|para|a) receber\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)
@@ -1552,6 +1554,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "tem mensagem nova?", "chegou mensagem no zap?", "mensagens novas": quem está esperando resposta (antes "não entendi")
   if (/^(?:(?:tem|chegou|chegaram|ha) )?(?:alguma |algum |nova |novas )?(?:mensage(?:m|ns)|msgs?)(?: nova?s?)?(?: no (?:whatsapp|whats|zap))?$/.test(t) && /\b(?:tem|chegou|chegaram|ha|alguma|algum|nova|novas)\b/.test(t)) return { tipo: "crm_esperando" };
   if (/\b(esperando|aguardando|sem) resposta\b|\bresponder agora\b|\bquem (me )?chamou\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:pra |para |a |por )responder\b|^(?:as )?(?:mensagens|conversas|msgs?|leads?) (?:nao|sem) (?:respondid|lid)[oa]s\b|^(?:quem|o que) (?:ainda )?falta responder\b/.test(t)) return { tipo: "crm_esperando" };
+  // "tem mensagem sem responder no whatsapp?", "conversas sem responder", "quantas mensagens sem responder"
+  // (antes "não entendi" ou pedido de TELEFONE do paciente "sem responder")
+  if (/\b(?:mensage(?:m|ns)|msgs?|conversas?|whatsapp|whats|zap)\b/.test(t) && /\bsem respond(?:er|id[oa]s?)\b/.test(t)) return { tipo: "crm_esperando" };
   // "tem lead esperando?", "algum contato aguardando?", "leads esperando": quem espera resposta (antes "não entendi")
   if (/^(?:(?:tem|temos|ha|existe) )?(?:algum |alguma |novos? )?(?:leads?|contatos?|conversas?) (?:esperando|aguardando|parad[oa]s? esperando)(?: (?:ai|agora|ainda|no (?:whatsapp|whats|zap|crm)))*$/.test(t)) return { tipo: "crm_esperando" };
   // "novos contatos", "quem entrou em contato hoje?", "quem procurou a clínica ontem?": leads novos do dia

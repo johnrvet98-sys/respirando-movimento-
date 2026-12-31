@@ -766,10 +766,14 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const inicioMes = `${hoje.slice(0, 8)}01`;
       const { data: pagos } = await db.from("fin_recebimentos").select("paciente_id").gte("data", inicioMes).lte("data", hoje).limit(10000);
       const pagou = new Set(((pagos ?? []) as { paciente_id: string | null }[]).map((r) => r.paciente_id));
-      const faltam = ps.filter((p) => ["mensal", "semanal"].includes(p.modalidade) && !pagou.has(p.paciente_id));
-      if (!faltam.length) return { texto: "Todos os pacientes com plano mensal/semanal já pagaram este mês. 👏", sugestoes: [] };
+      // ordem: quem vence primeiro no topo (sem vencimento no fim, por nome); soma no título para ver o total a receber
+      const faltam = ps
+        .filter((p) => ["mensal", "semanal"].includes(p.modalidade) && !pagou.has(p.paciente_id))
+        .sort((a, b) => (a.proximo_vencimento ?? "9999").localeCompare(b.proximo_vencimento ?? "9999") || (a.pacientes?.nome ?? "").localeCompare(b.pacientes?.nome ?? ""));
+      if (!faltam.length) return { texto: "Todos os pacientes com plano mensal/semanal já pagaram este mês. 👏", sugestoes: [], links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }] };
+      const totalFalta = faltam.reduce((n, p) => n + Number(p.valor ?? 0), 0);
       return {
-        texto: `Ainda não pagaram este mês (${faltam.length}):\n${faltam.map((p) => `• ${p.pacientes?.nome}${p.valor ? ` – ${fmtMoney(Number(p.valor))}` : ""}${p.proximo_vencimento ? ` (vence ${ddmm(p.proximo_vencimento)})` : ""}`).join("\n")}`,
+        texto: `Ainda não pagaram este mês (${faltam.length}${totalFalta ? ` · ${fmtMoney(totalFalta)}` : ""}):\n${faltam.map((p) => `• ${p.pacientes?.nome}${p.valor ? ` – ${fmtMoney(Number(p.valor))}` : ""}${p.proximo_vencimento ? ` (vence ${ddmm(p.proximo_vencimento)})` : ""}`).join("\n")}`,
         sugestoes: [],
         links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }],
       };

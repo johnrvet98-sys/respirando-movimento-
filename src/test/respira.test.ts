@@ -2742,3 +2742,25 @@ describe("Respira: lançar pagamento com frases do dia a dia (vistoria 30/12 23h
     expect(interpretar("A Ana acertou às 10h")).not.toMatchObject({ tipo: "pagamento" });
   });
 });
+
+describe("vistoria 31/12 00h: sem pagar / sem responder", () => {
+  it.each([
+    ["Tem alguém sem pagar?", { tipo: "fin_nao_pagou" }],
+    ["Tem paciente sem pagar", { tipo: "fin_nao_pagou" }],
+    ["Quem saiu sem pagar hoje", { tipo: "fin_nao_pagou" }],
+    ["Quem ainda não acertou?", { tipo: "fin_nao_pagou" }],
+    ["Tem algo pendente pra receber?", { tipo: "fin_nao_pagou" }],
+    ["Tem mensagem sem responder no WhatsApp?", { tipo: "crm_esperando" }],
+    ["Conversas sem responder", { tipo: "crm_esperando" }],
+    ["Quantas mensagens sem responder?", { tipo: "crm_esperando" }],
+    ["Tem whats sem responder?", { tipo: "crm_esperando" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Qual o WhatsApp da Ana?")).toMatchObject({ tipo: "telefone", nome: "ana" });
+    expect(interpretar("Quem tá devendo?")).toMatchObject({ tipo: "fin_nao_pagou" });
+    expect(interpretar("Mensagens não respondidas no zap")).toMatchObject({ tipo: "crm_esperando" });
+  });
+});
