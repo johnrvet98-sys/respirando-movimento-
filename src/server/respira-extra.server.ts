@@ -750,9 +750,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const quemPagou = i.data === i.ate && rows.length
           ? `\n\nQuem pagou:\n${rows.slice(0, 8).map((r) => `• ${r.pacientes?.nome ?? "Sem paciente"} – ${fmtMoney(Number(r.valor))} (${FORMA_TXT[r.forma] ?? r.forma})`).join("\n")}${rows.length > 8 ? `\n• … e mais ${rows.length - 8}` : ""}`
           : "";
+        // botões para o próximo passo natural: do dia para o mês e para quem ainda falta pagar
+        const sugestoes = [i.rotulo === "este mês" ? "Quanto entrou hoje?" : "Quanto entrou este mês?", "Quem ainda não pagou este mês?"];
+        if (!rows.length) return { texto: `Nenhum pagamento registrado ${i.rotulo}.`, sugestoes, links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }] };
         return {
           texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1] - a[1]).map(([f, v]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}`).join("\n")}` : ""}${quemPagou}`,
-          sugestoes: [],
+          sugestoes,
           links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }],
         };
       }

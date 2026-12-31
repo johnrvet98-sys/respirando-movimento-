@@ -1437,6 +1437,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // "tem buraco na agenda amanhã?", "brechas na agenda da Ana": horários livres (só leitura; antes abria o
   // cartão de AGENDAR um paciente chamado "buraco")
+  // "qual o horário mais vazio?", "qual horário tem vaga amanhã?", "tem horário vago hoje?" (antes buscava o paciente
+  // "mais vazio"/"não entendi")
+  if (/^(?:qual|quais) (?:e )?(?:o |os )?(?:horarios?|periodos?|turnos?) (?:(?:mais )?(?:vazios?|livres?|tranquilos?|folgados?)|(?:tem|com|que tem|que tao|que estao|que esta|ta|esta) (?:vagas?|livres?|vazios?))\b|^(?:tem|ainda tem|sobrou|sobraram) (?:algum |alguns )?horarios? (?:vagos?|vazios?|disponiveis?)\b/.test(t)) {
+    return { tipo: "livres", data: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, ""), servico: acharNaLista(t, ctx.servicos) };
+  }
   if (/\b(?:buracos?|brechas?|janelas?|espacos?|horarios? sobrando) (?:na|da|de) agenda\b|\bagenda (?:tem|com) (?:algum |alguma )?(?:buraco|brecha|espaco|janela)\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, ""), servico: acharNaLista(t, ctx.servicos) };
   }
@@ -1564,7 +1569,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|^(?:e )?(?:o )?que (?:mais )?(?:(?:esta|estao|ta|tao|tem|ficou) (?:vencid[ao]s?|atrasad[ao]s?)|venceu)(?: (?:hoje|ainda))?$|^tem (?:algo|alguma coisa|algum pagamento|alguma conta) vencid[ao]\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)
     // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
-    || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)) {
+    || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)
+    // "o que entrou hoje?", "o que recebemos ontem?", "o que caiu na conta essa semana?" (antes "não entendi")
+    || /^(?:e )?o que (?:ja )?(?:entrou|recebemos|recebi|caiu|pingou)(?: (?:na conta|no pix|no caixa))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
     if (porMes) return { tipo: "fin_recebido", ...porMes };

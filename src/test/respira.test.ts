@@ -2895,3 +2895,33 @@ describe("Respira entende o que fazer hoje, como vai ser amanhã e o que está v
     expect(interpretar("Ficha da Fernanda")).toMatchObject({ tipo: "abrir", nome: "fernanda" });
   });
 });
+
+describe("Respira entende o que entrou e qual horário está vazio (vistoria 31/12 06h)", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["O que entrou hoje?", { tipo: "fin_recebido", data: "2026-12-12", ate: "2026-12-12", rotulo: "hoje" }],
+    ["O que recebemos ontem?", { tipo: "fin_recebido", data: "2026-12-11", ate: "2026-12-11", rotulo: "ontem" }],
+    ["E o que entrou no mês?", { tipo: "fin_recebido", data: "2026-12-01", rotulo: "este mês" }],
+    ["O que caiu na conta essa semana?", { tipo: "fin_recebido", rotulo: "nos últimos 7 dias" }],
+    ["Qual o horário mais vazio?", { tipo: "livres", data: "2026-12-12" }],
+    ["Qual horário tem vaga amanhã?", { tipo: "livres", data: "2026-12-13" }],
+    ["Tem horário vago hoje?", { tipo: "livres", data: "2026-12-12" }],
+    ["Sobrou horário disponível amanhã?", { tipo: "livres", data: "2026-12-13" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Quanto entrou hoje?")).toMatchObject({ tipo: "fin_recebido", rotulo: "hoje" });
+    expect(interpretar("Qual o horário da Ana?")).toMatchObject({ tipo: "consultar_paciente", nome: "ana" });
+    expect(interpretar("O que está vencido?")).toMatchObject({ tipo: "fin_vencidas" });
+  });
+
+  it("recebido sem pagamentos diz isso e sugere o próximo passo", async () => {
+    const x = args("O que entrou hoje?");
+    const q = { select: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(), lte: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(), limit: vi.fn().mockResolvedValue({ data: [] }) };
+    x.ctx.supabase.from.mockReturnValue(q);
+    const r = await responderExtra(x);
+    expect(r?.texto).toBe("Nenhum pagamento registrado hoje.");
+    expect(r?.sugestoes).toEqual(["Quanto entrou este mês?", "Quem ainda não pagou este mês?"]);
+  });
+});
