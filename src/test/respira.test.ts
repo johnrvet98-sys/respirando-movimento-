@@ -2764,3 +2764,34 @@ describe("vistoria 31/12 00h: sem pagar / sem responder", () => {
     expect(interpretar("Mensagens não respondidas no zap")).toMatchObject({ tipo: "crm_esperando" });
   });
 });
+
+describe("vistoria 31/12 01h: o que ficou marcado, paciente novo e quando tem vaga", () => {
+  const ctxV = { servicos: ["Pilates"], profissionais: ["Carla Souza"] };
+  it.each([
+    ["O que tem marcado amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["O que ficou marcado pra amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+    ["O que ficou pra amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+    ["O que tenho agendado pra hoje?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Tem paciente novo?", { tipo: "pacientes_novos", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Chegou aluno novo essa semana?", { tipo: "pacientes_novos" }],
+    ["Entrou paciente nova?", { tipo: "pacientes_novos" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it.each([
+    ["Quando a Carla tem horário?", { tipo: "proximo_livre", profissional: "Carla Souza", servico: null }],
+    ["Quando tem vaga com a Carla?", { tipo: "proximo_livre", profissional: "Carla Souza" }],
+    ["Quando tem horário pra pilates?", { tipo: "proximo_livre", profissional: null, servico: "Pilates" }],
+    ["Quando tem vaga?", { tipo: "proximo_livre", profissional: null, servico: null }],
+  ])("%s", (texto, esperado) => {
+    expect(entenderComando(texto, hoje, ctxV)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(entenderComando("Quando a Ana tem horário?", hoje, ctxV)).toMatchObject({ tipo: "consultar_paciente", nome: "ana" });
+    expect(interpretar("Paciente novo Ana Souza amanhã 9h")).toMatchObject({ tipo: "agendar", novo: true, nome: "ana souza" });
+    expect(interpretar("A Ana chegou")).toMatchObject({ tipo: "status", status: "compareceu", nome: "ana" });
+    expect(interpretar("O que tem pra amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+  });
+});

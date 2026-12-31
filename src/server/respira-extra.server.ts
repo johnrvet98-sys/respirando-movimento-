@@ -386,9 +386,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         if (r.aviso) return { texto: r.aviso, sugestoes: [] };
         const ent = Object.entries(r.livres ?? {}).filter(([, hs]) => hs.length);
         if (ent.length) {
+          // Diz o serviço pedido no título e oferece ver todos os livres daquele dia (antes sem atalho, e com mais de
+          // 8 horários a lista terminava em "…" sem como ver o resto)
+          const ddmm = `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
           return {
-            texto: `Próximo horário livre${prof ? ` de ${primeiro(prof.nome)}` : ""}: ${diaTxt(dia, hoje)}\n${ent.map(([p, hs]) => `• ${primeiro(p)}: ${hs.slice(0, 8).join(", ")}${hs.length > 8 ? "…" : ""}`).join("\n")}`,
-            sugestoes: [],
+            texto: `Próximo horário livre${serv ? ` para ${serv.nome}` : ""}${prof ? ` de ${primeiro(prof.nome)}` : ""}: ${diaTxt(dia, hoje)}\n${ent.map(([p, hs]) => `• ${primeiro(p)}: ${hs.slice(0, 8).join(", ")}${hs.length > 8 ? "…" : ""}`).join("\n")}`,
+            sugestoes: [`Horários livres ${ddmm}${prof ? ` de ${prof.nome}` : ""}${serv ? ` ${serv.nome}` : ""}`],
           };
         }
       }
