@@ -300,12 +300,22 @@ function Despesas() {
 
   async function excluir(d: DespesaRow) {
     if (!confirm("Excluir esta despesa?")) return;
-    await supabase.from("fin_despesas").delete().eq("id", d.id);
+    // antes o erro era ignorado: se o banco recusasse, a despesa continuava na lista sem nenhum aviso
+    const { error } = await supabase.from("fin_despesas").delete().eq("id", d.id);
+    if (error) return void toast.error(errMsg(error));
+    toast.success("Despesa excluída");
     void qc.invalidateQueries({ queryKey: ["despesas"] });
   }
 
   const aPagar = lista.filter((d) => !d.pago).reduce((n, d) => n + Number(d.valor), 0);
   const pagas = lista.filter((d) => d.pago && d.pago_em?.startsWith(mes)).reduce((n, d) => n + Number(d.valor), 0);
+  // resumo de urgência no cartão "A pagar": quantas estão atrasadas e quantas vencem em até 3 dias
+  const atrasadas = lista.filter((d) => !d.pago && diasAte(d.vencimento) < 0).length;
+  const vencendo = lista.filter((d) => !d.pago && diasAte(d.vencimento) >= 0 && diasAte(d.vencimento) <= 3).length;
+  const urgencia = [
+    atrasadas ? `${atrasadas} atrasada${atrasadas > 1 ? "s" : ""}` : "",
+    vencendo ? `${vencendo} vence${vencendo > 1 ? "m" : ""} em até 3 dias` : "",
+  ].filter(Boolean).join(" · ") || undefined;
 
   return (
     <div>
@@ -314,7 +324,7 @@ function Despesas() {
         <Input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} className="w-44" />
       </div>
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
-        <Stat label="A pagar (inclui atrasadas)" value={fmtMoney(aPagar)} />
+        <Stat label="A pagar (inclui atrasadas)" value={fmtMoney(aPagar)} hint={urgencia} />
         <Stat label={`Pago em ${nomeDoMes(mes)}`} value={fmtMoney(pagas)} />
       </div>
       {lista.length === 0 ? (

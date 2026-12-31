@@ -158,6 +158,15 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
+  // "despesas vencendo", "despesas atrasadas", "contas a vencer", "boletos a pagar", "boletos vencendo essa semana":
+  // aba Despesas do Financeiro (antes "não entendi"). "Contas vencidas"/"mensalidades vencidas" continuam nas
+  // mensalidades vencidas dos pacientes. Só navega.
+  const prefixoVer = "(?:(?:quais |tem |ver |mostrar |mostra |me mostra |me mostre |abrir |abre )(?:as |os )?)?";
+  if (new RegExp(`^${prefixoVer}(?:despesas?|gastos?)(?: a pagar)? (?:vencendo|a vencer|pra vencer|para vencer|que vencem|que vence|atrasad[oa]s|vencid[oa]s|em aberto|pendentes?)\\b.*$`).test(pedido)
+    || new RegExp(`^${prefixoVer}(?:contas|boletos?|faturas?)(?: a pagar)? (?:vencendo|a vencer|pra vencer|para vencer|que vencem|que vence)\\b.*$`).test(pedido)
+    || new RegExp(`^${prefixoVer}(?:boletos?|faturas?) (?:a|para|pra) pagar\\b.*$`).test(pedido)) {
+    return { tipo: "navegar", pagina: "despesas" };
+  }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
   // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
   // "lança/anota/coloca/bota uma despesa de 50 de luz", "anota um gasto de 40" (fala do dia a dia) também (antes "não entendi")
@@ -2001,7 +2010,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)
     // "quem precisa de evolução?", "quais pacientes estão precisando de evolução hoje?": também (antes mostrava a
     // última evolução do paciente "quem precisa")
-    || /^(?:quem|quais(?: (?:pacientes?|alun[oa]s?))?) (?:ainda )?(?:precisa|precisam|(?:esta|estao|ta|tao) precisando)(?: de| da| fazer| fazer a)? (?:uma )?evoluc\w*\b/.test(t)) {
+    || /^(?:quem|quais(?: (?:pacientes?|alun[oa]s?))?) (?:ainda )?(?:precisa|precisam|(?:esta|estao|ta|tao) precisando)(?: de| da| fazer| fazer a)? (?:uma )?evoluc\w*\b/.test(t)
+    // "quem não tem evolução?", "quais pacientes não têm evolução?", "quem não teve evolução hoje?": também (antes
+    // mostrava a última evolução de um paciente "quem nao"/"quais nao")
+    || /^(?:quem|quais(?: (?:pacientes?|alun[oa]s?|atendimentos?|sessoes?))?|(?:tem |ha |existe )?(?:algum |alguem |alguma )?(?:paciente|aluno|aluna|atendimento|sessao)) (?:ainda )?(?:nao|n) (?:tem|tem|teve|tiveram|tinha|possui|possuem|ganhou|recebeu|recebeu) (?:a |uma )?evoluc\w*\b/.test(t)) {
     const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }

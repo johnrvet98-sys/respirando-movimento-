@@ -3290,3 +3290,20 @@ describe("feriados (vistoria 31/12 18h)", () => {
     expect(interpretar("Marcar falta da Ana")).toMatchObject({ tipo: "status", status: "faltou", nome: "ana" });
   });
 });
+
+describe("Respira: despesas vencendo e quem não tem evolução (vistoria 31/12 19h)", () => {
+  it.each(["Despesas vencendo", "Despesas atrasadas", "Contas a vencer", "Boletos a pagar", "Boletos vencendo", "Quais as despesas vencendo essa semana?", "Faturas a vencer"])(
+    "'%s' abre a aba Despesas", (texto) => {
+      expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "despesas" });
+    });
+  it.each(["Quem não tem evolução?", "Quais pacientes não têm evolução?", "Quem não teve evolução hoje?"])(
+    "'%s' lista as evoluções pendentes (antes buscava o paciente 'quem nao')", (texto) => {
+      expect(interpretar(texto)).toMatchObject({ tipo: "evolucoes_pendentes" });
+    });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Contas vencidas")).toEqual({ tipo: "fin_vencidas" });
+    expect(interpretar("Mensalidades vencidas")).toEqual({ tipo: "fin_vencidas" });
+    expect(interpretar("Contas a pagar")).toEqual({ tipo: "navegar", pagina: "despesas" });
+    expect(interpretar("Última evolução do Joaquim")).toEqual({ tipo: "ultima_evolucao", nome: "joaquim" });
+  });
+});
