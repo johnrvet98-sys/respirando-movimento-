@@ -255,7 +255,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .order("inicio");
       const lista = (ags ?? []) as { id: string; inicio: string; paciente_id: string; pacientes: { nome: string } | null; profissionais: { nome: string } | null }[];
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
-      if (!lista.length) return { texto: `Nenhum atendimento com presença marcada ${periodo}.`, sugestoes: ["Quem chegou hoje?"] };
+      // botão para olhar um período maior: de um dia → a semana; de até uma semana → o mês
+      const ampliar = i.data === i.ate ? ["Evoluções pendentes da semana"] : i.data >= somaDiasIso(i.ate, -7) && i.data !== `${i.ate.slice(0, 8)}01` ? ["Evoluções pendentes do mês"] : [];
+      if (!lista.length) return { texto: `Nenhum atendimento com presença marcada ${periodo}.`, sugestoes: ["Quem chegou hoje?", ...ampliar] };
       const { data: evs, error } = await db
         .from("evolucoes")
         .select("agendamento_id, paciente_id, data")
@@ -269,11 +271,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       // dia local (America/Sao_Paulo, -03:00 fixo)
       const diaLocal = (iso: string) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
       const pendentes = lista.filter((a) => !porAtendimento.has(a.id) && !porDia.has(`${a.paciente_id}|${diaLocal(a.inicio)}`));
-      if (!pendentes.length) return { texto: `Todas as evoluções ${periodo} estão em dia. 🎉`, sugestoes: [] };
+      if (!pendentes.length) return { texto: `Todas as evoluções ${periodo} estão em dia. 🎉`, sugestoes: ampliar };
       const primeiros = [...new Map(pendentes.map((a) => [a.paciente_id, a])).values()].slice(0, 3);
       return {
         texto: `Atendimentos sem evolução ${periodo} (${pendentes.length}):\n${pendentes.slice(0, 30).map((a) => `• ${fmtDate(a.inicio).slice(0, 5)} ${fmtTime(a.inicio)} ${a.pacientes?.nome ?? "?"}${a.profissionais?.nome ? ` – ${primeiro(a.profissionais.nome)}` : ""}`).join("\n")}${pendentes.length > 30 ? `\n• … e mais ${pendentes.length - 30}` : ""}`,
-        sugestoes: [],
+        sugestoes: ampliar,
         links: primeiros.map((a) => ({ rotulo: `Evoluções de ${primeiro(a.pacientes?.nome)}`, url: `/pacientes/${a.paciente_id}?aba=evolucoes` })),
       };
     }

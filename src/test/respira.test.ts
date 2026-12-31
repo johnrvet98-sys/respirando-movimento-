@@ -2825,3 +2825,25 @@ describe("vistoria 31/12 02h: 'quantos hoje?' e 'a Ana vem que dia?'", () => {
     expect(interpretar("Que dias a Ana vem?")).toMatchObject({ tipo: "consultar_paciente", nome: "ana" });
   });
 });
+
+describe("Respira entende evolução pendente, pedidos do site e pacientes que não voltam (vistoria 31/12 03h)", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["Quem precisa de evolução?", { tipo: "evolucoes_pendentes" }],
+    ["Quais pacientes estão precisando de evolução hoje?", { tipo: "evolucoes_pendentes", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Quem tá precisando fazer evolução?", { tipo: "evolucoes_pendentes" }],
+    ["Alguém pediu horário pelo site?", { tipo: "pedidos" }],
+    ["Alguém marcou online?", { tipo: "pedidos" }],
+    ["Pacientes que não voltam", { tipo: "inativos", dias: 30 }],
+    ["Alunos que não retornam", { tipo: "inativos", dias: 30 }],
+    ["A Ana precisa de evolução", { tipo: "ultima_evolucao", nome: "ana" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Última evolução da Ana")).toMatchObject({ tipo: "ultima_evolucao", nome: "ana" });
+    expect(interpretar("Quem pediu horário?")).toMatchObject({ tipo: "pedidos" });
+    expect(interpretar("Alguém marcou hoje?")).toMatchObject({ tipo: "agenda", data: "2026-12-12" });
+    expect(interpretar("Quem precisa evoluir?")).toMatchObject({ tipo: "evolucoes_pendentes" });
+  });
+});

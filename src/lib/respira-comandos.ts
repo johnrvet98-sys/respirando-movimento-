@@ -1578,9 +1578,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // (antes "entrou em contato" virava pedido de TELEFONE do paciente "quem entrou")
   // "quem marcou hoje?", "quem agendou essa semana?": consulta (só leitura); antes abria o cartão de AGENDAR
   // para um paciente chamado "quem". "Quem marcou pelo site?" mostra os pedidos de agendamento online.
-  if (/^quem (?:ja )?(?:marcou|agendou|pediu horario|solicitou)\b/.test(t)) {
+  // "alguém pediu horário pelo site?", "alguém marcou online?": também (antes "não entendi")
+  if (/^(?:quem|alguem) (?:ja )?(?:marcou|agendou|pediu horario|solicitou)\b/.test(t)) {
     // "quem pediu horário?", "quem solicitou agendamento?": pedidos aguardando aprovação (antes mostrava a agenda)
-    if (/\b(?:site|online|internet|portal|link|app|aplicativo)\b/.test(t) || /^quem (?:ja )?(?:pediu horario|solicitou)\b/.test(t)) return { tipo: "pedidos" };
+    if (/\b(?:site|online|internet|portal|link|app|aplicativo)\b/.test(t) || /^(?:quem|alguem) (?:ja )?(?:pediu horario|solicitou)\b/.test(t)) return { tipo: "pedidos" };
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: data?.semana ? somaDias(d, 6 - dow(d) || 6) : d, profissional: null };
   }
@@ -1654,7 +1655,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pacientes sem retorno", "alunos que não voltaram": pacientes parados (só leitura)
   // "pacientes parados", "quem está parado?", "quais alunos estão parados": mesma lista (antes "não entendi")
   if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t)
-    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltou|retorna|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltam|voltou|retorna|retornam|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)
     // "pacientes que pararam de vir", "quem parou de vir?", "alunos que pararam": mesma lista (antes "não entendi")
     || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:que )?(?:pararam|parou|deixaram|deixou)(?: de (?:vir|frequentar|fazer|aparecer|vir na clinica))?$/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
@@ -1691,7 +1692,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quem eu preciso evoluir hoje?", "quem tenho que evoluir?", "quem não foi evoluído?", "tem evolução pra fazer?":
   // também (antes "não entendi" ou mostrava a última evolução de um paciente "fazer")
   if (/\b(?:evolu(?:c\w*|ir|iu|i|imos|iram|id[oa]s?)|prontuarios?)\b/.test(t) && /\b(?:pendentes?|pendencias?|atrasad\w*|faltando|faltam|falta|sem|em aberto|por fazer|a fazer|pra fazer|para fazer|(?:preciso|precisa|precisamos|tenho que|temos que|tem que|devo) evoluir|nao (?:foi|foram) evoluid[oa]s?|nao (?:feitas?|escritas?|registradas?|preenchidas?|fez|fiz|fizemos|fizeram|escreveu|escrevi|escrevemos|registrou|registrei|lancou|lancei|evoluiu|evolui|evoluimos|evoluiram))\b/.test(t)
-    && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)) {
+    && !/^(?:escrev|registr|faz|fac|lanc|cri|adicion|preench|ultima)/.test(t)
+    // "quem precisa de evolução?", "quais pacientes estão precisando de evolução hoje?": também (antes mostrava a
+    // última evolução do paciente "quem precisa")
+    || /^(?:quem|quais(?: (?:pacientes?|alun[oa]s?))?) (?:ainda )?(?:precisa|precisam|(?:esta|estao|ta|tao) precisando)(?: de| da| fazer| fazer a)? (?:uma )?evoluc\w*\b/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -6), ate: hoje };
     return { tipo: "evolucoes_pendentes", ...p };
   }
@@ -1705,7 +1709,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(ultima )?evoluc\w*\b/.test(t)) {
     // "qual foi a última evolução da Ana?", "como foi a última evolução do Joaquim?": antes procurava o paciente "foi ana"
     // "fazer evolução hoje", "fazer evolução pendente": sem paciente, vira a lista de pendentes (antes paciente "fazer")
-    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual|foi|como|era|fazer|faca|faz|escrever|escreva|escreve|lancar|lance|lanca|criar|crie|cria|anotar|anota|anote|registrar|registra|registre|preencher|preenche|nova|novas|pendentes?|atrasad\w*)\b/g);
+    const n = nome(/\b(ultima|ultimas|evoluc\w*|ver|mostrar|qual|foi|como|era|precisa|precisando|fazer|faca|faz|escrever|escreva|escreve|lancar|lance|lanca|criar|crie|cria|anotar|anota|anote|registrar|registra|registre|preencher|preenche|nova|novas|pendentes?|atrasad\w*)\b/g);
     if (n) return { tipo: "ultima_evolucao", nome: n };
     // "Evoluções de hoje", "evoluções da semana", "evoluções": sem paciente, mostra as evoluções pendentes do período
     // (antes pedia o nome de um paciente vazio)
