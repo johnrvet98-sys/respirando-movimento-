@@ -302,7 +302,11 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       // e quantos já vieram, para responder "quem chegou hoje" / "quantos vieram" de relance
       const vieram = lista.filter((a) => a.status === "compareceu").length;
       const destaque = i.proximo && i.data === hoje ? `${destaqueAgora(lista, fmtTime(new Date().toISOString()))}\n\n` : "";
-      return { texto: `${destaque}Agenda${quem} ${periodo}${turnoTxt} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+      // dia de hoje em diante com gente ainda sem confirmar: atalho para ver quem é (e mandar lembrete dali)
+      const semConfirmar = lista.filter((a) => a.status === "agendado").length;
+      const diaTxt = i.data === hoje ? "hoje" : i.data === somaDiasIso(hoje, 1) ? "amanhã" : `dia ${ddmm(i.data)}`;
+      const sugestoes = i.data === i.ate && i.data >= hoje && semConfirmar ? [`Quem não confirmou ${diaTxt}?`] : [];
+      return { sugestoes, texto: `${destaque}Agenda${quem} ${periodo}${turnoTxt} (${lista.length} ${lista.length === 1 ? "atendimento" : "atendimentos"}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}` };
     }
 
     case "livres": {

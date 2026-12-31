@@ -2795,3 +2795,33 @@ describe("vistoria 31/12 01h: o que ficou marcado, paciente novo e quando tem va
     expect(interpretar("O que tem pra amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
   });
 });
+
+describe("vistoria 31/12 02h: 'quantos hoje?' e 'a Ana vem que dia?'", () => {
+  const ctxV = { servicos: ["Pilates"], profissionais: ["Carla Souza"] };
+  it.each([
+    ["Quantos hoje?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+    ["Tenho quantos amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["São quantos hoje?", { tipo: "agenda", data: "2026-12-12" }],
+    ["Quantos tem amanhã?", { tipo: "agenda", data: "2026-12-13" }],
+    ["Temos quantos na segunda de manhã?", { tipo: "agenda", data: "2026-12-14", turno: "manha" }],
+    ["A Ana vem que dia?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Que dia é a Ana?", { tipo: "consultar_paciente", nome: "ana" }],
+    ["Qual dia é a consulta do Joaquim?", { tipo: "consultar_paciente", nome: "joaquim" }],
+    ["O Joaquim volta em qual dia?", { tipo: "consultar_paciente", nome: "joaquim" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("não confunde com perguntas que não são de paciente", () => {
+    for (const f of ["Que dia é hoje?", "Que dia é amanhã?", "Que dia é o feriado?", "Que dia é o vencimento?"]) {
+      expect(interpretar(f).tipo).not.toBe("consultar_paciente");
+    }
+    expect(entenderComando("Que dia é a Carla?", hoje, ctxV).tipo).not.toBe("consultar_paciente");
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Quantos faltam hoje?")).toMatchObject({ tipo: "agenda", proximo: true });
+    expect(interpretar("Quantos anos a Ana tem?")).toMatchObject({ tipo: "abrir", nome: "ana" });
+    expect(interpretar("Que dias a Ana vem?")).toMatchObject({ tipo: "consultar_paciente", nome: "ana" });
+  });
+});

@@ -689,7 +689,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "cliente" é sinônimo de paciente na clínica ("próximo cliente", "clientes de amanhã")
   // "alunos/alunas" (Pilates) também: "alunos de amanhã" mostra a agenda. "Pacientes com sessão hoje" = agendados hoje.
   // "quantas pessoas vêm amanhã?", "quantas pessoas tem hoje?": o mesmo que "quantos pacientes…" (antes procurava o paciente "quantas pessoas")
-  const t = quemFez(norm(texto).replace(/^(?:respira )?quant[oa]s pessoas\b/, "quantos pacientes").replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
+  // "quantos hoje?", "tenho quantos amanhã?", "são quantos na sexta?", "quantos tem essa semana?": também (antes "não entendi")
+  const t = quemFez(norm(texto).replace(/^(?:respira )?quant[oa]s pessoas\b/, "quantos pacientes")
+    .replace(/^(?:respira )?(?:(?:eu |a gente |nos )?(?:tenho|temos|tem|sao|vou ter|vamos ter|teremos|vai ter|vem|vao vir) )?quant[oa]s(?: (?:tem|tenho|temos|sao|vem|vao vir|vou ter|vamos ter|teremos|vai ter|marcad[oa]s|agendad[oa]s))?(?: (?:pra|para))? ((?:hoje|amanha|depois de amanha|(?:n?essa|n?esta|na) semana|(?:na )?semana que vem|(?:na |no |nessa |nesse |nesta |neste )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:[ -]feira)?)(?: (?:de manha|a tarde|a noite))?)$/, "quantos pacientes $1").replace(/\bclientes\b/g, "pacientes").replace(/\bcliente\b/g, "paciente")
     .replace(/\balun[oa]s\b/g, "pacientes")
     // "abre o calendário", "calendário de amanhã", "o que tem no calendário hoje?": o mesmo que a agenda (antes
     // procurava um paciente chamado "calendario" ou dava "não entendi")
@@ -970,6 +972,15 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = prof ? null : limparNome(diasQueVem, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "a Ana vem que dia?", "o Joaquim volta em qual dia?", "que dia é a Ana?", "qual dia é a consulta do Joaquim?":
+  // a mesma pergunta em outra ordem (só leitura; antes "não entendi"). "que dia é hoje?" e afins ficam de fora.
+  const diaDoPaciente = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vem|vai vir|volta|vai voltar|retorna|e|eh|esta marcad[oa]|ta marcad[oa]) (?:em |no |na )?(?:que|qual) dias?(?: da semana)?$/.exec(t)?.[1]
+    ?? /^(?:em )?(?:que|qual) dias? (?:e|eh|vai ser|sera|fica) (?:o horario |a consulta |a sessao |a aula |o atendimento )?(?:d[aeo] )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?)$/.exec(t)?.[1];
+  if (diaDoPaciente && !/\b(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica|todos?|pacientes|alunos|hoje|amanha|ontem|depois|feriado|natal|ano|pascoa|carnaval|aniversario|vencimento|pagamento|mensalidade|agenda|semana|mes|isso|ele|ela|proxim[oa])\b/.test(diaDoPaciente)
+    && !acharNaLista(diaDoPaciente, ctx.profissionais)) {
+    const n = limparNome(diaDoPaciente, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   // "quantos pacientes atendi esse mês?", "quantos pacientes em dezembro?": o mesmo (antes só a agenda de hoje)
   // "quantos atendimentos fizemos esse mês?", "agenda deste mês", "atendimentos do mês passado": o mês inteiro
   // (a resposta vira um resumo com totais). Antes mostrava só a agenda de hoje, e "agenda deste mês" abria o
@@ -1215,6 +1226,8 @@ export const EXEMPLOS = [
   "Bota a Ana amanhã às 15h",
   "Coloca a Ana às 10 amanhã",
   "Que dias a Ana vem?",
+  "A Ana vem que dia?",
+  "Quantos hoje?",
   "Onde fica o CRM?",
   "Confirmar presença da Alice amanhã",
   "Marcar falta do Joaquim hoje",
