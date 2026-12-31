@@ -670,7 +670,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // paciente "seguinte")
   // "quem tá chegando?", "quem está vindo agora?", "quem tá pra chegar?": idem (antes "não entendi")
   if (/^(?:e )?quem (?:e|vem|entra|chega|eu atendo|atendo) (?:o seguinte|a seguinte|a seguir|em seguida|depois|logo depois|na sequencia)$/.test(n)
-    || /^(?:e )?quem (?:ta|esta|vai estar) (?:chegando|vindo|pra chegar|para chegar)(?: (?:agora|ai|ja))?$/.test(n)) {
+    || /^(?:e )?quem (?:ta|esta|vai estar) (?:chegando|vindo|pra chegar|para chegar)(?: (?:agora|ai|ja))?$/.test(n)
+    // "quem é a próxima paciente?", "qual a próxima?", "qual o próximo atendimento de hoje?" (antes "não entendi")
+    || /^(?:e )?(?:quem|qual) (?:e |sera |vai ser )?(?:o |a )?proxim[oa](?: (?:paciente|cliente|aluno|aluna|pessoa|sessao|atendimento|consulta|aula|horario|da agenda|da fila))?(?: (?:de hoje|hoje|agora|ai))?$/.test(n)) {
     return { tipo: "agenda", data: hoje, ate: hoje, profissional: acharNaLista(n, ctx.profissionais), proximo: true };
   }
   const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
@@ -1038,6 +1040,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const ate = /^(?:e )?como (?:esta|ta|anda)\b/.test(t) ? mesPassado(somaDias(`${hoje.slice(0, 8)}01`, 32)).ate : hoje;
     return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate, profissional: null };
   }
+  // "Como foi novembro?", "Balanço de dezembro", "Fechamento de novembro de 2025": a agenda daquele mês com os totais,
+  // como "balanço do mês" (antes "não entendi")
+  const comoFoiMes = /^(?:e )?(?:como (?:foi|foram|fechou|andou) (?:o mes de |o )?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:geral )?(?:d[aoe] |n[ao] )?(?:mes de )?)(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?20\d\d)?$/.test(t)
+    ? mesCitado(t, hoje) : null;
+  if (comoFoiMes) return { tipo: "agenda", data: comoFoiMes.data, ate: comoFoiMes.ate, profissional: null };
   const extra = comandoInterno(texto, t, hoje) ?? entenderExtra(texto, t, hoje, ctx);
   if (extra) return extra;
   const data = extrairData(t, hoje);
@@ -1429,7 +1436,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // (só leitura; antes "não entendi"). Sem período: o mês atual.
   if ((/\b(?:pacientes|alunos|alunas) nov[oa]s\b|\bnov[oa]s (?:pacientes|alunos|alunas|cadastros)\b|\bcadastros? (?:nov[oa]s?|recentes)\b|^quem (?:comecou|comecaram|se cadastrou|foi cadastrad[oa]|foram cadastrad[oa]s)\b|^quant[oa]s (?:pacientes )?(?:comecaram|se cadastraram|foram cadastrad[oa]s)\b/.test(t)
     // "tem paciente novo?", "chegou aluno novo essa semana?", "entrou paciente nova?" (antes "não entendi"/cartão de presença vazio)
-    || /^(?:tem|teve|chegou|chegaram|entrou|entraram|ha|houve) (?:algum |alguma )?(?:pacientes?|alunos?|alunas?) nov[oa]s?(?: (?:hoje|ontem|(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes))?$/.test(t))
+    || /^(?:tem|teve|chegou|chegaram|entrou|entraram|ha|houve) (?:algum |alguma )?(?:pacientes?|alunos?|alunas?) nov[oa]s?(?: (?:hoje|ontem|(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes))?$/.test(t)
+    // "quem é novo esse mês?", "quem são os novos?", "quem entrou/chegou essa semana?" (antes "não entendi" ou a
+    // agenda de hoje)
+    || /^(?:e )?quem (?:e|sao) (?:o |a |os |as )?nov[oa]s?(?: (?:aqui|na clinica|no pilates|na fisio))?(?: (?:hoje|ontem|(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes))?$/.test(t)
+    || /^(?:e )?quem (?:chegou|chegaram|entrou|entraram) (?:de novo |novo |nova )?(?:(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes)$/.test(t))
     && !/\b(?:agend\w*|marc\w*|encaix\w*|cadastr(?:ar|e|a))\b/.test(t)) {
     const p = data || /\b(?:semana|mes)\b/.test(t) ? periodoPassado(t, hoje, data) : { data: `${hoje.slice(0, 8)}01`, ate: hoje };
     return { tipo: "pacientes_novos", ...p };

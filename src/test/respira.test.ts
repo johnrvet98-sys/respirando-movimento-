@@ -2925,3 +2925,24 @@ describe("Respira entende o que entrou e qual horário está vazio (vistoria 31/
     expect(r?.sugestoes).toEqual(["Quanto entrou este mês?", "Quem ainda não pagou este mês?"]);
   });
 });
+
+describe("vistoria 31/12 07h: novos comandos", () => {
+  const em = (texto: string) => entenderComando(texto, "2026-12-31", { servicos: [], profissionais: [] });
+  it.each([
+    ["Como foi novembro?", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30", profissional: null }],
+    ["Balanço de novembro de 2025", { tipo: "agenda", data: "2025-11-01", ate: "2025-11-30", profissional: null }],
+    ["Fechamento de dezembro", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31", profissional: null }],
+    ["Quem é novo esse mês?", { tipo: "pacientes_novos", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quem são os novos?", { tipo: "pacientes_novos", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Quem chegou essa semana?", { tipo: "pacientes_novos", data: "2026-12-25", ate: "2026-12-31" }],
+    ["Quem é a próxima paciente?", { tipo: "agenda", data: "2026-12-31", ate: "2026-12-31", profissional: null, proximo: true }],
+    ["Qual a próxima?", { tipo: "agenda", data: "2026-12-31", ate: "2026-12-31", profissional: null, proximo: true }],
+  ])("%s", (texto, esperado) => {
+    expect(em(texto)).toEqual(esperado);
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("quem chegou?")).toMatchObject({ tipo: "agenda", data: "2026-12-31" });
+    expect(em("balanço do mês")).toMatchObject({ tipo: "agenda", data: "2026-12-01" });
+    expect(em("mensagem para Ana: como foi novembro?")).toMatchObject({ tipo: "mensagem", nome: "ana" });
+  });
+});

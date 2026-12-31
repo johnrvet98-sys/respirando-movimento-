@@ -559,10 +559,13 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const lista = (data ?? []) as { id: string; nome: string; created_at: string }[];
       const total = count ?? lista.length;
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
-      if (!lista.length) return { texto: `Nenhum paciente novo cadastrado ${periodo}.`, sugestoes: ["Leads novos hoje"] };
+      // botões para comparar com o outro mês e ver o total de ativos (antes a lista não trazia nenhum)
+      const mesAtual = i.data.slice(0, 7) === hoje.slice(0, 7);
+      const comparar = mesAtual ? "Pacientes novos no mês passado" : "Pacientes novos este mês";
+      if (!lista.length) return { texto: `Nenhum paciente novo cadastrado ${periodo}.`, sugestoes: ["Leads novos hoje", comparar] };
       return {
         texto: `Pacientes novos ${periodo} (${total}):\n${lista.map((p) => `• ${fmtDate(p.created_at).slice(0, 5)} ${p.nome}`).join("\n")}${total > lista.length ? `\n• … e mais ${total - lista.length}` : ""}`,
-        sugestoes: [],
+        sugestoes: [comparar, "Quantos pacientes ativos?"],
         links: lista.slice(0, 3).map((p) => fichaLink(p)),
       };
     }
