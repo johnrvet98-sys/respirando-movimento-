@@ -3,7 +3,7 @@ import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosPareci
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { haQuantoTempo } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
-import type { AcaoRespira } from "@/server/respira.server";
+import { destaqueAgora, type AcaoRespira } from "@/server/respira.server";
 
 const hoje = "2026-12-12";
 const interpretar = (texto: string) => entenderComando(texto, hoje, { servicos: [], profissionais: [] });
@@ -2693,5 +2693,36 @@ describe("vistoria 30/12 21h: encaixe com hora, 'quem preciso ligar?', 'quanto v
     expect(interpretar("quanto vou receber esse mês?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
     expect(interpretar("quanto vai entrar essa semana?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
     expect(interpretar("liga pra Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+  });
+});
+
+describe("vistoria 30/12 22h: próximo paciente destacado e 'quem falta atender'", () => {
+  const ctx = { servicos: ["Pilates"], profissionais: ["Maria Souza"] };
+  const ler = (texto: string) => entenderComando(texto, "2026-12-30", ctx);
+  it.each([
+    ["Quem é o próximo?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Qual o próximo paciente da Maria?", { tipo: "agenda", profissional: "Maria Souza", proximo: true }],
+    ["Quem tenho agora?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quem é o seguinte?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quem vem a seguir?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quem eu atendo depois?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quem falta atender hoje?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quantos faltam atender?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+    ["Quem ainda vem hoje?", { tipo: "agenda", data: "2026-12-30", proximo: true }],
+  ])("%s", (texto, esperado) => expect(ler(texto)).toMatchObject(esperado));
+  it.each(["Quem é o próximo amanhã?", "Agenda de hoje", "Quem vem depois do almoço?", "Próximo horário livre"])("%s não destaca o próximo", (texto) => {
+    expect(ler(texto)).not.toMatchObject({ proximo: true });
+  });
+  it("'quem falta atender' não abre cartão de marcar falta", () => {
+    expect(ler("Quem falta atender hoje?")).not.toMatchObject({ tipo: "status" });
+  });
+  it("destaqueAgora mostra quem está agora e quem vem a seguir, sem faltas", () => {
+    const l = [
+      { hora: "14:00–14:50", paciente: "Ana", profissional: "Maria Souza", servico: "Pilates", status: "confirmado" },
+      { hora: "15:00–15:50", paciente: "Rui", profissional: "Maria Souza", servico: null, status: "faltou" },
+      { hora: "16:00–16:50", paciente: "Zé", profissional: "João", servico: null, status: "agendado" },
+    ];
+    expect(destaqueAgora(l, "14:20")).toBe("Agora: 14:00 Ana (Pilates) – Maria\nA seguir: 16:00 Zé – João");
+    expect(destaqueAgora(l, "17:00")).toBe("Não há mais atendimentos hoje depois das 17h00.");
   });
 });

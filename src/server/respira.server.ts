@@ -227,6 +227,24 @@ export function linhasAgenda(itens: { data: string; dia: string; hora: string; p
     .join("\n");
 }
 
+// "quem é o próximo?", "quem tenho agora?": quem está em atendimento agora e quem vem a seguir (hoje), antes da lista.
+// Faltas e quem já veio não contam como "a seguir". agora = "HH:MM" no fuso da clínica.
+export function destaqueAgora(itens: { hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], agora: string) {
+  const ini = (x: { hora: string }) => x.hora.split("–")[0] ?? "";
+  const fim = (x: { hora: string }) => x.hora.split("–")[1] ?? ini(x);
+  const quem = (x: (typeof itens)[number]) => `${ini(x)} ${x.paciente ?? ""}${x.servico ? ` (${x.servico})` : ""}${x.profissional ? ` – ${x.profissional.split(" ")[0]}` : ""}`;
+  const ativos = itens.filter((x) => x.status !== "faltou");
+  const emCurso = ativos.filter((x) => ini(x) <= agora && agora < fim(x));
+  const seguinte = ativos.filter((x) => ini(x) > agora && x.status !== "compareceu").sort((a, b) => ini(a).localeCompare(ini(b)));
+  const proxHora = seguinte[0] ? ini(seguinte[0]) : null;
+  const proximos = proxHora ? seguinte.filter((x) => ini(x) === proxHora) : [];
+  const linhas = [
+    emCurso.length ? `Agora: ${emCurso.map(quem).join(" · ")}` : "",
+    proximos.length ? `A seguir: ${proximos.map(quem).join(" · ")}` : `Não há mais atendimentos hoje depois das ${agora.replace(":", "h")}.`,
+  ].filter(Boolean);
+  return linhas.join("\n");
+}
+
 export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespira[], opts: { origem?: string } = {}): Promise<Resposta> {
   const db = ctx.supabase;
   const hoje = dataLocal(new Date().toISOString());
@@ -283,7 +301,8 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const confirmados = lista.filter((a) => a.status === "confirmado").length;
       // e quantos já vieram, para responder "quem chegou hoje" / "quantos vieram" de relance
       const vieram = lista.filter((a) => a.status === "compareceu").length;
-      return { texto: `Agenda${quem} ${periodo}${turnoTxt} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
+      const destaque = i.proximo && i.data === hoje ? `${destaqueAgora(lista, fmtTime(new Date().toISOString()))}\n\n` : "";
+      return { texto: `${destaque}Agenda${quem} ${periodo}${turnoTxt} (${lista.length}${confirmados ? ` · ${confirmados} confirmado${confirmados === 1 ? "" : "s"} ✓` : ""}${vieram ? ` · ${vieram} já ${vieram === 1 ? "veio" : "vieram"}` : ""}):\n${linhasAgenda(lista, i.data !== i.ate)}`, sugestoes: [] };
     }
 
     case "livres": {

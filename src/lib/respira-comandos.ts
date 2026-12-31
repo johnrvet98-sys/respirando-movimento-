@@ -11,7 +11,7 @@ export type Intencao =
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
-  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno }
+  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true }
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
@@ -622,10 +622,13 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   }
   // "quem falta chegar?", "quem ainda falta vir hoje?", "falta alguém chegar?", "quantos faltam hoje?": agenda do dia
   // (só leitura). Antes abria o cartão de MARCAR FALTA para o paciente "quem chegar"/"alguem chegar"/"quantos".
-  if (/^(?:quem (?:ainda )?falta(?:m)?|(?:ainda )?falta alguem|quant[oa]s(?: pacientes)? (?:ainda )?falta(?:m)?) (?:vir|chegar)\b/.test(n)
+  // "quem falta atender?", "quantos faltam atender hoje?", "quem ainda vem hoje?": idem (antes MARCAR FALTA do paciente
+  // "quem atender" ou a ficha do paciente "quem")
+  if (/^(?:quem (?:ainda )?falta(?:m)?|(?:ainda )?falta alguem|quant[oa]s(?: pacientes)? (?:ainda )?falta(?:m)?) (?:vir|chegar|atender|ser atendid[oa]s?)\b/.test(n)
+    || /^quem ainda (?:vem|chega|vai vir|vai chegar)(?: (?:hoje|agora|ai))?$/.test(n)
     || /^quant[oa]s(?: pacientes)? (?:ainda )?faltam(?: (?:hoje|agora|ainda|pra hoje|para hoje))?$/.test(n)) {
     const d = extrairData(n, hoje)?.data ?? hoje;
-    return { tipo: "agenda", data: d, ate: d, profissional: null };
+    return { tipo: "agenda", data: d, ate: d, profissional: null, ...(d === hoje ? { proximo: true as const } : {}) };
   }
   // "quem falta agendar?", "quem ainda falta marcar horário?": pacientes parados sem nada marcado (só leitura;
   // antes abria o cartão de MARCAR FALTA do paciente "quem agendar")
@@ -661,11 +664,23 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
   // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
+  // "quem é o seguinte?", "quem vem a seguir?", "quem vem depois?": próximo da agenda de hoje (antes abria a ficha do
+  // paciente "seguinte")
+  if (/^(?:e )?quem (?:e|vem|entra|chega|eu atendo|atendo) (?:o seguinte|a seguinte|a seguir|em seguida|depois|logo depois|na sequencia)$/.test(n)) {
+    return { tipo: "agenda", data: hoje, ate: hoje, profissional: acharNaLista(n, ctx.profissionais), proximo: true };
+  }
   const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
   // turno só filtra a agenda quando não há hora exata ("agenda de amanhã à tarde" mostra só a tarde)
   if ((r.tipo === "agenda" && !r.hora) || r.tipo === "livres") {
     const turno = extrairTurno(norm(texto));
     if (turno) return { ...r, turno };
+  }
+  // "quem é o próximo?", "qual o próximo paciente?", "quem tenho agora?", "quem falta atender?": hoje, a resposta
+  // destaca quem está agora e quem vem a seguir antes da lista do dia
+  if (r.tipo === "agenda" && r.data === hoje && r.ate === hoje && !r.hora && !r.turno
+    && (/\bproxim[oa]\b(?! (?:mes|semana|ano|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b)|\bagora\b|\bseguinte\b|\ba seguir\b|\bdepois\b(?! d[oa]\b)|\bfalta(?:m)? (?:vir|chegar|atender)\b|\bainda (?:vem|chega|falta)\b|\bquant[oa]s(?: pacientes)? (?:ainda )?faltam\b/.test(n))
+    && !/\b(?:livre|vag[oa]|disponivel|vaga)\b/.test(n)) {
+    return { ...r, proximo: true };
   }
   return r;
 }
