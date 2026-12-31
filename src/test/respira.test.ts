@@ -3307,3 +3307,23 @@ describe("Respira: despesas vencendo e quem não tem evolução (vistoria 31/12 
     expect(interpretar("Última evolução do Joaquim")).toEqual({ tipo: "ultima_evolucao", nome: "joaquim" });
   });
 });
+
+describe("Respira: leads em aberto e resumo do mês/semana (vistoria 31/12 20h)", () => {
+  it.each(["Leads em aberto", "Quantos leads em aberto?", "Leads abertos", "Leads ativos", "Negociações em aberto", "Oportunidades abertas", "Quais os leads em andamento?"])(
+    "'%s' abre o CRM (antes caía em 'quem não pagou' ou 'não entendi')", (texto) => {
+      expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "crm" });
+    });
+  it("'resumo do mês/da semana' mostra o período inteiro, como 'balanço do mês'", () => {
+    expect(interpretar("Resumo do mês")).toEqual(interpretar("Balanço do mês"));
+    expect(interpretar("Resumo do mês")).toMatchObject({ tipo: "agenda", data: "2026-12-01", ate: "2026-12-12" });
+    expect(interpretar("Resumo da semana")).toMatchObject({ tipo: "agenda", data: "2026-12-06", ate: "2026-12-12" });
+    expect(interpretar("Resumo da semana passada")).toEqual(interpretar("Balanço da semana passada"));
+    expect(interpretar("Resumo do mês passado")).toMatchObject({ tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Resumo")).toEqual({ tipo: "resumo", data: hoje });
+    expect(interpretar("Resumo de ontem")).toEqual({ tipo: "resumo", data: "2026-12-11" });
+    expect(interpretar("Mensalidades em aberto")).toEqual({ tipo: "fin_nao_pagou" });
+    expect(interpretar("Leads parados")).toEqual({ tipo: "crm_atrasadas" });
+  });
+});

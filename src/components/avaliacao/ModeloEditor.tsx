@@ -75,7 +75,12 @@ export function ModeloEditor({
                 size="icon"
                 variant="ghost"
                 className="text-destructive"
-                onClick={() => onChange(secoes.filter((_, k) => k !== i))}
+                onClick={() => {
+                  // Remover a seção leva junto todas as perguntas dela: pede confirmação quando há perguntas
+                  const n = secao.campos.length;
+                  if (n > 0 && !confirm(`Remover a seção "${secao.titulo?.trim() || `Seção ${i + 1}`}" e ${n === 1 ? "a 1 pergunta dela" : `as ${n} perguntas dela`}?`)) return;
+                  onChange(secoes.filter((_, k) => k !== i));
+                }}
                 aria-label="Remover seção"
               >
                 <Trash2 />

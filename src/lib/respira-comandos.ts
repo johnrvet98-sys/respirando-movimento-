@@ -167,6 +167,11 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     || new RegExp(`^${prefixoVer}(?:boletos?|faturas?) (?:a|para|pra) pagar\\b.*$`).test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
+  // "leads em aberto", "quantos leads em aberto?", "leads abertos/ativos", "negociações em aberto", "oportunidades
+  // abertas": abre o CRM (antes "em aberto" caía em "quem não pagou" ou dava "não entendi"). Só navega.
+  if (/^(?:(?:quais |quantos |quantas |tem |ver |mostrar |mostra |me mostra |me mostre |abrir |abre )(?:sao )?(?:os |as |meus |minhas |nossos |nossas )?)?(?:leads?|contatos? do crm|negociac(?:ao|oes)|oportunidades?)(?: (?:que )?(?:estao |tenho |temos |tem |ha )?)?(?:em aberto|abert[oa]s?|ativ[oa]s?|em andamento|no funil)(?: (?:no|do) crm)?$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "crm" };
+  }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
   // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
   // "lança/anota/coloca/bota uma despesa de 50 de luz", "anota um gasto de 40" (fala do dia a dia) também (antes "não entendi")
@@ -1256,8 +1261,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     return { tipo: "agenda", data: d.data, ate: somaDias(d.data, 6 - dow(d.data) || 6), profissional: null };
   }
   // "Como foi ontem?": resumo daquele dia. "Como foi a semana?", "Balanço da semana": atendimentos dos últimos
-  // 7 dias. "Como foi o mês?", "Fechamento do mês (passado)": o mês com totais (antes tudo caía em "não entendi")
-  const comoFoi = /^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |a |os )?(?:dia (?:de )?)?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama) (?:d[aoe] |n[ao] )?)(ontem|anteontem|(?:essa |esta |nessa |nesta |a |ultima )?semana(?: passada)?|(?:esse |este |o )?mes(?: (?:passado|anterior|atual))?)$/.exec(t)?.[1];
+  // 7 dias. "Como foi o mês?", "Fechamento do mês (passado)": o mês com totais (antes tudo caía em "não entendi").
+  // "Resumo do mês/da semana (passada)" segue o mesmo caminho (antes mostrava só o resumo de hoje ou de um único dia)
+  const comoFoi = /^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |a |os )?(?:dia (?:de )?)?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:d[aoe] |n[ao] )?)(ontem|anteontem|(?:essa |esta |nessa |nesta |a |ultima )?semana(?: passada)?|(?:esse |este |o )?mes(?: (?:passado|anterior|atual))?)$/.exec(t)?.[1];
   if (comoFoi) {
     if (/ontem$/.test(comoFoi)) return { tipo: "resumo", data: somaDias(hoje, comoFoi === "anteontem" ? -2 : -1) };
     if (/semana/.test(comoFoi)) {
