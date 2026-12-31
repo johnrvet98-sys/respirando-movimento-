@@ -745,7 +745,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // agendamento online aguardando aprovação (antes abria o cartão de AGENDAR um paciente chamado "online pendentes")
   // "a Ana vai se atrasar", "o Joaquim avisou que vai atrasar 15 minutos", "a Ana tá atrasada": mostra o próximo
   // horário do paciente (antes "não entendi"). Não grava nada. Perguntas e pagamentos atrasados não entram.
-  const atraso = /^(?!(?:quem|alguem|algum|alguma|tem|ha|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
+  const atraso = /^(?!(?:o que|que|quem|alguem|algum|alguma|tem|ha|quais|quant\w*|pagamentos?|mensalidades?|parcelas?|boletos?|contas?|pacotes?|planos?)\b)(?:o |a )?(?:paciente )?([a-z]+(?: [a-z]+)?) (?:(?:avisou|disse|falou|mandou)(?: que)? )?(?:vai (?:se )?atrasar|vai chegar atrasad[oa]|(?:ta|esta) atrasad[oa]|(?:se )?atrasou|vai atrasar)\b/.exec(t);
   if (atraso && !/\b(?:avisou|disse|falou|mandou)$/.test(atraso[1])) return { tipo: "consultar_paciente", nome: atraso[1] };
   const semPrefixo = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?(?:ver |mostr(?:a|e|ar) |abr(?:a|e|ir) )?(?:os |as )?/, "");
   // "passa o lead Ana para agendado", "marca o lead Ana como perdido", "põe o lead Joaquim em avaliação": com a palavra
@@ -1443,8 +1443,14 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
 
   // "pendências", "o que tenho pendente?", "o que falta resolver hoje?": o resumo do dia já lista pedidos,
   // conversas esperando, tarefas do CRM atrasadas e mensalidades vencidas (antes caía em "não entendi")
-  if (/^(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b/.test(t)) {
+  // "o que tenho pra fazer hoje?", "o que temos pra resolver?" também (antes "não entendi")
+  if (/^(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
     return { tipo: "resumo", data: data?.data ?? hoje };
+  }
+  // "como vai ser amanhã?", "como fica sexta?", "e amanhã, como vai ser?": a agenda daquele dia (só leitura;
+  // antes "não entendi")
+  if (/^(?:e )?como (?:vai ser|vai ficar|fica|sera) (?:o dia )?(?:de )?(?:amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)?$|^(?:e )?(?:amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)? como (?:vai ser|vai ficar|fica)$/.test(t) && data) {
+    return { tipo: "agenda", data: data.data, ate: data.data, profissional: null };
   }
 
   // Resumo
@@ -1555,7 +1561,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     // "tem alguém sem pagar?", "quem saiu sem pagar hoje", "quem ainda não acertou?", "tem algo pendente pra receber?" (antes "não entendi")
     || /\b(?:alguem|algum paciente|algum aluno|alguma aluna|pacientes?|alunos?|alunas?|quem)\b.*\bsem pagar\b|^quem (?:ainda )?nao (?:acertou|acertaram)\b|\bpendentes? (?:pra|para|a) receber\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
-  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
+  if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|^(?:e )?(?:o )?que (?:mais )?(?:(?:esta|estao|ta|tao|tem|ficou) (?:vencid[ao]s?|atrasad[ao]s?)|venceu)(?: (?:hoje|ainda))?$|^tem (?:algo|alguma coisa|algum pagamento|alguma conta) vencid[ao]\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)
     // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
     || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)) {
@@ -1744,7 +1750,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const n = limparNome(fichaPergunta, []);
     if (n) return { tipo: "abrir", nome: n };
   }
-  if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil)\b/g) };
+  if (/\b(abr\w*|ver|mostr\w*|ir para|ir pra)\b.*\b(ficha|prontuario|cadastro|perfil)\b|\bficha d[aoe]\b/.test(t)) // "vou fazer/preencher/atualizar a ficha da Ana": o verbo não entra no nome (antes buscava "vou fazer ana")
+  return { tipo: "abrir", nome: nome(/\b(abr\w*|ver|mostr\w*|ir|ficha|prontuario|cadastro|perfil|vou|preciso|precisa|tenho que|fazer|faz|faca|preencher|preenche|completar|completa|atualizar|atualiza|terminar|termina)\b/g) };
 
   // Presença
   // "quem confirmou amanhã", "confirmados de hoje": mostra a agenda do dia (confirmados aparecem com ✓)

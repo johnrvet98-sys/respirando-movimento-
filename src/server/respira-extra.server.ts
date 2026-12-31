@@ -760,11 +760,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const ps = (planos ?? []) as { paciente_id: string; modalidade: string; valor: number | null; proximo_vencimento: string | null; pacientes: { nome: string } | null }[];
       if (i.tipo === "fin_vencidas") {
         const venc = ps.filter((p) => p.proximo_vencimento && p.proximo_vencimento < hoje).sort((a, b) => a.proximo_vencimento!.localeCompare(b.proximo_vencimento!));
-        if (!venc.length) return { texto: "Nenhuma mensalidade vencida. 👏", sugestoes: [], links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }] };
+        if (!venc.length) return { texto: "Nenhuma mensalidade vencida. 👏", sugestoes: ["Quem ainda não pagou este mês?"], links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }] };
         const total = venc.reduce((n, p) => n + Number(p.valor ?? 0), 0);
+        // "há 12 dias" ao lado da data ajuda a decidir quem cobrar primeiro (a mais antiga já vem no topo)
         return {
-          texto: `Mensalidades vencidas (${venc.length}${total ? ` · ${fmtMoney(total)}` : ""}):\n${venc.map((p) => `• ${p.pacientes?.nome} – venceu ${ddmm(p.proximo_vencimento!)}${p.valor ? ` · ${fmtMoney(Number(p.valor))}` : ""}`).join("\n")}`,
-          sugestoes: [],
+          texto: `Mensalidades vencidas (${venc.length}${total ? ` · ${fmtMoney(total)}` : ""}):\n${venc.map((p) => `• ${p.pacientes?.nome} – venceu ${ddmm(p.proximo_vencimento!)} (${haQuantoTempo(-diasAte(p.proximo_vencimento!))})${p.valor ? ` · ${fmtMoney(Number(p.valor))}` : ""}`).join("\n")}`,
+          sugestoes: ["Quem ainda não pagou este mês?"],
           links: [{ rotulo: "Cobrar em Mensalidades", para: "/financeiro" }],
         };
       }

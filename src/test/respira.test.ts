@@ -2868,3 +2868,30 @@ describe("Respira entende fechar agenda, quem está chegando e horário que sobr
     expect(interpretar("Tem horário amanhã?")).toMatchObject({ tipo: "livres", data: "2026-12-13" });
   });
 });
+
+describe("Respira entende o que fazer hoje, como vai ser amanhã e o que está vencido (vistoria 31/12 05h)", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["O que tenho pra fazer hoje?", { tipo: "resumo", data: "2026-12-12" }],
+    ["O que temos pra resolver?", { tipo: "resumo", data: "2026-12-12" }],
+    ["O que tenho pra fazer amanhã?", { tipo: "resumo", data: "2026-12-13" }],
+    ["Como vai ser amanhã?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" }],
+    ["E amanhã, como vai ser?", { tipo: "agenda", data: "2026-12-13" }],
+    ["Como fica sexta?", { tipo: "agenda", data: "2026-12-18" }],
+    ["O que está vencido?", { tipo: "fin_vencidas" }],
+    ["O que venceu?", { tipo: "fin_vencidas" }],
+    ["O que está atrasado?", { tipo: "fin_vencidas" }],
+    ["Tem algo vencido?", { tipo: "fin_vencidas" }],
+    ["Vou fazer a ficha da Ana", { tipo: "abrir", nome: "ana" }],
+    ["Preencher a ficha da Ana Paula", { tipo: "abrir", nome: "ana paula" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("O que falta resolver hoje?")).toMatchObject({ tipo: "resumo" });
+    expect(interpretar("Quem está atrasado?")).toMatchObject({ tipo: "agenda" });
+    expect(interpretar("A Ana tá atrasada")).toMatchObject({ tipo: "consultar_paciente", nome: "ana" });
+    expect(interpretar("Contas atrasadas")).toMatchObject({ tipo: "fin_vencidas" });
+    expect(interpretar("Ficha da Fernanda")).toMatchObject({ tipo: "abrir", nome: "fernanda" });
+  });
+});
