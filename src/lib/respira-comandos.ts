@@ -1380,7 +1380,6 @@ export const EXEMPLOS = [
   "Agenda de amanhã à tarde",
   "Agenda do ano novo",
   "Agenda do carnaval",
-  "Agenda daqui a 2 semanas",
   "Quem faltou no Natal?",
   "Horários livres na sexta",
   "A agenda está folgada amanhã?",
