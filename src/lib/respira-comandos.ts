@@ -1499,13 +1499,17 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // Financeiro
   // "receber da Ana 200 em dinheiro", "receba 150 da Ana": também registra pagamento (cartão de Confirmar)
   // "anota um pagamento da Ana de 100": também (antes "não entendi")
-  if (/\b(registr\w*|lanc\w*|anot\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|^(?:receber|receba|recebe)\b.*\d|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)) {
+  if (/\b(registr\w*|lanc\w*|anot\w*) (o |um )?pagamento\b|\b(recebi|recebemos) (de|da|do)\b|^(?:receber|receba|recebe)\b.*\d|\b(recebi|recebemos) (r )?\d|\bpagou\b.*\d/.test(t)
+    // "lança 150 da Ana no pix", "anota 80 reais do João", "a Ana acertou 200 no cartão", "a Ana fez um pix de 150",
+    // "caiu o pix da Ana de 150": também registra pagamento com Confirmar (antes "não entendi")
+    || /^(?:lanc\w*|anot\w*|registr\w*) (?:r )?\d{1,5}(?:[., ]\d{1,2})? (?:(?:reais|real) )?(?:da|do|de)\b/.test(t)
+    || /\bacert(?:ou|aram) (?:(?:mais|uns|com a gente|comigo) )?(?:r )?\d+(?![\dh:])|\bfez (?:um )?pix\b.*\d|\bcaiu (?:o )?pix\b.*\d/.test(t)) {
     // valor lido do texto original para manter os centavos ("R$ 80,50")
     const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
     return {
       tipo: "pagamento",
-      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|anot\w*|pagamento|recebi|recebemos|receber|receba|recebe|pagou|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
+      nome: limparNome(t.replace(/\b(registr\w*|lanc\w*|anot\w*|pagamento|recebi|recebemos|receber|receba|recebe|pagou|acertou|acertaram|fez|caiu|reais|real|r)\b/g, " ").replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " ").replace(/\d+([.,]\d+)?/g, " "), []),
       valor: v?.[1] ? Number(v[1].replace(",", ".")) : null,
       forma,
     };

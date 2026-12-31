@@ -2726,3 +2726,19 @@ describe("vistoria 30/12 22h: próximo paciente destacado e 'quem falta atender'
     expect(destaqueAgora(l, "17:00")).toBe("Não há mais atendimentos hoje depois das 17h00.");
   });
 });
+
+describe("Respira: lançar pagamento com frases do dia a dia (vistoria 30/12 23h)", () => {
+  it.each([
+    ["Lança 150 da Ana no pix", { tipo: "pagamento", nome: "ana", valor: 150, forma: "pix" }],
+    ["Anota 80,50 do João Pedro no cartão", { tipo: "pagamento", nome: "joao pedro", valor: 80.5, forma: "credito" }],
+    ["A Ana acertou 200 no cartão", { tipo: "pagamento", nome: "ana", valor: 200, forma: "credito" }],
+    ["A Ana fez um pix de 150", { tipo: "pagamento", nome: "ana", valor: 150, forma: "pix" }],
+    ["Caiu o pix de 150 da Ana Clara", { tipo: "pagamento", nome: "ana clara", valor: 150, forma: "pix" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual(esperado);
+  });
+  it("hora não vira valor de pagamento", () => {
+    expect(interpretar("Acertou o horário da Ana às 10h")).not.toMatchObject({ tipo: "pagamento" });
+    expect(interpretar("A Ana acertou às 10h")).not.toMatchObject({ tipo: "pagamento" });
+  });
+});
