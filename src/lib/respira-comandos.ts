@@ -429,8 +429,20 @@ const FERIADOS_FIXOS: Record<string, string> = {
   "01-01": "Ano Novo", "04-21": "Tiradentes", "05-01": "Dia do Trabalho", "09-07": "Independência", "10-12": "Nossa Senhora Aparecida",
   "11-02": "Finados", "11-15": "Proclamação da República", "11-20": "Consciência Negra", "12-25": "Natal",
 };
-/** Nome do feriado nacional de data fixa naquele dia (AAAA-MM-DD), ou null. */
-export const feriadoNacional = (iso: string): string | null => FERIADOS_FIXOS[iso.slice(5)] ?? null;
+/** Domingo de Páscoa do ano (AAAA-MM-DD), pelo cálculo de Meeus/Jones/Butcher. */
+export function pascoa(ano: number): string {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
+// Datas que mudam a cada ano, em dias a partir da Páscoa. Só a Sexta-feira Santa é feriado nacional; Carnaval,
+// Quarta de Cinzas e Corpus Christi são ponto facultativo (a Respira entende o nome, mas não pula o dia).
+const MOVEIS: Record<string, number> = { carnaval: -47, cinzas: -46, santa: -2, pascoa: 0, corpus: 60 };
+/** Nome do feriado nacional naquele dia (AAAA-MM-DD): os fixos e a Sexta-feira Santa; ou null. */
+export const feriadoNacional = (iso: string): string | null =>
+  FERIADOS_FIXOS[iso.slice(5)] ?? (iso === somaDias(pascoa(Number(iso.slice(0, 4))), MOVEIS.santa ?? -2) ? "Sexta-feira Santa" : null);
 /** Primeiro dia útil (segunda a sexta, fora feriado nacional fixo) a partir de `iso`, inclusive. */
 function diaUtilDesde(iso: string) {
   let d = iso;
@@ -450,9 +462,15 @@ const FERIADO_NOMES: [RegExp, string][] = [
   [/^finados$/, "11-02"],
   [/^proclamacao da republica$/, "11-15"],
   [/^consciencia negra$/, "11-20"],
+  // móveis (dias a partir da Páscoa): "carnaval" é a terça; "sexta-feira santa" antes virava a próxima sexta
+  [/^(?:terca(?: feira)? de )?carnaval$/, "carnaval"],
+  [/^quarta(?: feira)? de cinzas$/, "cinzas"],
+  [/^(?:sexta(?: feira)? (?:santa|da paixao)|paixao de cristo)$/, "santa"],
+  [/^(?:domingo de )?pascoa$/, "pascoa"],
+  [/^corpus christi$/, "corpus"],
 ];
 const FERIADO_POR_NOME =
-  /(?:\b(?:no|do|na|da|pro|para o|o|a|em|de)(?: dia)?(?: de| do| da)? )?\b(vespera de natal|vespera de ano novo|reveillon|virada (?:do|de) ano|ano novo|primeiro dia do ano|natal|tiradentes|dia do trabalh(?:o|ador)|nossa senhora aparecida|dia das criancas|finados|proclamacao da republica|consciencia negra)\b/;
+  /(?:\b(?:no|do|na|da|pro|para o|o|a|em|de)(?: dia)?(?: de| do| da)? )?\b(vespera de natal|vespera de ano novo|reveillon|virada (?:do|de) ano|ano novo|primeiro dia do ano|natal|tiradentes|dia do trabalh(?:o|ador)|nossa senhora aparecida|dia das criancas|finados|proclamacao da republica|consciencia negra|(?:terca(?: feira)? de )?carnaval|quarta(?: feira)? de cinzas|sexta(?: feira)? (?:santa|da paixao)|paixao de cristo|(?:domingo de )?pascoa|corpus christi)\b/;
 
 export function extrairData(t: string, hoje: string): { data: string; trecho: string; semana?: boolean } | null {
   let m: RegExpExecArray | null;
@@ -477,12 +495,29 @@ export function extrairData(t: string, hoje: string): { data: string; trecho: st
   if ((m = FERIADO_POR_NOME.exec(t)) && !/\b(?:feliz|boas?|bom)(?: (?:dia|de|do))* $/.test(t.slice(0, m.index + m[0].indexOf(m[1] ?? "")))) {
     const nome = m[1] ?? "";
     const mmdd = FERIADO_NOMES.find(([re]) => re.test(nome))?.[1];
+    const movel = mmdd ? MOVEIS[mmdd] : undefined;
+    if (movel !== undefined) {
+      const ano = Number(hoje.slice(0, 4));
+      let d = somaDias(pascoa(ano), movel);
+      if (d < hoje) d = somaDias(pascoa(ano + 1), movel);
+      return { data: d, trecho: m[0].trim() };
+    }
     if (mmdd) {
       const ano = Number(hoje.slice(0, 4));
       let d = `${ano}-${mmdd}`;
       if (d < hoje) d = `${ano + 1}-${mmdd}`;
       return { data: d, trecho: m[0].trim() };
     }
+  }
+  // "agenda daqui a 3 dias", "quem vem daqui a duas semanas?", "daqui 15 dias": antes o "daqui" virava o paciente
+  // do cartão de AGENDAR e o número virava a hora. Semanas mostram a semana inteira daquela data.
+  if ((m = new RegExp(`\\b(?:(?:para |pra |em )?daqui (?:a )?|dentro de )(\\d{1,3}|${Object.keys(NUMEROS).join("|")}) (dias?|semanas?)\\b`).exec(t)) && m[1] && m[2]) {
+    const n = /^\d/.test(m[1]) ? Number(m[1]) : (NUMEROS[m[1]] ?? 1);
+    if (m[2].startsWith("semana")) {
+      const d = somaDias(hoje, 7 * n);
+      return { data: somaDias(d, -((dow(d) + 6) % 7)), trecho: m[0], semana: true };
+    }
+    return { data: somaDias(hoje, n), trecho: m[0] };
   }
   if ((m = /\bdepois de amanha\b/.exec(t))) return { data: somaDias(hoje, 2), trecho: m[0] };
   if ((m = /\bamanha\b/.exec(t))) return { data: somaDias(hoje, 1), trecho: m[0] };
@@ -1344,6 +1379,8 @@ export const EXEMPLOS = [
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
   "Agenda do ano novo",
+  "Agenda do carnaval",
+  "Agenda daqui a 2 semanas",
   "Quem faltou no Natal?",
   "Horários livres na sexta",
   "A agenda está folgada amanhã?",
@@ -1516,6 +1553,10 @@ function diaPassado(d: string, hoje: string, trecho = ""): string {
     const ant = `${d.slice(5, 7) === "01" ? Number(d.slice(0, 4)) - 1 : d.slice(0, 4)}-${d.slice(5, 7) === "01" ? "12" : String(Number(d.slice(5, 7)) - 1).padStart(2, "0")}${d.slice(7)}`;
     if (ant <= hoje) return ant;
   }
+  // "quem faltou no carnaval?", "quanto recebi na sexta-feira santa?": a do ano anterior (a data muda a cada ano;
+  // e "sexta-feira santa" não pode cair na regra de "a última sexta")
+  const movel = MOVEIS[FERIADO_NOMES.find(([re]) => re.test(FERIADO_POR_NOME.exec(trecho)?.[1] ?? ""))?.[1] ?? ""];
+  if (movel !== undefined) return somaDias(pascoa(Number(d.slice(0, 4)) - 1), movel);
   // "quem faltou sexta?", "quanto recebi segunda?": a última sexta/segunda (antes a do ano passado ou a próxima)
   if (/\b(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(trecho) && !/\bproxim/.test(trecho) && somaDias(d, -7) <= hoje) return somaDias(d, -7);
   // "quem faltou no Natal?" em junho: o Natal passado
@@ -1621,7 +1662,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
 
   // Resumo
-  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|^como (?:foi|esta|ta|estamos|vai|anda) (?:o dia )?(?:de )?hoje$|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b|^(?:o )?(?:fechamento|relatorio|balanco) (?:de )?(?:hoje|ontem|anteontem)$/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
+  if (/^(bom dia|boa tarde|boa noite|ola|oi|feliz natal|boas festas|feliz ano novo|bom ano|feliz pascoa|boa pascoa|bom carnaval)\b|\bresumo\b|\bcomo (esta|ta|foi) (o |meu )?dia\b|^como (?:foi|esta|ta|estamos|vai|anda) (?:o dia )?(?:de )?hoje$|\bpanorama\b|\b(?:fechamento|relatorio|balanco) d[oa] dia\b|^(?:o )?(?:fechamento|relatorio|balanco) (?:de )?(?:hoje|ontem|anteontem)$/.test(t)) return { tipo: "resumo", data: data?.data ?? hoje };
 
   // WhatsApp
   // "link do portal da Ana", "gerar acesso ao portal do Joaquim": o link do portal de exercícios é gerado na

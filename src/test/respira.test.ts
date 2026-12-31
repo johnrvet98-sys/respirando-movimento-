@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, feriadoNacional, pascoa, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { haQuantoTempo } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
@@ -3133,5 +3133,39 @@ describe("vistoria 31/12 13h: feriados pelo nome e datas passadas em faltas/rece
     expect(em("Desmarcações de amanhã")).toEqual({ tipo: "cancelados", data: "2027-01-01", ate: "2027-01-01" });
     expect(em("Quem faltou ontem?")).toEqual({ tipo: "faltas", data: "2026-12-30", ate: "2026-12-30" });
     expect(em("Primeiro dia útil do ano novo")).toEqual(agenda("2027-01-04", "2027-01-04"));
+  });
+});
+
+describe("vistoria 31/12 14h: feriados móveis e 'daqui a N dias/semanas'", () => {
+  const em = (texto: string, h = "2026-12-31") => entenderComando(texto, h, { servicos: [], profissionais: ["Ana"] });
+  const agenda = (data: string, ate: string, profissional: string | null = null) => ({ tipo: "agenda", data, ate, profissional });
+  it("calcula a Páscoa e marca a Sexta-feira Santa como feriado", () => {
+    expect([2024, 2025, 2026, 2027, 2028].map(pascoa)).toEqual(["2024-03-31", "2025-04-20", "2026-04-05", "2027-03-28", "2028-04-16"]);
+    expect(feriadoNacional("2027-03-26")).toBe("Sexta-feira Santa");
+    expect(feriadoNacional("2027-03-27")).toBeNull();
+    expect(feriadoNacional("2027-01-01")).toBe("Ano Novo");
+  });
+  it("feriados móveis pelo nome (antes agenda de HOJE ou a próxima sexta)", () => {
+    expect(em("Agenda do carnaval")).toEqual(agenda("2027-02-09", "2027-02-09"));
+    expect(em("Agenda de sexta-feira santa")).toEqual(agenda("2027-03-26", "2027-03-26"));
+    expect(em("Quem vem na quarta-feira de cinzas?")).toEqual(agenda("2027-02-10", "2027-02-10"));
+    expect(em("Agenda do Corpus Christi")).toEqual(agenda("2027-05-27", "2027-05-27"));
+    expect(em("Tem alguém na Páscoa?")).toEqual(agenda("2027-03-28", "2027-03-28"));
+    expect(em("Quem faltou no carnaval?")).toEqual({ tipo: "faltas", data: "2026-02-17", ate: "2026-02-17" });
+    expect(em("Quanto recebi na sexta-feira santa?")).toMatchObject({ tipo: "fin_recebido", data: "2026-04-03" });
+  });
+  it("'daqui a N dias/semanas' vira data (antes AGENDAR o paciente 'daqui' com o número como hora)", () => {
+    expect(em("Agenda daqui a 3 dias")).toEqual(agenda("2027-01-03", "2027-01-03"));
+    expect(em("Agenda daqui a 2 semanas")).toEqual(agenda("2027-01-11", "2027-01-16"));
+    expect(em("Quem vem daqui a duas semanas?")).toEqual(agenda("2027-01-11", "2027-01-16"));
+    expect(em("Agenda da Ana daqui a 2 semanas")).toEqual(agenda("2027-01-11", "2027-01-16", "Ana"));
+    expect(em("Horários livres daqui 15 dias")).toMatchObject({ tipo: "livres", data: "2027-01-15" });
+    expect(em("Agendar Maria daqui a 3 dias às 10h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-03", hora: "10:00" });
+  });
+  it("mantém os comandos antigos e os cumprimentos", () => {
+    expect(em("Feliz Páscoa")).toEqual({ tipo: "resumo", data: "2026-12-31" });
+    expect(em("Feliz Natal")).toEqual({ tipo: "resumo", data: "2026-12-31" });
+    expect(em("Quem faltou sexta?")).toEqual({ tipo: "faltas", data: "2026-12-25", ate: "2026-12-25" });
+    expect(em("Quem vem sexta?")).toEqual(agenda("2027-01-01", "2027-01-01"));
   });
 });
