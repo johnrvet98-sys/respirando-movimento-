@@ -2847,3 +2847,24 @@ describe("Respira entende evolução pendente, pedidos do site e pacientes que n
     expect(interpretar("Quem precisa evoluir?")).toMatchObject({ tipo: "evolucoes_pendentes" });
   });
 });
+
+describe("Respira entende fechar agenda, quem está chegando e horário que sobrou (vistoria 31/12 04h)", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["Vou fechar a agenda sexta", { tipo: "bloquear_agenda" }],
+    ["Preciso fechar minha agenda amanhã", { tipo: "bloquear_agenda", data: "2026-12-13" }],
+    ["Quem tá chegando?", { tipo: "agenda", data: "2026-12-12", proximo: true }],
+    ["Quem está vindo agora?", { tipo: "agenda", data: "2026-12-12", proximo: true }],
+    ["Quem tá pra chegar?", { tipo: "agenda", data: "2026-12-12", proximo: true }],
+    ["Sobrou horário hoje?", { tipo: "livres", data: "2026-12-12" }],
+    ["Sobra algum horário amanhã à tarde?", { tipo: "livres", data: "2026-12-13", turno: "tarde" }],
+  ])("%s", (texto, esperado) => {
+    expect(interpretar(texto)).toMatchObject(esperado);
+  });
+
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Fecha a agenda amanhã")).toMatchObject({ tipo: "bloquear_agenda", data: "2026-12-13" });
+    expect(interpretar("Quem é o seguinte?")).toMatchObject({ tipo: "agenda", proximo: true });
+    expect(interpretar("Quem tá esperando resposta?")).toMatchObject({ tipo: "crm_esperando" });
+    expect(interpretar("Tem horário amanhã?")).toMatchObject({ tipo: "livres", data: "2026-12-13" });
+  });
+});

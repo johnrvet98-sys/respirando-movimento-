@@ -119,7 +119,9 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // antes preparava o cartão de AGENDAR para um paciente chamado "bloquear tarde"/"fechar"
   // "bloquear amanhã", "bloquear sexta à tarde", "preciso bloquear um horário": mesma resposta (antes "não entendi")
   if (/^(?:preciso |vou |quero )?(?:bloque\w*|trav\w*) (?:a |o |os |as |um |uma |minha |meus |meu |esse |este |essa |esta )?(?:agenda|horarios?|periodo|dia|tarde|manha|hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(pedido)
-    || /^fech\w* (?:a |minha )?agenda\b/.test(pedido)
+    // "vou fechar a agenda sexta", "preciso fechar minha agenda amanhã": mesma resposta (antes abria o cartão de
+    // AGENDAR um paciente chamado "vou fechar")
+    || /^(?:(?:preciso|vou|quero|vamos|pode|posso) )?fech\w* (?:a |minha |nossa )?agenda\b/.test(pedido)
     || /^(?:(?:vou |quero )?(?:dar|tirar|ter) )?(?:uma )?folga\b/.test(pedido)
     // "vou folgar sexta", "a Carla vai folgar amanhã", "não vou atender sexta", "não vou trabalhar amanhã",
     // "amanhã não tem atendimento": mesma resposta, já com o dia (antes "não entendi")
@@ -666,7 +668,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
   // "quem é o seguinte?", "quem vem a seguir?", "quem vem depois?": próximo da agenda de hoje (antes abria a ficha do
   // paciente "seguinte")
-  if (/^(?:e )?quem (?:e|vem|entra|chega|eu atendo|atendo) (?:o seguinte|a seguinte|a seguir|em seguida|depois|logo depois|na sequencia)$/.test(n)) {
+  // "quem tá chegando?", "quem está vindo agora?", "quem tá pra chegar?": idem (antes "não entendi")
+  if (/^(?:e )?quem (?:e|vem|entra|chega|eu atendo|atendo) (?:o seguinte|a seguinte|a seguir|em seguida|depois|logo depois|na sequencia)$/.test(n)
+    || /^(?:e )?quem (?:ta|esta|vai estar) (?:chegando|vindo|pra chegar|para chegar)(?: (?:agora|ai|ja))?$/.test(n)) {
     return { tipo: "agenda", data: hoje, ate: hoje, profissional: acharNaLista(n, ctx.profissionais), proximo: true };
   }
   const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
@@ -1105,6 +1109,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)
     // "quais horários tem amanhã de manhã?", "que horários temos na sexta?", "quais horários sobram hoje à tarde?":
     // horários livres (antes "não entendi"). Só com dia/turno depois; "quais horários tem a Ana?" não entra aqui.
+    // "sobrou horário hoje?", "ainda resta vaga amanhã?", "sobra algum horário sexta à tarde?": horários livres
+    // (antes "não entendi")
+    || /^(?:e )?(?:ainda )?(?:sobrou|sobra|sobram|sobraram|resta|restou|restam) (?:algum |alguma |um |uma )?(?:horarios?|vagas?|espacos?)(?: (?:livres?|vag[oa]s?))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|com|d[ao]|\d{1,2}\/\d{1,2}|[a-z]+))*$/.test(t)
     || /^(?:quais|que) (?:os |as )?horarios (?:ainda )?(?:tem|temos|tenho|ha|sobram|sobrando|restam|sobrou)(?: (?:disponiveis|livres|vagos|abertos|ainda))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|\d{1,2}\/\d{1,2}))*$/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }

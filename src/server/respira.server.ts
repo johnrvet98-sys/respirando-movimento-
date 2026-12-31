@@ -321,8 +321,12 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const entradas = Object.entries(r.livres ?? {}).map(([p, hs]) => [p, hs.filter(noTurno)] as const).filter(([, hs]) => hs.length);
       const turnoTxt = i.turno ? ` ${i.turno === "manha" ? "de manhã" : i.turno === "tarde" ? "à tarde" : "à noite"}` : "";
       const dia = `${i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`}${turnoTxt}`;
-      if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: [`Horários livres dia ${ddmm(somaDiasIso(i.data, 1))}`] };
-      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [] };
+      // botões para continuar procurando: o dia inteiro (quando o turno não tinha vaga) e o dia seguinte
+      const proximoDia = `Horários livres dia ${ddmm(somaDiasIso(i.data, 1))}`;
+      const diaInteiro = `Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`;
+      const temOutroTurno = !!i.turno && Object.values(r.livres ?? {}).some((hs) => hs.length);
+      if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: temOutroTurno ? [diaInteiro, proximoDia] : [proximoDia] };
+      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [proximoDia] };
     }
 
     case "consultar_paciente": {
