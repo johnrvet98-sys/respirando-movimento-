@@ -3169,3 +3169,35 @@ describe("vistoria 31/12 14h: feriados móveis e 'daqui a N dias/semanas'", () =
     expect(em("Quem vem sexta?")).toEqual(agenda("2027-01-01", "2027-01-01"));
   });
 });
+
+describe("vistoria 31/12 15h: nome da página sozinho", () => {
+  it.each([
+    ["Financeiro", "financeiro"],
+    ["CRM", "crm"],
+    ["Leads", "crm"],
+    ["Configurações", "configuracoes"],
+    ["Configurações, por favor", "configuracoes"],
+    ["Pacientes", "pacientes"],
+    ["Início", "inicio"],
+    ["Meu perfil", "meu perfil"],
+    ["Minha conta", "meu perfil"],
+    ["Equipe", "fisioterapeutas"],
+    ["Avaliações", "avaliacoes"],
+    ["Biblioteca", "assistente clinico"],
+    ["Tela do financeiro", "financeiro"],
+    ["Página de configurações", "configuracoes"],
+    ["Área financeira", "financeiro"],
+    ["Aba de despesas", "despesas"],
+    ["O CRM por favor", "crm"],
+  ])("'%s' abre a página (antes 'não entendi')", (texto, pagina) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Agenda")).toMatchObject({ tipo: "agenda", data: hoje });
+    expect(interpretar("Pacientes ativos")).toEqual({ tipo: "pacientes_ativos" });
+    expect(interpretar("Solicitações")).toEqual({ tipo: "pedidos" });
+    expect(interpretar("O que tem no financeiro")).toEqual({ tipo: "ajuda" });
+    expect(interpretar("Conta")).toEqual({ tipo: "ajuda" });
+    expect(interpretar("Ana")).toEqual({ tipo: "ajuda" });
+  });
+});

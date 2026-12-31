@@ -286,6 +286,26 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   // "lista de pacientes", "mensagens não lidas": atalhos sem verbo
   if (/^(?:lista (?:de |dos )?pacientes|todos os pacientes)$/.test(pedido)) return { tipo: "navegar", pagina: "pacientes" };
+  // "financeiro", "CRM", "configurações", "pacientes", "início", "tela do financeiro", "página de configurações",
+  // "área financeira", "o CRM por favor": o nome da página sozinho abre a página (antes "não entendi"). Só navega.
+  // "agenda" sozinha continua mostrando a agenda de hoje (regra própria mais abaixo).
+  const paginaSolta = /^(?:(?:a |o )?(?:tela|pagina|aba|area|parte|menu|sessao|secao) (?:d[aoe]s? |de )?)?(?:o |a |os |as |meu |minha |meus |minhas )?([a-z ]+?)(?: (?:por favor|pf|pfv))?$/.exec(pedido)?.[1];
+  const PAGINA_SOLTA: [RegExp, PaginaRespira][] = [
+    [/^(?:inicio|menu inicial|painel inicial)$/, "inicio"],
+    [/^pacientes$/, "pacientes"],
+    [/^(?:crm|funil(?: de vendas)?|leads)$/, "crm"],
+    [/^(?:financeiro|financeira|financas)$/, "financeiro"],
+    [/^(?:configuracoes|configuracao|ajustes|config)$/, "configuracoes"],
+    [/^(?:meu perfil|perfil)$/, "meu perfil"],
+    [/^despesas$/, "despesas"],
+    [/^mensalidades$/, "mensalidades"],
+    [/^(?:whatsapp|whats|zap)$/, "whatsapp"],
+    [/^(?:fisioterapeutas|equipe|profissionais)$/, "fisioterapeutas"],
+    [/^(?:avaliacoes|fichas de avaliacao)$/, "avaliacoes"],
+    [/^(?:assistente clinico|biblioteca(?: clinica)?)$/, "assistente clinico"],
+  ];
+  const achadaSolta = /^minha conta(?: por favor)?$/.test(pedido) ? "meu perfil" : paginaSolta ? PAGINA_SOLTA.find(([re]) => re.test(paginaSolta))?.[1] : undefined;
+  if (achadaSolta) return { tipo: "navegar", pagina: achadaSolta };
   // "WhatsApp", "zap", "o whats" sozinhos: abrem a página do WhatsApp (antes viravam "telefone de" um paciente sem nome)
   if (/^(?:o )?(?:whatsapp|whats|zap|zapzap)$/.test(pedido)) return { tipo: "navegar", pagina: "whatsapp" };
   // "quantas mensagens não lidas?", "tem mensagem não lida?": abre o WhatsApp (antes "não entendi")
