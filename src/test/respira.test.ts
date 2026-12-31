@@ -3201,3 +3201,24 @@ describe("vistoria 31/12 15h: nome da página sozinho", () => {
     expect(interpretar("Ana")).toEqual({ tipo: "ajuda" });
   });
 });
+
+describe("aulas, turmas, compromissos e programação viram a agenda (vistoria 31/12 16h)", () => {
+  it.each([
+    ["Aulas de hoje", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12", profissional: null }],
+    ["Quais aulas tem hoje?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12", profissional: null }],
+    ["Turmas de amanhã", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13", profissional: null }],
+    ["Compromissos de amanhã", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13", profissional: null }],
+    ["Programação de amanhã", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13", profissional: null }],
+    ["Aulas da tarde", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12", profissional: null, turno: "tarde" }],
+    ["Sessões de hoje à noite", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12", profissional: null, turno: "noite" }],
+    ["Quais aulas tem amanhã à tarde?", { tipo: "agenda", data: "2026-12-13", ate: "2026-12-13", profissional: null, turno: "tarde" }],
+  ])("'%s' mostra a agenda (antes 'não entendi')", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual(esperado);
+  });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Aulas da Maria")).toEqual({ tipo: "consultar_paciente", nome: "maria" });
+    expect(interpretar("Agendamentos de amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+    expect(interpretar("Aulas")).toEqual({ tipo: "ajuda" });
+    expect(interpretar("Sessões")).toEqual({ tipo: "ajuda" });
+  });
+});

@@ -1081,12 +1081,21 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     if (!Number.isNaN(h) && !extrairTurno(t)) return { ...livres, turno: h < 12 ? "manha" : h < 18 ? "tarde" : "noite" };
     return livres;
   }
-  // "agendamentos de amanhã", "marcações da sexta": ver a agenda do dia (antes abria o cartão de AGENDAR sem paciente)
-  if (/^(?:agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos)\b/.test(semPrefixo)) {
-    const d = extrairData(semPrefixo, hoje);
-    if (d && /^(?:agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos)(?: (?:de|d[ao]|pra|para|marcad[oa]s|agendad[oa]s))*$/.test(semPrefixo.replace(d.trecho, " ").replace(/\s+/g, " ").trim())) {
-      const ate = d.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : d.data;
-      return { tipo: "agenda", data: d.data, ate, profissional: null };
+  // "agendamentos de amanhã", "marcações da sexta": ver a agenda do dia (antes abria o cartão de AGENDAR sem paciente).
+  // Também "aulas de hoje", "turmas de amanhã", "quais aulas tem hoje?", "compromissos de amanhã", "programação de
+  // sexta" e só o turno: "sessões da tarde", "aulas de hoje à noite" (antes "não entendi")
+  const palavrasAgenda = "agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos|aulas|turmas|compromissos|programacao";
+  const semQuais = semPrefixo.replace(/^(?:quais (?:sao )?|qual (?:e )?)?(?:(?:as|os|a) )?/, "");
+  if (new RegExp(`^(?:${palavrasAgenda})\\b`).test(semQuais)) {
+    const d = extrairData(semQuais, hoje);
+    const turno = extrairTurno(semQuais);
+    const resto = (d ? semQuais.replace(d.trecho, " ") : semQuais)
+      .replace(/\b(?:de|da|na|pela|a|parte da|periodo da|turno da) (?:manha|tarde|noite)\b/g, turno ? " " : "$&")
+      .replace(/\s+/g, " ").trim();
+    if ((d || turno) && new RegExp(`^(?:${palavrasAgenda})(?: (?:de|d[ao]|pra|para|marcad[oa]s|agendad[oa]s|tem|temos|tenho|ha))*$`).test(resto)) {
+      const dia = d ? d.data : hoje;
+      const ate = d?.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : dia;
+      return turno && !d?.semana ? { tipo: "agenda", data: dia, ate, profissional: null, turno } : { tipo: "agenda", data: dia, ate, profissional: null };
     }
   }
   // "sessões restantes da Ana", "saldo de sessões do Joaquim", "aulas que faltam da Ana": os próximos atendimentos
