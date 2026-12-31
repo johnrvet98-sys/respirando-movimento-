@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -34,8 +34,16 @@ const FILA_LABEL: Record<string, string> = {
 };
 const TIPO_LABEL: Record<string, string> = { lembrete_consulta: "Lembrete", boas_vindas: "Boas-vindas", manual: "Manual" };
 
+const ABAS = ["conversas", "fila", "config", "conexao"];
+
 function WhatsAppPage() {
   const { data: s } = useSettings();
+  // "/whatsapp?aba=fila&status=failed" (link da Respira "mensagens com falha") já abre a Fila filtrada
+  const busca = useLocation({ select: (l) => l.search as Record<string, unknown> });
+  const abaPedida = typeof busca["aba"] === "string" && ABAS.includes(busca["aba"]) ? busca["aba"] : "conversas";
+  const statusPedido = typeof busca["status"] === "string" && busca["status"] in FILA_LABEL ? busca["status"] : "todos";
+  const [aba, setAba] = useState(abaPedida);
+  useEffect(() => { setAba(abaPedida); }, [abaPedida]);
   return (
     <div>
       <PageHeader title="WhatsApp" subtitle="Conversas, lembretes automáticos e conexão do WhatsApp da clínica pelo QR code." />
@@ -44,7 +52,7 @@ function WhatsAppPage() {
           <strong>Modo simulado:</strong> o sistema registra tudo, mas nenhuma mensagem real é enviada. Conecte o WhatsApp da clínica pelo QR Code na aba Conexão.
         </div>
       )}
-      <Tabs defaultValue="conversas">
+      <Tabs value={aba} onValueChange={setAba}>
         <TabsList>
           <TabsTrigger value="conversas">Conversas</TabsTrigger>
           <TabsTrigger value="fila">Fila de envio</TabsTrigger>
@@ -52,7 +60,7 @@ function WhatsAppPage() {
           <TabsTrigger value="conexao">Conexão</TabsTrigger>
         </TabsList>
         <TabsContent value="conversas" className="mt-4"><Conversas /></TabsContent>
-        <TabsContent value="fila" className="mt-4"><Fila /></TabsContent>
+        <TabsContent value="fila" className="mt-4"><Fila statusInicial={statusPedido} /></TabsContent>
         <TabsContent value="config" className="mt-4">{s && <Automacoes s={s} />}</TabsContent>
         <TabsContent value="conexao" className="mt-4">{s && <Conexao s={s} />}</TabsContent>
       </Tabs>
@@ -124,8 +132,9 @@ function Conversas() {
   );
 }
 
-function Fila() {
-  const [status, setStatus] = useState("todos");
+function Fila({ statusInicial = "todos" }: { statusInicial?: string }) {
+  const [status, setStatus] = useState(statusInicial);
+  useEffect(() => { setStatus(statusInicial); }, [statusInicial]);
   const [rodando, setRodando] = useState(false);
   const fila = useQuery({
     queryKey: ["fila", status],

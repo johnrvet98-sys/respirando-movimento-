@@ -3222,3 +3222,31 @@ describe("aulas, turmas, compromissos e programação viram a agenda (vistoria 3
     expect(interpretar("Sessões")).toEqual({ tipo: "ajuda" });
   });
 });
+
+describe("mensagens com falha e 'meu dia' (vistoria 31/12 17h)", () => {
+  it.each([
+    "Mensagens com falha",
+    "Quais mensagens falharam?",
+    "Lembretes que não foram enviados",
+    "Quantas mensagens deram erro?",
+    "Falhas no envio",
+    "Deu erro no WhatsApp?",
+    "Mensagens não enviadas",
+  ])("'%s' abre a Fila do WhatsApp filtrada em Falhou (antes 'telefone de falha'/'não entendi')", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "mensagens com falha" });
+  });
+  it.each([
+    ["Meu dia", "2026-12-12"],
+    ["Como vai ser meu dia?", "2026-12-12"],
+    ["Como fica meu dia amanhã?", "2026-12-13"],
+  ])("'%s' mostra o resumo do dia", (texto, data) => {
+    expect(interpretar(texto)).toEqual({ tipo: "resumo", data });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Mensagens da Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+    expect(interpretar("Mensagens não lidas")).toEqual({ tipo: "navegar", pagina: "whatsapp" });
+    expect(interpretar("WhatsApp")).toEqual({ tipo: "navegar", pagina: "whatsapp" });
+    expect(interpretar("Como vai ser amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+    expect(interpretar("Que horas acaba meu dia?")).toMatchObject({ tipo: "agenda" });
+  });
+});

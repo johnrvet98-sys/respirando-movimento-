@@ -65,6 +65,7 @@ export const PAGINAS_RESPIRA = {
   pacientes: { rotulo: "Pacientes", para: "/pacientes", clinico: false },
   crm: { rotulo: "CRM", para: "/crm", clinico: false },
   whatsapp: { rotulo: "WhatsApp", para: "/whatsapp", clinico: false },
+  "mensagens com falha": { rotulo: "Mensagens com falha (WhatsApp)", para: "/whatsapp?aba=fila&status=failed", clinico: false },
   financeiro: { rotulo: "Financeiro", para: "/financeiro", clinico: false },
   despesas: { rotulo: "Despesas (Financeiro)", para: "/financeiro?aba=despesas", clinico: false },
   mensalidades: { rotulo: "Mensalidades (Financeiro)", para: "/financeiro?aba=mensalidades", clinico: false },
@@ -219,6 +220,10 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     return { tipo: "atualizar_telefone", nome: norm(nome), telefone: telefone?.trim().replace(/[!?]+$/, "") || null };
   }
 
+  // "mensagens com falha", "lembretes que não foram enviados", "falhas no envio", "deu erro no WhatsApp?": abre a
+  // Fila de envio do WhatsApp já filtrada em "Falhou" (só navegação; antes "mensagens com falha" virava o TELEFONE de
+  // um paciente chamado "falha")
+  if (/^(?:(?:quais|quant[oa]s|tem|ha|teve|houve|alguma|algum|ver|veja|mostr(?:a|e|ar)) )?(?:as |os )?(?:mensage(?:m|ns)|envios?|lembretes?|disparos?)(?: d[oe] (?:whatsapp|whats|zap))? (?:(?:que )?(?:com|deram|deu) (?:falha|erro)|falhou|falharam|que (?:falhou|falharam|deu erro|deram erro|nao (?:foi|foram|saiu|sairam)(?: enviad[oa]s?| entregues?)?)|nao (?:enviad[oa]s?|entregues?)|falhad[oa]s?|travad[oa]s?)(?: (?:n[oa]|d[oa]) (?:whatsapp|whats|zap|fila))?(?: (?:hoje|ontem))?$|^(?:(?:tem|teve|houve|deu) )?(?:alguma |algum )?(?:falhas?|erros?)(?: de envio)? (?:n[oa]s?|d[oa]s?|de) (?:envios?|whatsapp|whats|zap|lembretes?|mensagens|fila)(?: (?:hoje|ontem))?$/.test(pedido)) return { tipo: "navegar", pagina: "mensagens com falha" };
   // "abrir conversa com a Alice", "conversa da Alice", "chamar a Alice no zap": mostra o contato com o botão
   // "Abrir no WhatsApp" (nada é enviado); antes caía em "não entendi"
   const conversaCom = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|iniciar|comecar) (?:a |uma )?)?conversa (?:com|d[aoe]) (?:a |o )?(?:paciente )?([a-z][a-z ]*?)(?: no (?:whatsapp|whats|zap))?$/.exec(pedido)?.[1]
@@ -227,7 +232,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     // o mesmo contato com "Abrir no WhatsApp" e o atalho para a página WhatsApp (antes "não entendi"; nada é enviado)
     ?? /^(?:as )?(?:mensagens|conversas) (?:com|d[aoe]) (?:a |o )?(?:paciente )?([a-z][a-z ]*?)(?: no (?:whatsapp|whats|zap))?$/.exec(pedido)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:recebeu|viu|leu|respondeu) (?:o |a |meu |minha |nosso |nossa )?(?:lembrete|mensagem|recado|confirmacao|aviso)(?: d[aoe] (?:hoje|amanha|horario|consulta|sessao|aula))?$/.exec(pedido)?.[1];
-  if (conversaCom && !/\b(?:quem|ninguem|alguem|todos?|pacientes?|alunos|gente|voce|eu|nos|whatsapp|whats|zap|clinica|grupo|equipe|leads?|site|instagram)\b/.test(conversaCom)) return { tipo: "telefone", nome: conversaCom };
+  if (conversaCom && !/\b(?:quem|ninguem|alguem|todos?|pacientes?|alunos|gente|voce|eu|nos|whatsapp|whats|zap|clinica|grupo|equipe|leads?|site|instagram|fila)\b/.test(conversaCom)) return { tipo: "telefone", nome: conversaCom };
 
   // "configurações do WhatsApp", "conectar o WhatsApp", "QR code do zap": as opções do WhatsApp ficam na página
   // WhatsApp (antes buscava o TELEFONE de um paciente chamado "configuracoes"); só navega, não muda nada
@@ -1681,6 +1686,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // conversas esperando, tarefas do CRM atrasadas e mensalidades vencidas (antes caía em "não entendi")
   // "o que tenho pra fazer hoje?", "o que temos pra resolver?" também (antes "não entendi")
   if (/^(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
+    return { tipo: "resumo", data: data?.data ?? hoje };
+  }
+  // "meu dia", "como vai ser meu dia?", "como fica o meu dia amanhã?", "meu dia de hoje": o resumo do dia (antes "meu
+  // dia" abria a ajuda e "como vai ser meu dia?" caía em "não entendi")
+  if (/^(?:e )?(?:(?:como (?:vai ser|vai ficar|fica|sera|esta|ta) )?(?:o )?meu dia|como (?:vai ser|vai ficar|fica|sera) (?:o )?dia)(?: (?:de )?(?:hoje|amanha|depois de amanha))?$/.test(t)) {
     return { tipo: "resumo", data: data?.data ?? hoje };
   }
   // "como vai ser amanhã?", "como fica sexta?", "e amanhã, como vai ser?": a agenda daquele dia (só leitura;
