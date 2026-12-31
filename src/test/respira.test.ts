@@ -3019,3 +3019,29 @@ describe("vistoria 31/12 09h: balanço do ano e períodos por mês/ano", () => {
     expect(em("Quanto faturei em 2026?")).toMatchObject({ tipo: "fin_recebido", data: "2026-01-01" });
   });
 });
+
+describe("Respira: 'tem alguém amanhã?' e semana do mês (vistoria 31/12 10h)", () => {
+  const em = (texto: string) => entenderComando(texto, "2026-12-31", { servicos: [], profissionais: [] });
+  const dia = (d: string) => ({ tipo: "agenda", data: d, ate: d, profissional: null });
+  it("'tem alguém/paciente/gente + dia' mostra a agenda do dia", () => {
+    expect(em("Tem alguém amanhã?")).toEqual(dia("2027-01-01"));
+    expect(em("Tem paciente hoje?")).toEqual(dia("2026-12-31"));
+    expect(em("Tem gente sábado?")).toEqual(dia("2027-01-02"));
+    expect(em("Tem atendimento dia 2?")).toEqual(dia("2027-01-02"));
+    // antes abria o cartão de AGENDAR o paciente "alguem"
+    expect(em("Tem alguém agendado amanhã?")).toEqual(dia("2027-01-01"));
+    expect(em("Tem alguém marcado sábado?")).toEqual(dia("2027-01-02"));
+  });
+  it("entende a 1ª/2ª/última semana de um mês", () => {
+    expect(em("Primeira semana de janeiro")).toEqual({ tipo: "agenda", data: "2027-01-01", ate: "2027-01-07", profissional: null });
+    expect(em("Agenda da primeira semana de janeiro")).toEqual({ tipo: "agenda", data: "2027-01-01", ate: "2027-01-07", profissional: null });
+    expect(em("Como vai ser a segunda semana de janeiro?")).toEqual({ tipo: "agenda", data: "2027-01-08", ate: "2027-01-14", profissional: null });
+    expect(em("Última semana de janeiro")).toEqual({ tipo: "agenda", data: "2027-01-25", ate: "2027-01-31", profissional: null });
+  });
+  it("mantém os comandos antigos", () => {
+    expect(em("Tem alguém")).toEqual({ tipo: "ajuda" });
+    expect(em("Tem paciente amanhã de manhã?")).toMatchObject({ tipo: "agenda", data: "2027-01-01", turno: "manha" });
+    expect(em("Quem vem na quarta?")).toEqual(dia("2027-01-06"));
+    expect(em("Agendar Ana amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "ana", data: "2027-01-01", hora: "10:00" });
+  });
+});

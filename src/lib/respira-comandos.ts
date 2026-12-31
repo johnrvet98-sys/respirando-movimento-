@@ -677,6 +677,35 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       }
     }
   }
+  // "primeira semana de janeiro", "como vai ser a segunda semana de fevereiro?", "agenda da última semana de
+  // janeiro": agenda daquela semana do mês (1ª = dias 1–7, 2ª = 8–14, 3ª = 15–21, 4ª = 22–28, última = 7 últimos
+  // dias). Mês que já passou neste ano é o do ano que vem. Antes "não entendi" ou a agenda desta semana.
+  {
+    const nomesMes = Object.keys(MESES).join("|");
+    const m = new RegExp(`\\b(?:(?:a|na|da|pra|para) )?(primeira|1a|segunda|2a|terceira|3a|quarta|4a|ultima) semana (?:de|do mes de) (${nomesMes})\\b`).exec(n);
+    const resto = m ? n.replace(m[0], " ").replace(/\s+/g, " ").trim() : "";
+    if (m && m[1] && m[2] && /^(?:e )?(?:(?:a |minha |nossa )?agenda(?: d[aeo])?|como (?:vai ser|vai ficar|esta|ta|fica|anda)|o que (?:tem|temos|tenho)(?: marcado)?|quem (?:vem|tem)|(?:tem|temos|tenho) (?:alguem|pacientes?|atendimentos?|horario livre|horarios livres)|pacientes|atendimentos)?$/.test(resto)) {
+      const mes = MESES[m[2]] ?? 1;
+      const anoAtual = Number(hoje.slice(0, 4));
+      const ano = mes < Number(hoje.slice(5, 7)) ? anoAtual + 1 : anoAtual;
+      const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+      const ord = m[1] === "ultima" ? 0 : ({ primeira: 1, "1a": 1, segunda: 2, "2a": 2, terceira: 3, "3a": 3, quarta: 4, "4a": 4 } as Record<string, number>)[m[1]] ?? 1;
+      const ini = ord === 0 ? ultimo - 6 : (ord - 1) * 7 + 1;
+      const base = `${ano}-${String(mes).padStart(2, "0")}-`;
+      return { tipo: "agenda", data: `${base}${String(ini).padStart(2, "0")}`, ate: `${base}${String(ini + 6).padStart(2, "0")}`, profissional: null };
+    }
+  }
+  // "tem alguém amanhã?", "tem paciente hoje?", "tem gente sábado?", "tem alguém agendado amanhã?", "tem atendimento
+  // dia 2?": agenda do dia (só leitura). Antes "não entendi" ou o cartão de AGENDAR o paciente "alguem". Sem dia só
+  // "tem paciente/atendimento hoje?" — "tem alguém?" sozinho pode ser a sala de espera e fica sem palpite.
+  {
+    const d = extrairData(n, hoje);
+    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim();
+    if (d && /^(?:e )?(?:eu )?(?:tem|temos|tenho|ha|vai ter|vem) (?:alguem|algum paciente|alguma paciente|pacientes?|gente|atendimentos?|sessoes?|aulas?|consultas?)(?: (?:marcad|agendad)[oa]s?)?(?: (?:pra|para|no|na|n[ao] dia|dia))?$/.test(resto)) {
+      if (d.semana) return entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx);
+      return { tipo: "agenda", data: d.data, ate: d.data, profissional: acharNaLista(n, ctx.profissionais) };
+    }
+  }
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
   // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);

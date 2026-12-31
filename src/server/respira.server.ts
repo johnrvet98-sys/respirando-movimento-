@@ -281,7 +281,16 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         if (!lista.length) return { texto: `Ninguém${quem} às ${h} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
         return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
       }
-      if (!lista.length) return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+      if (!lista.length) {
+        // dia vazio ("tem alguém amanhã?" no feriado): além dos horários livres, botão para ver o dia seguinte, para
+        // a conversa não parar ali; dia que já passou não oferece horário livre
+        const seguinte = i.data === i.ate ? somaDiasIso(i.data, 1) : null;
+        const sugestoes = [
+          ...(i.ate >= hoje ? [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] : []),
+          ...(seguinte ? [seguinte === somaDiasIso(hoje, 1) ? "Agenda de amanhã" : `Agenda do dia ${ddmm(seguinte)}`] : []),
+        ];
+        return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}.`, sugestoes };
+      }
       // mês inteiro ("quantos atendimentos fizemos esse mês?"): resumo com totais em vez de centenas de linhas
       if (longo) {
         const conta = (st: string) => lista.filter((a) => a.status === st).length;
