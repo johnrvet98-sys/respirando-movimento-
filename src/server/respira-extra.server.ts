@@ -1,7 +1,7 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
 import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
-import { PAGINAS_RESPIRA, acharEtapaCrm, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { PAGINAS_RESPIRA, acharEtapaCrm, feriadosEntre, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
 import { diasAte, fmtDate, fmtMoney, fmtTime, formatPhone, haQuantoTempo, localToISO, normalizePhoneBR, todayISO } from "@/lib/format";
 import {
@@ -139,6 +139,25 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       return { texto: "De nada! 😊 Se precisar de mais alguma coisa, é só me chamar.", sugestoes: ["Agenda de hoje", "Resumo do dia"] };
     case "despedida":
       return { texto: "Até mais! 👋 Bom trabalho — quando precisar, é só me chamar.", sugestoes: ["Agenda de amanhã", "Resumo do dia"] };
+    case "feriados": {
+      // só leitura: feriados nacionais (fixos e Sexta-feira Santa). Carnaval e Corpus Christi são ponto facultativo.
+      const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+      const todos = feriadosEntre(i.data, i.ate);
+      const lista = i.limite ? todos.slice(0, i.limite) : todos;
+      const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+      const quando = (iso: string) => (iso === hoje ? " (hoje)" : iso === somaDiasIso(hoje, 1) ? " (amanhã)" : "");
+      const linha = (f: { data: string; nome: string }) =>
+        `• ${DIAS[new Date(`${f.data}T12:00:00Z`).getUTCDay()]}, ${br(f.data)}${i.data.slice(0, 4) !== f.data.slice(0, 4) || i.ate.slice(0, 4) !== f.data.slice(0, 4) ? `/${f.data.slice(0, 4)}` : ""} — ${f.nome}${quando(f.data)}`;
+      const periodo = i.limite ? "" : ` de ${br(i.data)} a ${br(i.ate)}${i.ate.slice(0, 4) !== hoje.slice(0, 4) ? `/${i.ate.slice(0, 4)}` : ""}`;
+      const primeiro = lista[0];
+      const sugestoes = primeiro && primeiro.data >= hoje ? [`Agenda de ${br(primeiro.data)}`, i.limite === 1 ? "Próximos feriados" : "Agenda da semana"] : ["Próximos feriados"];
+      if (!lista.length) return { texto: `Nenhum feriado nacional${periodo}.`, sugestoes };
+      const titulo = i.limite === 1 ? "Próximo feriado nacional:" : i.limite ? "Próximos feriados nacionais:" : `Feriados nacionais${periodo}:`;
+      return {
+        texto: `${titulo}\n${lista.map(linha).join("\n")}\n\nFeriados estaduais e municipais, Carnaval e Corpus Christi (ponto facultativo) não entram na lista.`,
+        sugestoes,
+      };
+    }
     case "bloquear_agenda": {
       const dia = i.data ? `${i.data.slice(8, 10)}/${i.data.slice(5, 7)}` : null;
       return {

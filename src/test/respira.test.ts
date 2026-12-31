@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, feriadoNacional, pascoa, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, feriadoNacional, feriadosEntre, pascoa, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { haQuantoTempo } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
@@ -3248,5 +3248,45 @@ describe("mensagens com falha e 'meu dia' (vistoria 31/12 17h)", () => {
     expect(interpretar("WhatsApp")).toEqual({ tipo: "navegar", pagina: "whatsapp" });
     expect(interpretar("Como vai ser amanhã?")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
     expect(interpretar("Que horas acaba meu dia?")).toMatchObject({ tipo: "agenda" });
+  });
+});
+
+describe("feriados (vistoria 31/12 18h)", () => {
+  it.each([
+    ["Próximo feriado", { data: "2026-12-12", ate: "2027-12-12", limite: 1 }],
+    ["Quando é o próximo feriado?", { data: "2026-12-12", ate: "2027-12-12", limite: 1 }],
+    ["Quais os próximos feriados?", { data: "2026-12-12", ate: "2027-12-12", limite: 5 }],
+    ["Lista de feriados", { data: "2026-12-12", ate: "2027-12-12" }],
+    ["Me mostra os feriados", { data: "2026-12-12", ate: "2027-12-12" }],
+    ["Feriados de janeiro", { data: "2027-01-01", ate: "2027-01-31" }],
+    ["Tem feriado esse mês?", { data: "2026-12-01", ate: "2026-12-31" }],
+    ["Feriados do ano que vem", { data: "2027-01-01", ate: "2027-12-31" }],
+    ["Feriados de 2027", { data: "2027-01-01", ate: "2027-12-31" }],
+  ])("'%s' lista os feriados", (texto, esperado) => {
+    expect(interpretar(texto)).toEqual({ tipo: "feriados", ...esperado });
+  });
+  it("calcula os feriados nacionais do período, com a Sexta-feira Santa", () => {
+    expect(feriadosEntre("2026-12-12", "2027-04-30")).toEqual([
+      { data: "2026-12-25", nome: "Natal" },
+      { data: "2027-01-01", nome: "Ano Novo" },
+      { data: "2027-03-26", nome: "Sexta-feira Santa" },
+      { data: "2027-04-21", nome: "Tiradentes" },
+    ]);
+  });
+  it("responde só com leitura, sem cartão nem banco", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "feriados", data: "2026-12-31", ate: "2027-12-31", limite: 1 }, texto: "próximo feriado", acoes, hoje: "2026-12-31", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toMatch(/sexta, 01\/01\/2027 — Ano Novo \(amanhã\)/);
+    expect(r?.sugestoes[0]).toBe("Agenda de 01/01");
+    expect(acoes).toHaveLength(0);
+  });
+  it("'pacientes que mais faltam' lista as faltas, sem cartão de marcar falta", () => {
+    expect(interpretar("Pacientes que mais faltam")).toEqual({ tipo: "faltas", data: "2026-11-13", ate: "2026-12-12" });
+    expect(interpretar("Alunos que mais faltaram")).toMatchObject({ tipo: "faltas" });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Feriado dia 1")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-01" });
+    expect(interpretar("Agenda do próximo dia útil")).toMatchObject({ tipo: "agenda" });
+    expect(interpretar("Marcar falta da Ana")).toMatchObject({ tipo: "status", status: "faltou", nome: "ana" });
   });
 });

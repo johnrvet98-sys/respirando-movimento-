@@ -46,6 +46,7 @@ export type Intencao =
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
   | { tipo: "cadastrar_paciente"; nome?: string }
+  | { tipo: "feriados"; data: string; ate: string; limite?: number }
   | { tipo: "agradecimento" }
   | { tipo: "despedida" }
   | { tipo: "ajuda" };
@@ -468,6 +469,15 @@ const MOVEIS: Record<string, number> = { carnaval: -47, cinzas: -46, santa: -2, 
 /** Nome do feriado nacional naquele dia (AAAA-MM-DD): os fixos e a Sexta-feira Santa; ou null. */
 export const feriadoNacional = (iso: string): string | null =>
   FERIADOS_FIXOS[iso.slice(5)] ?? (iso === somaDias(pascoa(Number(iso.slice(0, 4))), MOVEIS.santa ?? -2) ? "Sexta-feira Santa" : null);
+/** Feriados nacionais entre `de` e `ate` (inclusive), em ordem: os fixos e a Sexta-feira Santa. */
+export function feriadosEntre(de: string, ate: string): { data: string; nome: string }[] {
+  const lista: { data: string; nome: string }[] = [];
+  for (let d = de, i = 0; d <= ate && i < 800; d = somaDias(d, 1), i++) {
+    const nome = feriadoNacional(d);
+    if (nome) lista.push({ data: d, nome });
+  }
+  return lista;
+}
 /** Primeiro dia útil (segunda a sexta, fora feriado nacional fixo) a partir de `iso`, inclusive. */
 function diaUtilDesde(iso: string) {
   let d = iso;
@@ -708,8 +718,39 @@ function quemFez(t: string): string {
   return `quem ${a[1] ?? ""}${VERBO_QUEM[verbo] ?? verbo}${a[5]}`;
 }
 
+// "próximo feriado", "quando é o próximo feriado?", "quais os próximos feriados?", "feriados do ano", "feriados de
+// janeiro", "tem feriado esse mês?", "lista de feriados": lista os feriados nacionais (só leitura). Antes "não entendi" ou
+// procurava a paciente "feriado". "Vai ter feriado dia 1" / "feriado dia 1" continuam no aviso de bloquear a agenda.
+function entenderFeriados(n: string, hoje: string): Intencao | null {
+  const t = n.replace(/^(?:(?:me )?(?:diz|diga|fala|mostra|mostre|lista|liste|ver)(?: pra mim)? )(?!d[eo]s? )/, "");
+  if (/^(?:(?:qual|quais|quando)(?: (?:e|sao|cai|caem|vai ser|sera|serao))? )?(?:(?:o|os) )?proxim(?:o|os) feriados?(?: nacionais?| prolongados?)?(?: (?:do ano|de \d{4}|que vem|vai ser|sera|cai))?$/.test(t)) {
+    return { tipo: "feriados", data: hoje, ate: somaDias(hoje, 365), limite: /proximos feriados/.test(t) ? 5 : 1 };
+  }
+  if (/^(?:(?:quais|qual|quantos) (?:sao )?)?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados(?: nacionais)?$/.test(t)) {
+    return { tipo: "feriados", data: hoje, ate: somaDias(hoje, 365) };
+  }
+  const m = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados?(?: nacionais?)? (?:(?:d[oe]|em|neste|nesse|este|esse|deste|desse) )?(ano(?: que vem| novo)?|proximo ano|\d{4}|mes(?: que vem)?|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/.exec(t);
+  if (!m) return null;
+  const quando = m[1] ?? "";
+  const ano = Number(hoje.slice(0, 4)), mesAtual = Number(hoje.slice(5, 7));
+  const fimMes = (a: number, ms: number) => somaDias(`${ms === 12 ? a + 1 : a}-${String((ms % 12) + 1).padStart(2, "0")}-01`, -1);
+  const mesIso = (a: number, ms: number) => `${a}-${String(ms).padStart(2, "0")}-01`;
+  if (/^(?:ano que vem|ano novo|proximo ano)$/.test(quando)) return { tipo: "feriados", data: `${ano + 1}-01-01`, ate: `${ano + 1}-12-31` };
+  if (quando === "ano") return { tipo: "feriados", data: `${ano}-01-01`, ate: `${ano}-12-31` };
+  if (/^\d{4}$/.test(quando)) return { tipo: "feriados", data: `${quando}-01-01`, ate: `${quando}-12-31` };
+  if (quando === "mes") return { tipo: "feriados", data: mesIso(ano, mesAtual), ate: fimMes(ano, mesAtual) };
+  const proxAno = mesAtual === 12 ? ano + 1 : ano, prox = (mesAtual % 12) + 1;
+  if (/^(?:mes que vem|proximo mes)$/.test(quando)) return { tipo: "feriados", data: mesIso(proxAno, prox), ate: fimMes(proxAno, prox) };
+  const ms = MESES[quando] ?? mesAtual;
+  // mês que já passou neste ano: o do ano que vem ("feriados de janeiro" em dezembro)
+  const a = ms < mesAtual ? ano + 1 : ano;
+  return { tipo: "feriados", data: mesIso(a, ms), ate: fimMes(a, ms) };
+}
+
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
   const n = norm(texto).replace(/^respira /, "");
+  const feriados = entenderFeriados(n, hoje);
+  if (feriados) return feriados;
   // "alguém mandou mensagem?", "alguém me chamou no zap?", "alguém respondeu?", "chegou mensagem de alguém?": conversas
   // esperando resposta (só leitura). Antes abria o cartão de enviar mensagem sem nome, procurava o telefone de
   // "alguem chamou" ou abria o cartão de presença do paciente "alguem".
@@ -1509,6 +1550,8 @@ export const EXEMPLOS = [
   "Quantos atendimentos fizemos esse mês?",
   "Como foi o ano?",
   "Quem mais faltou esse ano?",
+  "Quando é o próximo feriado?",
+  "Feriados de janeiro",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
   "Confirmar amanhã",
@@ -2024,7 +2067,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pacientes faltosos", "quem mais falta?", "quem falta muito": faltas dos últimos 30 dias (ou do período citado).
   // Antes abria o cartão de MARCAR FALTA para um paciente inexistente.
   // "qual paciente mais faltou?", "quais alunos faltam muito?": mesma lista (antes mostrava a última vinda do paciente "mais")
-  if (/\bfaltos[oa]s?\b|^(?:qual|quais|quem sao)(?: (?:o|os|a|as))? (?:pacientes?|alunos?|alunas?)(?: que)? (?:mais (?:falta|faltou|faltam|faltaram)|falta(?:m)? (?:muito|mais|demais))\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
+  // "pacientes que mais faltam", "alunos que mais faltaram": mesma lista (antes abria o cartão de MARCAR FALTA do paciente "mais")
+  if (/\bfaltos[oa]s?\b|^(?:(?:qual|quais|quem sao)(?: (?:o|os|a|as))? |(?:os|as) )?(?:pacientes?|alunos?|alunas?)(?: que)? (?:mais (?:falta|faltou|faltam|faltaram)|falta(?:m)? (?:muito|mais|demais))\b|^quem (?:mais (?:falta|faltou|faltam|faltaram)|falta (?:muito|mais|demais)|costuma faltar)\b/.test(t)) {
     const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
     return { tipo: "faltas", ...p };
   }
