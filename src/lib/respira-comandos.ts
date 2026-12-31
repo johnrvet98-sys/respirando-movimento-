@@ -500,7 +500,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
+  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe consigo conseguimos posso podemos manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -877,16 +877,21 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (new RegExp(`^(?:(?:as|os) )?(?:contas?|boletos?|despesas?)(?: (?:da clinica|a pagar))? (?:que )?${venceVerbo}${quandoVence}`).test(semPrefixo)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
-  const vencComData = new RegExp(`^(?:(?:o que|quem|que|quais|qual) ${venceVerbo}|(?:os )?vencimentos?|(?:(?:as|os|quais|que|quais as|quais os) )?(?:mensalidades?|pacotes?|planos?|cobrancas?) (?:que )?${venceVerbo}|quem (?:paga|pagam|vai pagar|vao pagar|tem que pagar|tem (?:pra|para) pagar|precisa pagar)|(?:as )?cobrancas?|(?:o que|quanto) (?:eu )?(?:tenho|temos|tem|vou ter|vamos ter) (?:pra|para|a) receber)${quandoVence}`).exec(semPrefixo);
+  const vencComData = new RegExp(`^(?:(?:o que|quem|que|quais|qual) ${venceVerbo}|(?:os )?vencimentos?|(?:(?:as|os|quais|que|quais as|quais os) )?(?:mensalidades?|pacotes?|planos?|cobrancas?) (?:que )?${venceVerbo}|quem (?:paga|pagam|vai pagar|vao pagar|tem que pagar|tem (?:pra|para) pagar|precisa pagar)|(?:as )?cobrancas?|(?:o que|quanto) (?:eu )?(?:tenho|temos|tem|vou ter|vamos ter) (?:pra|para|a) receber|quanto (?:eu )?(?:vou|vamos|vai|a gente vai) (?:receber|entrar))${quandoVence}`).exec(semPrefixo);
   if (vencComData) {
     const semData = !/ (?:hoje|amanha|semana|mes|dia)$/.test(semPrefixo);
-    if (semData && /^(?:quem (?:tem que|tem (?:pra|para)|precisa) pagar|(?:o que|quanto) .* receber)$/.test(semPrefixo)) return { tipo: "fin_nao_pagou" };
+    if (semData && /^(?:quem (?:tem que|tem (?:pra|para)|precisa) pagar|(?:o que|quanto) .* (?:receber|entrar))$/.test(semPrefixo)) return { tipo: "fin_nao_pagou" };
     if (!(semData && /^(?:as )?cobrancas?$/.test(semPrefixo))) return { tipo: "navegar", pagina: "mensalidades" };
   }
   // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
   // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
-  if (/^(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*)?$/.test(semPrefixo)) {
-    return { tipo: "livres", data: extrairData(t, hoje)?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+  // "Consigo encaixar alguém às 15h?", "posso encaixar alguém hoje?" também (antes abriam AGENDAR do paciente "consigo alguem").
+  if (/^(?:eu )?(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|conseguimos|posso|podemos|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*| (?:as |a )?\d.*)?$/.test(semPrefixo)) {
+    const livres: Intencao = { tipo: "livres", data: extrairData(t, hoje)?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+    // "encaixar alguém às 15h?": mostra só os livres do turno daquela hora (à tarde), em vez do dia inteiro
+    const h = Number(extrairHora(t)?.hora.slice(0, 2) ?? NaN);
+    if (!Number.isNaN(h) && !extrairTurno(t)) return { ...livres, turno: h < 12 ? "manha" : h < 18 ? "tarde" : "noite" };
+    return livres;
   }
   // "agendamentos de amanhã", "marcações da sexta": ver a agenda do dia (antes abria o cartão de AGENDAR sem paciente)
   if (/^(?:agendamentos|marcacoes|horarios marcados|consultas|sessoes|atendimentos)\b/.test(semPrefixo)) {
@@ -1545,7 +1550,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   const crmPeriodo = (): Intencao => /\b(?:semana|mes)\b/.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos |me )?(?:entrou em contato|procurou(?: a clinica)?(?: (?:hoje|ontem|essa|esta|esse|este|nessa|nesta|nesse|neste|no|na|semana|mes)\b|$))/.test(t)) return crmPeriodo();
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
-  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)) return { tipo: "crm_atrasadas" };
+  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)
+    // "quem preciso ligar?", "quem tenho que retornar?", "tem alguém pra retornar?": retornos pendentes do CRM (antes "não entendi")
+    || /^(?:(?:tem|ha) )?(?:alguem|quem|algum lead|algum contato) (?:(?:eu )?(?:preciso|tenho que|tenho de|devo|falta) |(?:pra|para) |que (?:eu )?(?:preciso|tenho que|devo) )(?:ligar|retornar|dar (?:um )?retorno|responder de volta)(?: (?:hoje|ainda|agora))?$/.test(t)) return { tipo: "crm_atrasadas" };
   // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
   // "leads da semana" caía em "não entendi")
   // "quantos leads esse mês?", "quantos contatos novos essa semana?": leads do período (antes "não entendi")

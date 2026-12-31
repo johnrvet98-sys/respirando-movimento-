@@ -2666,3 +2666,32 @@ describe("vistoria 30/12 20h: recibo e relatório com verbo do dia a dia, 'me mo
     expect(interpretar("manda o recibo pra Ana")).toEqual({ tipo: "ajuda" });
   });
 });
+
+describe("vistoria 30/12 21h: encaixe com hora, 'quem preciso ligar?', 'quanto vou receber?'", () => {
+  it.each([
+    ["consigo encaixar alguém às 15h?", "tarde"],
+    ["tem como encaixar alguém às 10h?", "manha"],
+    ["posso encaixar alguém 19h?", "noite"],
+  ])("%s pergunta pelos livres do turno da hora", (texto, turno) => {
+    expect(interpretar(texto)).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null, turno });
+  });
+  it("encaixe sem hora continua mostrando o dia; 'posso encaixar alguém hoje?' também", () => {
+    expect(interpretar("tem encaixe hoje?")).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null });
+    expect(interpretar("posso encaixar alguém hoje?")).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null });
+  });
+  it("'consigo/posso encaixar a Ana' abre AGENDAR da Ana (sem 'consigo' no nome)", () => {
+    expect(interpretar("consigo encaixar a Ana hoje?")).toMatchObject({ tipo: "agendar", nome: "ana", data: hoje });
+    expect(interpretar("posso encaixar a Ana às 10h?")).toMatchObject({ tipo: "agendar", nome: "ana", hora: "10:00" });
+    expect(interpretar("encaixa a Ana às 15h")).toMatchObject({ tipo: "agendar", nome: "ana", hora: "15:00" });
+  });
+  it.each(["quem preciso ligar?", "quem tenho que retornar?", "tem alguém pra retornar?", "tem alguém pra ligar hoje?"])("%s mostra os retornos atrasados do CRM", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "crm_atrasadas" });
+  });
+  it("'quanto vou receber/vai entrar' sem período mostra quem não pagou; com período abre as mensalidades", () => {
+    expect(interpretar("quanto vou receber?")).toEqual({ tipo: "fin_nao_pagou" });
+    expect(interpretar("quanto vai entrar?")).toEqual({ tipo: "fin_nao_pagou" });
+    expect(interpretar("quanto vou receber esse mês?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+    expect(interpretar("quanto vai entrar essa semana?")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+    expect(interpretar("liga pra Ana")).toEqual({ tipo: "telefone", nome: "ana" });
+  });
+});
