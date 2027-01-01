@@ -374,9 +374,11 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       // botões para continuar procurando: o dia inteiro (quando o turno não tinha vaga) e o dia seguinte
       const proximoDia = `Horários livres dia ${ddmm(somaDiasIso(i.data, 1))}`;
       const diaInteiro = `Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`;
+      // "amanhã tá cheio?": além dos livres, um botão para ver quem já está marcado no dia
+      const agendaDia = `Agenda ${i.data === hoje ? "de hoje" : `do dia ${ddmm(i.data)}`}`;
       const temOutroTurno = !!i.turno && Object.values(r.livres ?? {}).some((hs) => hs.length);
       if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: temOutroTurno ? [diaInteiro, proximoDia] : [proximoDia] };
-      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [proximoDia] };
+      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [agendaDia, proximoDia] };
     }
 
     case "consultar_paciente": {

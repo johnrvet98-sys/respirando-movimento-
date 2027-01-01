@@ -3865,3 +3865,27 @@ describe("vistoria 01/01 18h: horário de pico e quantas avaliações", () => {
     expect(resumoPico([], "hoje")).toBe("Nenhum atendimento hoje para calcular o horário de pico.");
   });
 });
+
+describe("vistoria 01/01 19h: agenda cheia, confirmar todo mundo e horários vagos da semana", () => {
+  const h = "2027-01-04";
+  const ctx = { servicos: ["Pilates", "Fisioterapia", "Avaliação"], profissionais: ["Ana", "Bruna"] };
+  it.each([
+    ["amanhã tá cheio?", { tipo: "livres", data: "2027-01-05" }],
+    ["semana que vem tá cheia?", { tipo: "livres", data: "2027-01-11" }],
+    ["sexta à tarde tá tranquila?", { tipo: "livres", data: "2027-01-08", turno: "tarde" }],
+    ["hoje está lotado", { tipo: "livres", data: h }],
+    ["a agenda tá cheia amanhã?", { tipo: "livres", data: "2027-01-05" }],
+    ["confirma todo mundo de amanhã", { tipo: "nao_confirmados", data: "2027-01-05" }],
+    ["confirmar todo mundo", { tipo: "nao_confirmados", data: "2027-01-05" }],
+    ["confirma a galera de hoje", { tipo: "nao_confirmados", data: h }],
+    ["confirma a Maria amanhã", { tipo: "status", status: "confirmado", nome: "maria", data: "2027-01-05" }],
+    ["quantos horários vagos essa semana", { tipo: "livres", data: h }],
+    ["quantos horários livres essa semana", { tipo: "livres", data: h }],
+    ["quantas sessões faltam pra Maria", { tipo: "consultar_paciente", nome: "maria" }],
+    ["último atendimento de hoje", { tipo: "agenda", data: h, ate: h }],
+    ["que horas é o último atendimento amanhã", { tipo: "agenda", data: "2027-01-05", ate: "2027-01-05" }],
+    ["última sessão da Maria", { tipo: "ultima_visita", nome: "maria" }],
+  ])("%s", (frase, esperado) => {
+    expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});

@@ -1374,7 +1374,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "quantas sessões a Alice tem?", "quantas sessões faltam pra Alice?": próximos atendimentos do paciente
   // (antes mostrava a agenda de hoje ou abria cartão de marcar falta)
   const qtdPaciente = /^quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios) (?:(?:ainda )?(?:tem|faltam|restam|sobram)(?: (?:pra|para|pro|no pacote d[aoe]|do pacote d[aoe]|d[aoe]))? )?(?:(?:a|o|d[aoe]) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:ainda )?(?:tem|tera|vai ter|marcad[oa]s|agendad[oa]s|ja fez|fez|ja teve|teve|fez ate agora|ja fez ate agora))*(?: (?:n[oa]|neste|nesse|nesta|nessa|este|esse|esta|essa) (?:semana|mes|ano))?$/.exec(t)?.[1];
-  if (qtdPaciente && !/\b(?:eu|voce|nos|gente|tenho|temos|tivemos|fizemos|tiveram|fizeram|foram|houve|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
+  // "quantos horários livres/vagos essa semana?" não é paciente (antes buscava a paciente "livres"/"vagos")
+  if (qtdPaciente && !/\b(?:livres?|vagos?|vazios?|disponiveis?|abertos?|sobrando)\b/.test(qtdPaciente) && !/\b(?:eu|voce|nos|gente|tenho|temos|tivemos|fizemos|tiveram|fizeram|foram|houve|hoje|amanha|ontem|semana|mes|dia|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(qtdPaciente) && !acharNaLista(qtdPaciente, ctx.profissionais)) {
     const n = limparNome(qtdPaciente, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
@@ -1989,6 +1990,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/^(?:qual|quais) (?:e )?(?:o |os )?(?:horarios?|periodos?|turnos?) (?:(?:mais )?(?:vazios?|livres?|tranquilos?|folgados?)|(?:tem|com|que tem|que tao|que estao|que esta|ta|esta) (?:vagas?|livres?|vazios?))\b|^(?:tem|ainda tem|sobrou|sobraram) (?:algum |alguns )?horarios? (?:vagos?|vazios?|disponiveis?)\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, ""), servico: acharNaLista(t, ctx.servicos) };
   }
+  // "amanhã tá cheio?", "a semana que vem está lotada?", "sexta à tarde tá tranquila?": horários livres do dia
+  // (só leitura; antes "não entendi"). Igual a "a agenda tá cheia amanhã?".
+  if (data && /^(?:e )?(?:(?:o|a) )?(?:dia )?(?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|semana(?: que vem)?|proxima semana|essa semana|esta semana)(?: feira)?(?: (?:de manha|a tarde|a noite))? (?:(?:esta|ta|fica|vai estar|estara|vai ficar|tah) )?(?:muito |bem |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|folgad[ao]|tranquil[ao]|corrid[ao]|puxad[ao]|livre)$/.test(t)) {
+    const turno = extrairTurno(t);
+    return { tipo: "livres", data: data.data, profissional: null, servico: null, ...(turno ? { turno } : {}) };
+  }
   if (/\b(?:buracos?|brechas?|janelas?|espacos?|horarios? sobrando) (?:na|da|de) agenda\b|\bagenda (?:tem|com) (?:algum |alguma )?(?:buraco|brecha|espaco|janela)\b/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, ""), servico: acharNaLista(t, ctx.servicos) };
   }
@@ -2252,7 +2259,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "quando foi a última vez que a Alice veio", "última sessão da Alice": só leitura (antes abria "marcar presença")
   if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:(?:pela )?ultima|por ultimo)\b|^quando (?:foi (?:que )?)?(?:[a-z]+ )+(?:veio|compareceu|esteve aqui|apareceu)(?: aqui| na clinica| no studio| no estudio)?$/.test(t) && !/\bevoluc\w*/.test(t)) {
-    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|por|qual|teve|tem|apareceu|na|no|clinica|studio|estudio|pilates|fisioterapia|fisio|rpg)\b/g) };
+    const n = nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|por|qual|teve|tem|apareceu|na|no|clinica|studio|estudio|pilates|fisioterapia|fisio|rpg)\b/g);
+    // "último atendimento de hoje", "que horas é o último atendimento amanhã?": sem paciente, é a agenda do dia
+    // (antes abria "última visita" sem nome)
+    if (!n && /\b(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(t)) return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais, "") };
+    return { tipo: "ultima_visita", nome: n };
   }
   // "escrever evolução da Alice", "nova evolução para o Joaquim": abre a aba Evoluções (nada é gravado);
   // antes mostrava a última evolução de um paciente chamado "escrever alice"
@@ -2407,7 +2418,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "confirmar amanhã", "confirmar todos de amanhã": sem paciente, mostra quem falta confirmar no dia
   // (antes abria o cartão de Confirmar pedindo "Qual paciente?")
-  if (/^(?:confirm(?:ar|e|a))\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t) && !nome(/\b(confirm\w*|tud[oa]|geral|(?:as |os )?(?:presencas?|sessoes|atendimentos|agendamentos|consultas|horarios|pacientes))\b/g)) {
+  if (/^(?:confirm(?:ar|e|a))\b/.test(t) && !/\b(agend\w*|marc\w*)\b/.test(t) && !nome(/\b(confirm\w*|tud[oa]|todo (?:o )?mundo|galera|pessoal|geral|(?:as |os )?(?:presencas?|sessoes|atendimentos|agendamentos|consultas|horarios|pacientes))\b/g)) {
     // "confirmar presenças de amanhã", "confirmar as sessões de hoje": também é a lista do dia
     // (antes abria o cartão de Confirmar para um paciente chamado "presenças")
     return { tipo: "nao_confirmados", data: data?.data ?? somaDias(hoje, 1) };
