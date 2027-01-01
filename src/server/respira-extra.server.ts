@@ -796,8 +796,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const { data } = await db.from("fin_recebimentos").select("valor, forma, pacientes(nome)").gte("data", i.data).lte("data", i.ate).order("created_at", { ascending: false }).limit(10000);
         const rows = (data ?? []) as unknown as { valor: number; forma: string; pacientes: { nome: string } | null }[];
         const total = rows.reduce((n, r) => n + Number(r.valor), 0);
-        const porForma = new Map<string, number>();
-        for (const r of rows) porForma.set(r.forma, (porForma.get(r.forma) ?? 0) + Number(r.valor));
+        // por forma: valor e quantidade ("Pix: R$ 300,00 (3)") para conferir o caixa com o extrato
+        const porForma = new Map<string, { v: number; n: number }>();
+        for (const r of rows) { const f = porForma.get(r.forma) ?? { v: 0, n: 0 }; f.v += Number(r.valor); f.n += 1; porForma.set(r.forma, f); }
         // num dia só, mostra também quem pagou (até 8 nomes) para conferir o caixa
         const quemPagou = i.data === i.ate && rows.length
           ? `\n\nQuem pagou:\n${rows.slice(0, 8).map((r) => `• ${r.pacientes?.nome ?? "Sem paciente"} – ${fmtMoney(Number(r.valor))} (${FORMA_TXT[r.forma] ?? r.forma})`).join("\n")}${rows.length > 8 ? `\n• … e mais ${rows.length - 8}` : ""}`
@@ -806,7 +807,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const sugestoes = [i.rotulo === "este mês" ? "Quanto entrou hoje?" : "Quanto entrou este mês?", "Quem ainda não pagou este mês?"];
         if (!rows.length) return { texto: `Nenhum pagamento registrado ${i.rotulo}.`, sugestoes, links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }] };
         return {
-          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1] - a[1]).map(([f, v]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}`).join("\n")}` : ""}${quemPagou}`,
+          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1].v - a[1].v).map(([f, { v, n }]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}${rows.length > 1 ? ` (${n})` : ""}`).join("\n")}` : ""}${quemPagou}`,
           sugestoes,
           links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }],
         };

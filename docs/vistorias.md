@@ -788,3 +788,9 @@
 - Corrigido: "quem tem pacote vencido?" abria a agenda de hoje em vez das mensalidades vencidas.
 - Melhoria: os botões "Abrir Mensalidades" / "Cobrar em Mensalidades" das respostas de mensalidades vencidas e de quem não pagou agora abrem direto a aba Mensalidades do Financeiro (antes caíam na aba Recebimentos); exemplos novos nas sugestões.
 - Respira aprendeu: "quem tem/está com pacote/plano/mensalidade vencido/atrasado", "quais pacientes têm plano vencido" → mensalidades vencidas; "renovações do mês/da semana/pendentes" e "pacote/plano no fim/no final/pra acabar" → aba Mensalidades; "a Ana precisa/tem que/vai renovar (o pacote)" → aba Financeiro da paciente (só leitura). 13.988 combinações de frases dos testes/exemplos × 2 cadastros × 2 datas comparadas antes/depois: nenhuma mudou.
+
+## 01/01/2027 4h (BRT)
+- Verificado: último commit (d4dbe79) com CI e Publicar na Cloudflare verdes; WhatsApp online (uma queda com código 500 às 06h47 UTC, reconectada em 3s); fila sem falhas nas últimas 6h e nenhum pendente vencido; nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhuma mensagem recebida nas últimas 3h (nenhum lead aguardando); sem erros de Postgres nem 5xx desde 06h UTC; advisors de segurança iguais aos já conhecidos.
+- Corrigido: nada quebrado encontrado.
+- Melhoria: a resposta de "quanto entrou" agora mostra, em cada forma de pagamento, quantos pagamentos foram (ex.: "Pix: R$ 300,00 (3)"), para conferir o caixa com o extrato.
+- Respira aprendeu: "pix de hoje/do mês/de ontem", "pagamentos no pix", "recebimentos em dinheiro de ontem", "pagamentos no cartão desse mês" → recebido do período (antes "não entendi"); "lotação de hoje/amanhã/da semana" → agenda do período, como "ocupação". Novos exemplos nas sugestões. 13.840 combinações de frases dos testes/exemplos × 2 cadastros × 2 datas comparadas antes/depois: só mudaram as frases novas.

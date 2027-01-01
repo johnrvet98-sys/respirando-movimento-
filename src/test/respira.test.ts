@@ -3502,3 +3502,23 @@ describe("vistoria 01/01 3h: renovações e pacotes vencidos", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 01/01 4h: pix do dia e lotação", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["pix de hoje", { tipo: "fin_recebido", data: hoje, ate: hoje }],
+    ["pix do mês", { tipo: "fin_recebido", data: "2026-12-01", rotulo: "este mês" }],
+    ["pagamentos no pix", { tipo: "fin_recebido", data: hoje }],
+    ["recebimentos em dinheiro de ontem", { tipo: "fin_recebido", data: "2026-12-11", rotulo: "ontem" }],
+    ["pagamentos no cartão desse mês", { tipo: "fin_recebido", rotulo: "este mês" }],
+    ["lotação de hoje", { tipo: "agenda", data: hoje, ate: hoje }],
+    ["lotação da semana", { tipo: "agenda", data: hoje, ate: "2026-12-18" }],
+    ["lotação de amanhã", { tipo: "agenda", data: "2026-12-13" }],
+    // continuam iguais
+    ["pix", { tipo: "ajuda" }],
+    ["Ana pagou 80 no pix", { tipo: "pagamento", nome: "ana", valor: 80, forma: "pix" }],
+    ["pagamentos pendentes", { tipo: "fin_nao_pagou" }],
+    ["ocupação de amanhã", { tipo: "agenda", data: "2026-12-13" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
