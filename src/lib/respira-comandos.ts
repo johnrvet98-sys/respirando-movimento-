@@ -198,7 +198,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // "qual o lucro do mês?", "como está o saldo?", "quanto sobrou esse mês?" também (antes "não entendi")
   // "cadê o relatório?", "mostra o relatório do mês", "onde fica o relatório mensal?" também (antes abria a ficha do
   // paciente "relatorio" ou "não entendi"). "gera/puxa o relatório financeiro", "me mostra o relatório" também
-  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |(?:me )?(?:mostrar|mostre|mostra) |cade |onde (?:esta|ta|fica) |(?:gerar|gere|gera|emitir|emite|tirar|tira|puxar|puxa|me passa) )?(?:o |meu |nosso )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
+  if (/^(?:(?:qual (?:e |foi )?|como (?:esta|ta|foi) |ver |abrir |abra |abre |(?:me )?(?:mostrar|mostre|mostra) |cade |onde (?:esta|ta|fica) |(?:gerar|gere|gera|emitir|emite|tirar|tira|puxar|puxa|me passa) )?(?:o |a |meu |minha |nosso |nossa )?(?:lucro|saldo|resultado|balanco financeiro|relatorio financeiro|relatorio mensal|relatorios?|ticket medio|relatorio do financeiro|dre|previsao (?:de )?(?:receitas?|faturamento|recebimentos?|entradas?|caixa))(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no) (?:mes|ano|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:lucrei|lucramos|sobrou|a clinica lucrou)(?: (?:n[oa]|neste|nesse|este|esse|no) (?:mes|ano))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "relatorio financeiro" };
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
@@ -1215,7 +1215,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const resto = (d ? semQuais.replace(d.trecho, " ") : semQuais)
       .replace(/\b(?:de|da|na|pela|a|parte da|periodo da|turno da) (?:manha|tarde|noite)\b/g, turno ? " " : "$&")
       .replace(/\s+/g, " ").trim();
-    if ((d || turno) && new RegExp(`^(?:${palavrasAgenda})(?: (?:de|d[ao]|pra|para|marcad[oa]s|agendad[oa]s|tem|temos|tenho|ha))*$`).test(resto)) {
+    if ((d || turno) && new RegExp(`^(?:${palavrasAgenda})(?: (?:de|d[ao]|pra|para|marcad[oa]s|agendad[oa]s|realizad[oa]s|concluid[oa]s|feit[oa]s|finalizad[oa]s|tem|temos|tenho|ha))*$`).test(resto)) {
       const dia = d ? d.data : hoje;
       const ate = d?.semana ? somaDias(d.data, 6 - dow(d.data) || 6) : dia;
       return turno && !d?.semana ? { tipo: "agenda", data: dia, ate, profissional: null, turno } : { tipo: "agenda", data: dia, ate, profissional: null };
@@ -1528,6 +1528,8 @@ export const EXEMPLOS = [
   "Gastei 80 com material",
   "Recibo da Ana Silva",
   "Gera o relatório financeiro",
+  "Previsão de faturamento",
+  "Sessões concluídas hoje",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",

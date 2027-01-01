@@ -3432,3 +3432,22 @@ describe("agenda por serviço e dia (vistoria 01/01 0h)", () => {
     expect(em1("sessões de drenagem amanhã")).not.toMatchObject({ tipo: "agenda" });
   });
 });
+
+describe("sessões realizadas e previsão de receita (vistoria 01/01 1h)", () => {
+  const em1 = (t: string) => entenderComando(t, "2027-01-01", { servicos: [], profissionais: [] });
+  it.each<[string, Partial<Intencao>]>([
+    ["sessões concluídas hoje", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-01" }],
+    ["sessões feitas ontem", { tipo: "agenda", data: "2026-12-31", ate: "2026-12-31" }],
+    ["sessões realizadas essa semana", { tipo: "agenda", data: "2027-01-01" }],
+    ["atendimentos finalizados de ontem", { tipo: "agenda", data: "2026-12-31" }],
+    ["previsão de receita", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["qual a previsão de faturamento do mês", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["minha previsão de caixa", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    // continuam iguais
+    ["faturamento do mês", { tipo: "fin_recebido", data: "2027-01-01", ate: "2027-01-31" }],
+    ["ticket médio", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["sessões da semana", { tipo: "agenda", data: "2027-01-01" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(em1(frase)).toMatchObject(esperado);
+  });
+});
