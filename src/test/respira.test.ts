@@ -3406,3 +3406,27 @@ describe("relatórios de listas (vistoria 31/12 23h)", () => {
     expect(em15(frase)).toMatchObject(esperado);
   });
 });
+
+describe("agenda por serviço e dia (vistoria 01/01 0h)", () => {
+  const em1 = (t: string, servicos: string[] = []) => entenderComando(t, "2027-01-01", { servicos, profissionais: [] });
+  it.each<[string, Partial<Intencao>]>([
+    ["aulas de pilates amanhã", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-02" }],
+    ["pilates amanhã", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-02" }],
+    ["sessões de fisioterapia hoje", { tipo: "agenda", data: "2027-01-01", ate: "2027-01-01" }],
+    ["turma de pilates de segunda", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-04" }],
+    ["fisio dia 5", { tipo: "agenda", data: "2027-01-05", ate: "2027-01-05" }],
+    // continuam iguais
+    ["vagas de pilates amanhã", { tipo: "livres", data: "2027-01-02" }],
+    ["agendar pilates amanhã", { tipo: "agendar", data: "2027-01-02" }],
+    ["aulas de amanhã", { tipo: "agenda", data: "2027-01-02" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(em1(frase)).toMatchObject(esperado);
+  });
+  it("filtra pelo serviço cadastrado na clínica", () => {
+    expect(em1("aulas de pilates amanhã", ["Pilates", "Fisioterapia"])).toMatchObject({ tipo: "agenda", servico: "Pilates" });
+    expect(em1("fisio hoje", ["Pilates", "Fisioterapia"])).toMatchObject({ tipo: "agenda", servico: "Fisioterapia" });
+    expect(em1("pilates amanhã")).not.toHaveProperty("servico");
+    expect(em1("sessões de drenagem amanhã", ["Drenagem"])).toMatchObject({ tipo: "agenda", data: "2027-01-02", servico: "Drenagem" });
+    expect(em1("sessões de drenagem amanhã")).not.toMatchObject({ tipo: "agenda" });
+  });
+});

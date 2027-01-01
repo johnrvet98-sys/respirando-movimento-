@@ -11,7 +11,7 @@ export type Intencao =
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
-  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true }
+  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true; servico?: string }
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
@@ -930,6 +930,20 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       return { tipo: "agenda", data: d.data, ate: d.data, profissional: acharNaLista(n, ctx.profissionais) };
     }
   }
+  // "aulas de pilates amanhã", "pilates amanhã", "sessões de fisioterapia hoje", "turma de pilates de segunda": agenda
+  // do dia só com aquele serviço (só leitura). Antes "não entendi". Precisa do dia; o serviço tem de ser um da clínica ou pilates/fisio/rpg.
+  {
+    const d = extrairData(n, hoje);
+    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\b(?:de|do|da|no|na|pra|para)$/, "").replace(/\s+/g, " ").trim();
+    const m = /^(?:(?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
+    const serv = m?.[1]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
+    if (d && serv && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
+      // serviço cadastrado ("Pilates", "Fisioterapia" para "fisio"): a lista mostra só ele
+      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(serv));
+      const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
+      return base.tipo === "agenda" && servico ? { ...base, servico } : base;
+    }
+  }
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda
   // do período (que traz o total). Antes procurava um paciente chamado "fiz"/"tive".
   const quantosFiz = /^(quant[oa]s (?:atendimentos|sessoes|consultas|aulas|pacientes)) (?:(?:eu|nos|a gente|voce) )?(?:fiz|fizemos|fez|tive|tivemos|teve|atendi|atendemos|atendeu|dei|demos|deu)\b(.*)$/.exec(n);
@@ -1516,6 +1530,7 @@ export const EXEMPLOS = [
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
+  "Aulas de pilates amanhã",
   "Agenda do ano novo",
   "Agenda do carnaval",
   "Quem faltou no Natal?",

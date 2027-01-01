@@ -266,7 +266,9 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       const longo = i.data !== i.ate && somaDiasIso(i.data, 8) <= i.ate;
       const r = (await executarFerramenta(ctx, "consultar_agenda", { data_inicio: i.data, data_fim: i.ate, profissional_id: profId(i.profissional), ...(longo ? { limite: 2000 } : {}) }, [])) as { atendimentos?: Parameters<typeof linhasAgenda>[0] };
       const periodo = i.data === i.ate ? (i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
-      const quem = i.profissional ? ` de ${i.profissional.split(" ")[0]}` : "";
+      const quem = `${i.servico ? ` de ${i.servico}` : ""}${i.profissional ? ` de ${i.profissional.split(" ")[0]}` : ""}`;
+      // "aulas de pilates amanhã": só os atendimentos daquele serviço
+      const doServico = (x: { servico: string | null }) => !i.servico || norm(x.servico) === norm(i.servico);
       const noHorario = (x: { hora: string }) => { const [ini = "", fim = ""] = x.hora.split("–"); return !i.hora || (ini <= i.hora && (fim ? i.hora < fim : ini === i.hora)); };
       // turno ("de manhã" até 12h, "à tarde" 12h–18h, "à noite" a partir das 18h), pelo horário de início
       const noTurno = (x: { hora: string }) => {
@@ -274,7 +276,7 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         const h = Number(x.hora.slice(0, 2));
         return i.turno === "manha" ? h < 12 : i.turno === "tarde" ? h >= 12 && h < 18 : h >= 18;
       };
-      const lista = (r.atendimentos ?? []).filter(noHorario).filter(noTurno);
+      const lista = (r.atendimentos ?? []).filter(doServico).filter(noHorario).filter(noTurno);
       const turnoTxt = i.turno ? ` ${i.turno === "manha" ? "de manhã" : i.turno === "tarde" ? "à tarde" : "à noite"}` : "";
       if (i.hora) {
         const h = i.hora.replace(":00", "h").replace(":", "h");
