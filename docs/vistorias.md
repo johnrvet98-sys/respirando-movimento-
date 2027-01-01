@@ -794,3 +794,9 @@
 - Corrigido: nada quebrado encontrado.
 - Melhoria: a resposta de "quanto entrou" agora mostra, em cada forma de pagamento, quantos pagamentos foram (ex.: "Pix: R$ 300,00 (3)"), para conferir o caixa com o extrato.
 - Respira aprendeu: "pix de hoje/do mês/de ontem", "pagamentos no pix", "recebimentos em dinheiro de ontem", "pagamentos no cartão desse mês" → recebido do período (antes "não entendi"); "lotação de hoje/amanhã/da semana" → agenda do período, como "ocupação". Novos exemplos nas sugestões. 13.840 combinações de frases dos testes/exemplos × 2 cadastros × 2 datas comparadas antes/depois: só mudaram as frases novas.
+
+## 01/01/2027 5h (BRT)
+- Verificado: último commit (99d9696) com CI e Publicar na Cloudflare verdes; WhatsApp online (uma queda com código 500 às 07h37 UTC, reconectada em 3s); fila sem falhas nas últimas 6h (280 pendentes, nenhum vencido); nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhuma mensagem recebida nas últimas 3h (nenhum lead aguardando); sem erros de Postgres nem 5xx desde 07h UTC; advisors de segurança iguais aos já conhecidos.
+- Corrigido: "novo aluno de pilates Pedro" sugeria cadastrar a paciente "de pilates pedro"; agora o serviço dito antes do nome sai do nome.
+- Melhoria: ao remarcar sem hora ("adia a Ana pra segunda") ou sem dia, a Respira mostra o próximo atendimento da paciente e oferece os botões "Remarcar … para DD/MM às (mesma hora)" e "Horários livres dia DD/MM" (antes só "Para quando?").
+- Respira aprendeu: "adiar/antecipar/adiantar/atrasar/postergar a sessão/consulta/aula/horário/atendimento da X [para …]" → remarcar (com Confirmar; antes "não entendi" ou agenda das 8h); "adia a reunião" e "adiar o pagamento" continuam fora. 12.020 combinações de frases dos testes/exemplos × 2 cadastros × 2 datas comparadas antes/depois: só mudaram as frases novas.

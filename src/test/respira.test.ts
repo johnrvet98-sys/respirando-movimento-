@@ -3522,3 +3522,21 @@ describe("vistoria 01/01 4h: pix do dia e lotação", () => {
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 01/01 5h: adiar/antecipar sessão e serviço antes do nome no cadastro", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["adiar a sessão da Ana", { tipo: "remarcar", nome: "ana", data: null, hora: null }],
+    ["adia a Ana pra segunda", { tipo: "remarcar", nome: "ana", data: "2026-12-14", hora: null }],
+    ["antecipar a aula do Joaquim para as 8h", { tipo: "remarcar", nome: "joaquim", hora: "08:00" }],
+    ["posterga o atendimento da Ana Souza para terça às 9", { tipo: "remarcar", nome: "ana souza", data: "2026-12-15", hora: "09:00" }],
+    ["novo aluno de pilates Pedro", { tipo: "cadastrar_paciente", nome: "pedro" }],
+    ["nova aluna de fisioterapia Ana Souza", { tipo: "cadastrar_paciente", nome: "ana souza" }],
+    // continuam iguais
+    ["adia a reunião", { tipo: "ajuda" }],
+    ["adiar o pagamento da Ana", { tipo: "ajuda" }],
+    ["quem tem aula às 8h", { tipo: "agenda", hora: "08:00" }],
+    ["novo paciente Pedro Silva", { tipo: "cadastrar_paciente", nome: "pedro silva" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});

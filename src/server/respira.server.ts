@@ -451,7 +451,16 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         const [dd, mm, aa] = alvo.data.split("/");
         if (dd && mm && aa) novaData = `${aa}-${mm.padStart(2, "0")}-${dd.padStart(2, "0")}`;
       }
-      if (!novaData || !i.hora) return { texto: `Para quando? Ex.: “Remarcar ${a.um.nome} para sexta às 10h”.`, sugestoes: [] };
+      // sem dia ou sem hora: mostra o atendimento atual e oferece botões prontos (antes só "Para quando?")
+      const atual = `${alvo.data.slice(0, 5)} às ${alvo.hora.split("–")[0]}`;
+      if (novaData && !i.hora) {
+        const mesmaHora = alvo.hora.split("–")[0]?.trim();
+        return {
+          texto: `O próximo atendimento de ${a.um.nome} é ${atual}. Para que horário em ${ddmm(novaData)}?`,
+          sugestoes: [...(mesmaHora ? [`Remarcar ${a.um.nome} para ${ddmm(novaData)} às ${mesmaHora}`] : []), `Horários livres dia ${ddmm(novaData)}`],
+        };
+      }
+      if (!novaData || !i.hora) return { texto: `O próximo atendimento de ${a.um.nome} é ${atual}. Para quando? Ex.: “Remarcar ${a.um.nome} para sexta às 10h”.`, sugestoes: [] };
       const rr = (await executarFerramenta(ctx, "propor_remarcacao", { agendamento_id: alvo.agendamento_id, data: novaData, hora: i.hora }, acoes)) as { ok?: boolean; erro?: string };
       return rr.ok
         ? { texto: `Vou remarcar o próximo atendimento (${alvo.data.slice(0, 5)} ${alvo.hora.split("–")[0]}). Confira e confirme:`, sugestoes: [] }

@@ -1375,7 +1375,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   const nomeLimpo = (palavrasIntencao: RegExp) => limparNome(t.replace(palavrasIntencao, " ").replace(/\s+/g, " ").trim(), remover);
 
-  if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
+  if (hora && /\b(quem|quantos?|quantas?|grupo|turma|aula|alunos?|alguem)\b/.test(t) && !/\b(agendar|agende|marcar|marque|encaix\w*|remarc\w*|adi(?:a|e|ar)|antecip\w*|adiant\w*|posterg\w*|prorrog\w*|atras(?:a|e|ar)|cancel\w*|desmarc\w*|livres?|vagas?|falt\w*|compareceu|veio|confirm\w*|pag\w*|mand\w*|envi\w*|mensagem)\b/.test(t)) {
     return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda, hora: hora.hora };
   }
   // "trocar o horário da Alice", "alterar horário do Joaquim": remarcar (antes buscava o paciente "trocar alice")
@@ -1385,12 +1385,16 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // nova data (antes a data se perdia, e "pediu para mudar pra segunda" dava "não entendi")
   const tPedido = t.replace(/\b(pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) (?:pra|para|de) (?=remarc|reagend|mud|troc|alter|transfer)/, "$1 ");
   if (!/^(?:quem|quant[oa]s|quais|qual)\b/.test(t) && /\b(remarc\w*|reagend\w*|(?:mud|troc|alter)\w* (?:o |a |de )?(?:horario|dia|data)|transfer\w*|passar|passe)\b/.test(t) || /^(?:passa|joga|jogue|jogar|empurra|empurre|empurrar) (?:a |o )?[a-z].* (?:para|pra|pro) /.test(t)
+    // "adiar a sessão da Ana", "adia a Ana pra segunda", "antecipar a consulta do Joaquim para às 9": também remarcar
+    // (antes "não entendi"); "adiantar o pagamento" e "adia a reunião" não entram (sem sessão nem "para" não é remarcar)
+    || (/^(?:adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)) (?:(?:a|o) )?(?:(?:sessao|consulta|aula|horario|atendimento|agendamento|retorno) d[aoe] [a-z]|(?:paciente |aluna? )?[a-z].* (?:para|pra|pro) )/.test(t)
+      && !/\b(?:pag\w*|mensalidades?|pacotes?|parcelas?|lembretes?|mensage\w*|conta|contas|boleto|pix|reuni\w*)\b/.test(t))
     || mudarPara(t, hoje) || (/\b(?:pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) mudar (?:para|pra|pro) /.test(tPedido) && mudarPara(tPedido.replace(/^.*?\b(?:pediu|pede|pedindo|quer|querem|queria|precisa|precisou|gostaria|deseja) mudar/, "muda a x"), hoje))) {
     // "remarcar Alice para sexta às 10": a nova data/hora vem depois de "para"
     const [antes = "", depois] = tPedido.split(/\b(?:para|pra|pro)\b/, 2);
     const nd = depois ? extrairData(depois, hoje) : null;
     const nh = depois ? extrairHora(nd ? depois.replace(nd.trecho, " ") : depois) : null;
-    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|mov(?:e|a|er)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
+    return { tipo: "remarcar", nome: limparNome(antes.replace(/\b(remarc\w*|reagend\w*|mud\w*|troc\w*|alter\w*|transfer\w*|passar|passe|passa|jog(?:a|ue|ar)|empurr(?:a|e|ar)|adiant(?:a|e|ar)|antecip(?:a|e|ar)|atras(?:a|e|ar)|adi(?:a|e|ar)|posterg(?:a|ue|ar)|prorrog(?:a|ue|ar)|mov(?:e|a|er)|quer|querem|queria|pediu|pede|precisa|precisou|gostaria|deseja)\b/g, " ").replace(/^\s*(?:(?:o|a|de) )*(?:horario|dia|data|sessao|consulta|aula|atendimento|agendamento|retorno)\b/, " "), [data?.trecho ?? ""]), data: nd?.data ?? (depois ? null : (data?.data ?? null)), hora: nh?.hora ?? (depois ? null : (hora?.hora ?? null)) };
   }
   if (/\b(cancel\w*|desmarc\w*|excluir|apagar)\b/.test(t)) {
     // "desmarca todo mundo de amanhã", "cancela todos de sexta", "cancelar a agenda de hoje", "cancela tudo amanhã":
@@ -1441,7 +1445,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // botão "Novo paciente" e sugere já marcar o horário com o nome (antes "não entendi")
   const novoSoNome = /^(?:(?:um|uma) )?(?:novo paciente|nova paciente|paciente novo|paciente nova) ((?:[a-z]+ ?){1,4})$/.exec(t);
   if (novoSoNome && !data && !hora && !/\b(?:agend\w*|marc\w*|encaix\w*|hoje|amanha|semana|mes)\b/.test(t)) {
-    return { tipo: "cadastrar_paciente", nome: (novoSoNome[1] ?? "").trim() };
+    // "novo aluno de pilates Pedro": o serviço dito antes do nome não entra no nome (antes "de pilates pedro")
+    return { tipo: "cadastrar_paciente", nome: (novoSoNome[1] ?? "").replace(/^(?:(?:de|do|da|pra|pro|para) )?(?:pilates|fisioterapia|fisio|rpg|avaliacao|reabilitacao|acupuntura|drenagem|massagem|hidroterapia)\b/, "").trim() };
   }
   // "paciente novo Pedro amanhã às 10h": agendar paciente novo sem o verbo (passa pelo cartão de Confirmar)
   const novoSemVerbo = /^(?:novo paciente|nova paciente|paciente novo|paciente nova) /.test(t) && Boolean(data || hora);
