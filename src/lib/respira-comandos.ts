@@ -785,6 +785,22 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const n = norm(texto).replace(/^respira /, "");
   const feriados = entenderFeriados(n, hoje);
   if (feriados) return feriados;
+  // "relatório de faltas", "relatório de cancelamentos da semana", "relatório de aniversariantes", "relatório de
+  // frequência de ontem", "relatório de pacientes inativos": as listas que já existem (só leitura). Antes abria a aba
+  // Documentos de uma paciente chamada "faltas"/"cancelamentos". Sem período, faltas/cancelamentos/aniversariantes
+  // mostram o mês atual. "Relatório da Ana" e "relatório de evolução da Ana" continuam abrindo os documentos dela.
+  const rel = /^(?:(?:gerar|gere|gera|ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver|quero|emitir|tirar|tira|puxar|puxa|me da|me de) )?(?:o |um |os )?relatorios? (?:de |dos |das |do |da )?(faltas|faltosos|presencas?|frequencia|comparecimento|cancelamentos|desmarcacoes|aniversariantes|aniversarios|inativos|pacientes inativos|pacientes sumidos|pacientes novos|novos pacientes|cadastros novos)(?: (.+))?$/.exec(n);
+  if (rel) {
+    const alvo = ({ faltosos: "faltas", presencas: "presenca", frequencia: "presenca", comparecimento: "presenca", desmarcacoes: "cancelamentos", aniversarios: "aniversariantes", "pacientes sumidos": "inativos" } as Record<string, string>)[rel[1]] ?? rel[1];
+    let resto = (rel[2] ?? "").trim();
+    if (!resto && /^(?:faltas|cancelamentos|aniversariantes)$/.test(alvo)) resto = "do mes";
+    if (alvo === "presenca" && resto) {
+      // presença de um dia = agenda do dia; de um período ou de um paciente = faltas (nunca o cartão de marcar presença)
+      const dia = PERIODO_CITADO.test(resto) ? null : entenderComando(`presenca ${resto}`, hoje, ctx);
+      return dia?.tipo === "agenda" ? dia : entenderComando(`faltas ${resto}`, hoje, ctx);
+    }
+    return entenderComando(`${alvo} ${resto}`.trim(), hoje, ctx);
+  }
   // "lista de presença", "presenças de hoje", "presença de ontem", "chamada de hoje", "presenças da semana": a agenda
   // do dia/período, que mostra quem veio e quem faltou (só leitura). Antes "lista de presença" abria o cartão de marcar
   // presença de um paciente chamado "lista" e as outras davam "não entendi". "presença da Ana" continua como antes.
@@ -1528,6 +1544,7 @@ export const EXEMPLOS = [
   "Quem não confirmou amanhã?",
   "Quem faltou ontem?",
   "Pacientes faltosos",
+  "Relatório de faltas do mês",
   "Recebi 150 da Alice no pix",
   "Agendar Joaquim toda quarta às 15h pilates por 4 semanas",
   "Telefone da Alice Silva",

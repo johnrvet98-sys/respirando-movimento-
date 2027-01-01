@@ -3385,3 +3385,24 @@ describe("vistoria 31/12 22h: despesas/receita por mês e horário da clínica",
     expect(Object.fromEntries(link.searchParams)).toEqual({ aba: "despesas", mes: "2026-11" });
   });
 });
+
+describe("relatórios de listas (vistoria 31/12 23h)", () => {
+  const em15 = (t: string) => entenderComando(t, "2027-01-15", { servicos: [], profissionais: [] });
+  it.each<[string, Partial<Intencao>]>([
+    ["relatório de faltas", { tipo: "faltas", data: "2027-01-01", ate: "2027-01-15" }],
+    ["relatório de faltas do mês passado", { tipo: "faltas", data: "2026-12-01", ate: "2026-12-31" }],
+    ["relatório de faltas da Maria", { tipo: "faltas", nome: "maria" }],
+    ["relatório de frequência da semana", { tipo: "faltas", data: "2027-01-09", ate: "2027-01-15" }],
+    ["relatório de presença de ontem", { tipo: "agenda", data: "2027-01-14", ate: "2027-01-14" }],
+    ["relatório de cancelamentos", { tipo: "cancelados", data: "2027-01-01", ate: "2027-01-15" }],
+    ["me mostra o relatório de aniversariantes", { tipo: "aniversariantes", data: "2027-01-01", ate: "2027-01-31" }],
+    ["relatório de pacientes inativos", { tipo: "inativos" }],
+    ["relatório de pacientes novos", { tipo: "pacientes_novos", data: "2027-01-01", ate: "2027-01-15" }],
+    // continuam iguais
+    ["relatório da Maria", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "maria" }],
+    ["relatório de alta do Joaquim", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "joaquim" }],
+    ["relatório financeiro", { tipo: "navegar", pagina: "relatorio financeiro" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(em15(frase)).toMatchObject(esperado);
+  });
+});

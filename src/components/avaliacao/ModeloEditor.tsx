@@ -56,7 +56,7 @@ export function ModeloEditor({
                 variant="ghost"
                 disabled={i === 0}
                 onClick={() => onChange(mover(secoes, i, -1))}
-                aria-label="Subir seção"
+                aria-label={`Subir seção ${i + 1}`}
               >
                 <ArrowUp />
               </Button>
@@ -66,7 +66,7 @@ export function ModeloEditor({
                 variant="ghost"
                 disabled={i >= secoes.length - 1}
                 onClick={() => onChange(mover(secoes, i, 1))}
-                aria-label="Descer seção"
+                aria-label={`Descer seção ${i + 1}`}
               >
                 <ArrowDown />
               </Button>
@@ -81,7 +81,7 @@ export function ModeloEditor({
                   if (n > 0 && !confirm(`Remover a seção "${secao.titulo?.trim() || `Seção ${i + 1}`}" e ${n === 1 ? "a 1 pergunta dela" : `as ${n} perguntas dela`}?`)) return;
                   onChange(secoes.filter((_, k) => k !== i));
                 }}
-                aria-label="Remover seção"
+                aria-label={`Remover seção ${i + 1}`}
               >
                 <Trash2 />
               </Button>
@@ -103,7 +103,7 @@ export function ModeloEditor({
                     variant="ghost"
                     disabled={j === 0}
                     onClick={() => setSecao(i, { campos: mover(secao.campos, j, -1) })}
-                    aria-label="Subir pergunta"
+                    aria-label={`Subir pergunta ${j + 1} da seção ${i + 1}`}
                   >
                     <ArrowUp />
                   </Button>
@@ -113,7 +113,7 @@ export function ModeloEditor({
                     variant="ghost"
                     disabled={j >= secao.campos.length - 1}
                     onClick={() => setSecao(i, { campos: mover(secao.campos, j, 1) })}
-                    aria-label="Descer pergunta"
+                    aria-label={`Descer pergunta ${j + 1} da seção ${i + 1}`}
                   >
                     <ArrowDown />
                   </Button>
@@ -128,7 +128,7 @@ export function ModeloEditor({
                       if (texto && !confirm(`Remover a pergunta "${texto.length > 60 ? `${texto.slice(0, 60)}…` : texto}"?`)) return;
                       setSecao(i, { campos: secao.campos.filter((_, k) => k !== j) });
                     }}
-                    aria-label="Remover pergunta"
+                    aria-label={`Remover pergunta ${j + 1} da seção ${i + 1}`}
                   >
                     <Trash2 />
                   </Button>
