@@ -3571,3 +3571,19 @@ describe("vistoria 01/01 6h: débitos da paciente e agenda filtrada pelo serviç
     expect(comServicos(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 01/01 7h: reposição e créditos da paciente", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["marcar reposição da Ana amanhã às 10h", { tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "10:00" }],
+    ["repor a aula da Ana amanhã 8h", { tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "08:00" }],
+    ["quero repor a sessão do Joaquim amanhã 10h", { tipo: "agendar", nome: "joaquim", hora: "10:00" }],
+    ["a Ana tem crédito?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["o Joaquim tem saldo de aulas?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["a Ana tem aula sobrando?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    // continuam iguais
+    ["Ana pagou 100 no crédito", { tipo: "pagamento", nome: "ana", valor: 100, forma: "credito" }],
+    ["a Ana faltou", { tipo: "status", status: "faltou", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});

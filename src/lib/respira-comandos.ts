@@ -668,7 +668,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe consigo conseguimos posso podemos manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
+  ("presenca falta reposicao reposicoes repor faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe consigo conseguimos posso podemos manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -783,6 +783,9 @@ function entenderFeriados(n: string, hoje: string): Intencao | null {
 }
 
 export function entenderComando(texto: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao {
+  // "repor a aula da Ana amanhã 8h", "quero repor a sessão do Joaquim sexta": agendar (reposição), com o cartão de
+  // Confirmar de sempre. Antes mostrava a agenda daquela hora ou "não entendi".
+  texto = texto.replace(/^(\s*(?:respira[,!]?\s+)?)(?:(?:quero|queria|preciso|vamos|vou)\s+)?repor\s+(?:a\s+|uma\s+)?(?:aula|sess[ãa]o|falta|atendimento)\s+(d[ao]|pr[ao]|para(?:\s+[ao])?)\s+/i, "$1marcar reposição $2 ");
   const n = norm(texto).replace(/^respira /, "");
   const feriados = entenderFeriados(n, hoje);
   if (feriados) return feriados;
@@ -1086,9 +1089,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo| (?:a |o )?(?:mensalidade|pacote|sessao|aula|consulta|parcela|boleto|pix)(?: d[aeo] (?:hoje|mes|semana))?)?(?: (?:esse|este|nesse|neste|desse|deste|n?[oa]) mes| hoje| (?:n?essa|esta) semana)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    // "a Ana tem crédito?", "o Joaquim tem saldo de aulas?", "a Ana tem aula sobrando?": idem (antes "não entendi")
     // "débitos da Ana", "dívida do Joaquim", "a Ana tem débito?", "o Joaquim tem alguma dívida com a clínica?": aba
     // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" lista todos (regra mais abaixo).
-    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem (?:algum |alguma |algo |)(?:debitos?|dividas?|pendencias? financeiras?|valor(?:es)? em aberto|contas? em aberto|pagamentos? pendentes?|pagamentos? em aberto)(?: (?:com a clinica|na clinica|pendentes?|em aberto|pra pagar|para pagar))?$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem (?:algum |alguma |algo |)(?:debitos?|dividas?|creditos?(?: (?:de aulas?|de sessoes?|sobrando))?|saldo(?: de aulas?| de sessoes?)?|aulas? sobrando|sessoes? sobrando|pendencias? financeiras?|valor(?:es)? em aberto|contas? em aberto|pagamentos? pendentes?|pagamentos? em aberto)(?: (?:com a clinica|na clinica|pendentes?|em aberto|pra pagar|para pagar))?$/.exec(semPrefixo)?.[1]
     // "plano da Ana", "qual o plano do Joaquim?", "contrato da Ana", "qual plano a Ana tem?": aba Financeiro da paciente
     // (antes "não entendi"). "Plano de tratamento/exercícios da Ana" usa "de" e segue para as abas clínicas.
     ?? /^(?:(?:qual|quais) (?:e |sao )?)?(?:o |os )?(?:planos?|contratos?) d[ao]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
@@ -1567,6 +1571,8 @@ export const EXEMPLOS = [
   "Em que horário está a Alice Silva?",
   "Agendar Joaquim Vilela quarta às 15h pilates",
   "Remarcar Alice Silva para sexta às 10h",
+  "Marcar reposição da Alice amanhã às 10h",
+  "A Alice tem crédito?",
   "A Alice pediu pra remarcar pra segunda às 9",
   "Cancelar Joaquim Vilela amanhã",
   "Tirar Ana Silva da agenda amanhã",

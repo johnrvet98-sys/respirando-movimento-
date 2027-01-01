@@ -179,7 +179,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
       ) : (
         <div className="overflow-hidden card-elegant">
           <table className="w-full text-sm">
-            <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] tracking-wide text-muted-foreground">
+            <thead className="bg-rm-blue-soft/50 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-3">Nome</th>
                 <th scope="col" className="hidden px-4 py-3 sm:table-cell">Telefone</th>
