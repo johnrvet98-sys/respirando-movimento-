@@ -1767,7 +1767,6 @@ export const EXEMPLOS = [
   "Funil do CRM",
   "Saldo de hoje",
   "Alta da Ana",
-  "Avaliações da semana",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
