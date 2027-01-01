@@ -3799,3 +3799,22 @@ describe("agenda de avaliações e reavaliações (vistoria 01/01 14h)", () => {
     expect(em13("avaliações da semana", ["Pilates"])).not.toHaveProperty("servico");
   });
 });
+
+describe("Respira: pacientes com pacote acabando ou vencido (vistoria 01/01 16h)", () => {
+  it.each(["Pacientes com pacote acabando", "Alunos com plano vencendo essa semana", "Pacientes que estão com o pacote terminando", "Quais alunas com mensalidade vencendo?"])(
+    "%s abre a aba Mensalidades",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+    },
+  );
+  it.each(["Pacientes com pacote vencido", "Alunas que estão com o plano vencido", "Alunos com mensalidade atrasada"])(
+    "%s lista as mensalidades vencidas",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "fin_vencidas" });
+    },
+  );
+  it("mantém o que já existia", () => {
+    expect(interpretar("Quem tem pacote vencido?")).toEqual({ tipo: "fin_vencidas" });
+    expect(interpretar("Pacotes vencendo")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
+  });
+});

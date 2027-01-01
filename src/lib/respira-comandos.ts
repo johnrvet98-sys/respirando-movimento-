@@ -1252,7 +1252,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "quem tem pacote vencido?", "quem está com a mensalidade atrasada?", "quais pacientes têm plano vencido?": lista as
   // mensalidades vencidas (antes abria a agenda de hoje). Só leitura.
-  if (/^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:tem|teem|esta com|ta com|estao com|tao com) (?:o |a |os |as |um |uma )?(?:pacotes?|planos?|mensalidades?|parcelas?) (?:ja )?(?:vencid[oa]s?|atrasad[oa]s?|em atraso)$/.test(semPrefixo)) {
+  if (/^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:tem|teem|esta com|ta com|estao com|tao com) (?:o |a |os |as |um |uma )?(?:pacotes?|planos?|mensalidades?|parcelas?) (?:ja )?(?:vencid[oa]s?|atrasad[oa]s?|em atraso)$/.test(semPrefixo)
+    // "pacientes com pacote vencido", "alunas que estão com o plano vencido" (antes "não entendi")
+    || /^(?:(?:os|as|quais|ver|mostrar|mostra) )?(?:os |as )?(?:pacientes|alunos|alunas)(?: que (?:estao|tao|tem|teem|ficaram))? com (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?|parcelas?) (?:ja )?(?:vencid[oa]s?|atrasad[oa]s?|em atraso)$/.test(semPrefixo)) {
     return { tipo: "fin_vencidas" };
   }
   // "mensalidades vencendo", "pacotes vencendo", "quem tem pacote acabando?", "quem renova esse mês?": abre a aba
@@ -1271,7 +1273,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     || /^(?:(?:ver|mostrar|mostra|quais|as) )?(?:as )?renovacoes(?: de (?:pacotes?|planos?|mensalidades?))?(?: pendentes| (?:d[oa]|dess[ea]|dest[ea]|nest[ea]|ness[ea]|n[oa]) (?:mes|semana)| de hoje| de amanha| (?:do )?mes que vem)?$/.test(semPrefixo)
     // "quem está acabando o pacote?", "quem tá terminando o plano?", "quem vai terminar o pacote essa semana?"
     // (antes "não entendi")
-    || /^quem (?:esta|ta|estao|tao|vai|vao) (?:acabando|terminando|vencendo|finalizando|acabar|terminar|finalizar) (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?)(?: .*)?$/.test(semPrefixo)) {
+    || /^quem (?:esta|ta|estao|tao|vai|vao) (?:acabando|terminando|vencendo|finalizando|acabar|terminar|finalizar) (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?)(?: .*)?$/.test(semPrefixo)
+    // "pacientes com pacote acabando", "alunos com plano vencendo essa semana", "pacientes que estão com o pacote
+    // terminando" (antes "não entendi")
+    || /^(?:(?:os|as|quais|ver|mostrar|mostra) )?(?:os |as )?(?:pacientes|alunos|alunas)(?: que (?:estao|tao|tem|teem))? com (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|pra acabar|para acabar|no fim|no final|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)) {
     return { tipo: "navegar", pagina: "mensalidades" };
   }
   // "o que vence hoje?", "vencimentos da semana", "mensalidades que vencem amanhã", "quem paga hoje?", "cobranças de hoje",
