@@ -3481,3 +3481,24 @@ describe("vistoria 01/01 2h: pacientes sem telefone e status do lead", () => {
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 01/01 3h: renovações e pacotes vencidos", () => {
+  it.each<[string, Partial<Intencao>]>([
+    ["quem tem pacote vencido?", { tipo: "fin_vencidas" }],
+    ["quem está com a mensalidade atrasada?", { tipo: "fin_vencidas" }],
+    ["quais pacientes têm plano vencido?", { tipo: "fin_vencidas" }],
+    ["renovações do mês", { tipo: "navegar", pagina: "mensalidades" }],
+    ["renovações pendentes", { tipo: "navegar", pagina: "mensalidades" }],
+    ["quem está com pacote no fim", { tipo: "navegar", pagina: "mensalidades" }],
+    ["pacotes no fim", { tipo: "navegar", pagina: "mensalidades" }],
+    ["a Ana precisa renovar", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["o Joaquim tem que renovar o pacote", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    // continuam iguais
+    ["quem precisa renovar?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["pacotes vencidos", { tipo: "fin_vencidas" }],
+    ["pacote da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["quem tem sessão hoje?", { tipo: "agenda" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});

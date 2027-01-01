@@ -1091,6 +1091,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     ?? /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo|tem (?:pra|para|que|a) pagar|precisa pagar)$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:deve|esta devendo|ta devendo)(?: (?:alguma coisa|algo|algum valor|dinheiro|pra clinica|para a clinica|a clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^quanto falta (?:(?:pr[ao]|para) (?:a |o )?|(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) pagar$/.exec(semPrefixo)?.[1]
+    // "a Ana precisa renovar", "o Joaquim tem que renovar o pacote", "a Ana vai renovar o plano?": aba Financeiro da
+    // paciente (antes "não entendi"; nada é gravado). "Quem precisa renovar?" continua abrindo as Mensalidades.
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:precisa|tem que|tem de|vai|quer) renovar(?: (?:o |a )?(?:pacote|plano|mensalidade|contrato))?$/.exec(semPrefixo)?.[1]
     // "renovar o pacote da Ana", "renovação da mensalidade do Joaquim", "novo pacote da Ana", "fechar outro plano do
     // Joaquim": abre a aba Financeiro da paciente para lançar a renovação (antes "não entendi"; nada é gravado aqui)
     ?? /^(?:(?:renov(?:ar|e|a)|fech(?:ar|e|a)|vend(?:er|e|a)|lanc(?:ar|e|a)|cri(?:ar|e|a)) (?:o |a |um |uma )?(?:(?:novo|nova|outro|outra) )?|(?:a )?renovacao (?:d[oa] )?|(?:um |o )?(?:novo|nova|outro|outra) )(?:pacote|mensalidade|plano|contrato)(?: de (?:sessoes|aulas|pilates|fisioterapia))? (?:d[aoe]|para|pra|pro) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
@@ -1165,18 +1168,25 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(checkin, []);
     if (n) return { tipo: "status", status: "compareceu", nome: n, data: null };
   }
+  // "quem tem pacote vencido?", "quem está com a mensalidade atrasada?", "quais pacientes têm plano vencido?": lista as
+  // mensalidades vencidas (antes abria a agenda de hoje). Só leitura.
+  if (/^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:tem|teem|esta com|ta com|estao com|tao com) (?:o |a |os |as |um |uma )?(?:pacotes?|planos?|mensalidades?|parcelas?) (?:ja )?(?:vencid[oa]s?|atrasad[oa]s?|em atraso)$/.test(semPrefixo)) {
+    return { tipo: "fin_vencidas" };
+  }
   // "mensalidades vencendo", "pacotes vencendo", "quem tem pacote acabando?", "quem renova esse mês?": abre a aba
   // Mensalidades do Financeiro (só navegação; antes "não entendi" ou mostrava a agenda de hoje).
   // "Mensalidades vencidas/atrasadas" continuam listando as vencidas.
-  if (/^(?:(?:quais|quem tem|tem|temos|ha|os|as) )?(?:(?:algum|alguma|alguns|algumas) )?(?:mensalidades?|pacotes?|planos?)(?: (?:que )?(?:esta|estao|ta|tao|vao|vai)?)? ?(?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
+  if (/^(?:(?:quais|quem tem|tem|temos|ha|os|as) )?(?:(?:algum|alguma|alguns|algumas) )?(?:mensalidades?|pacotes?|planos?)(?: (?:que )?(?:esta|estao|ta|tao|vao|vai)?)? ?(?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|pra acabar|para acabar|no fim|no final|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
     || /^quem (?:renova|vai renovar|precisa renovar|tem que renovar)(?: (?:o |a )?(?:pacote|plano|mensalidade))?(?: (?:esse|este|neste|nesse|no|do) mes| (?:essa|esta|nessa|nesta) semana)?$/.test(semPrefixo)
     // "quem vence o plano essa semana?", "de quem acaba o pacote amanhã?", "quem está com o plano vencendo?",
     // "plano de quem vence hoje?", "quem tem plano pra renovar?" (antes "não entendi" ou abria a agenda de hoje)
     || /^(?:de )?quem (?:vence|vai vencer|acaba|vai acabar|termina|vai terminar|expira)(?: (?:o |a )?(?:pacote|plano|mensalidade|contrato))(?: .*)?$/.test(semPrefixo)
     // "quais pacientes estão com o pacote acabando?", "quais alunos têm plano vencendo?" (antes abria a agenda de hoje)
-    || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:esta|ta|estao|tao|tem|teem) (?:com )?(?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
+    || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:esta|ta|estao|tao|tem|teem) (?:com )?(?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|pra acabar|para acabar|no fim|no final|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
     || /^(?:o |a )?(?:pacote|plano|mensalidade) de quem (?:vence|vai vencer|acaba|vai acabar|termina|expira)(?: .*)?$/.test(semPrefixo)
     || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)
+    // "renovações do mês", "renovações pendentes", "renovações da semana" (antes "não entendi")
+    || /^(?:(?:ver|mostrar|mostra|quais|as) )?(?:as )?renovacoes(?: de (?:pacotes?|planos?|mensalidades?))?(?: pendentes| (?:d[oa]|dess[ea]|dest[ea]|nest[ea]|ness[ea]|n[oa]) (?:mes|semana)| de hoje| de amanha| (?:do )?mes que vem)?$/.test(semPrefixo)
     // "quem está acabando o pacote?", "quem tá terminando o plano?", "quem vai terminar o pacote essa semana?"
     // (antes "não entendi")
     || /^quem (?:esta|ta|estao|tao|vai|vao) (?:acabando|terminando|vencendo|finalizando|acabar|terminar|finalizar) (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?)(?: .*)?$/.test(semPrefixo)) {
@@ -1656,6 +1666,8 @@ export const EXEMPLOS = [
   "Quantos anos tem a Ana?",
   "Pacientes sem telefone",
   "Mudar o status do lead Ana para agendado",
+  "Quem tem pacote vencido?",
+  "Renovações do mês",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);

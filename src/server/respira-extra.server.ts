@@ -815,13 +815,13 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const ps = (planos ?? []) as { paciente_id: string; modalidade: string; valor: number | null; proximo_vencimento: string | null; pacientes: { nome: string } | null }[];
       if (i.tipo === "fin_vencidas") {
         const venc = ps.filter((p) => p.proximo_vencimento && p.proximo_vencimento < hoje).sort((a, b) => a.proximo_vencimento!.localeCompare(b.proximo_vencimento!));
-        if (!venc.length) return { texto: "Nenhuma mensalidade vencida. 👏", sugestoes: ["Quem ainda não pagou este mês?"], links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }] };
+        if (!venc.length) return { texto: "Nenhuma mensalidade vencida. 👏", sugestoes: ["Quem ainda não pagou este mês?"], links: [{ rotulo: "Abrir Mensalidades", url: "/financeiro?aba=mensalidades" }] };
         const total = venc.reduce((n, p) => n + Number(p.valor ?? 0), 0);
         // "há 12 dias" ao lado da data ajuda a decidir quem cobrar primeiro (a mais antiga já vem no topo)
         return {
           texto: `Mensalidades vencidas (${venc.length}${total ? ` · ${fmtMoney(total)}` : ""}):\n${venc.map((p) => `• ${p.pacientes?.nome} – venceu ${ddmm(p.proximo_vencimento!)} (${haQuantoTempo(-diasAte(p.proximo_vencimento!))})${p.valor ? ` · ${fmtMoney(Number(p.valor))}` : ""}`).join("\n")}`,
           sugestoes: ["Quem ainda não pagou este mês?"],
-          links: [{ rotulo: "Cobrar em Mensalidades", para: "/financeiro" }],
+          links: [{ rotulo: "Cobrar em Mensalidades", url: "/financeiro?aba=mensalidades" }],
         };
       }
       const inicioMes = `${hoje.slice(0, 8)}01`;
@@ -831,12 +831,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const faltam = ps
         .filter((p) => ["mensal", "semanal"].includes(p.modalidade) && !pagou.has(p.paciente_id))
         .sort((a, b) => (a.proximo_vencimento ?? "9999").localeCompare(b.proximo_vencimento ?? "9999") || (a.pacientes?.nome ?? "").localeCompare(b.pacientes?.nome ?? ""));
-      if (!faltam.length) return { texto: "Todos os pacientes com plano mensal/semanal já pagaram este mês. 👏", sugestoes: [], links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }] };
+      if (!faltam.length) return { texto: "Todos os pacientes com plano mensal/semanal já pagaram este mês. 👏", sugestoes: [], links: [{ rotulo: "Abrir Mensalidades", url: "/financeiro?aba=mensalidades" }] };
       const totalFalta = faltam.reduce((n, p) => n + Number(p.valor ?? 0), 0);
       return {
         texto: `Ainda não pagaram este mês (${faltam.length}${totalFalta ? ` · ${fmtMoney(totalFalta)}` : ""}):\n${faltam.map((p) => `• ${p.pacientes?.nome}${p.valor ? ` – ${fmtMoney(Number(p.valor))}` : ""}${p.proximo_vencimento ? ` (vence ${ddmm(p.proximo_vencimento)})` : ""}`).join("\n")}`,
         sugestoes: [],
-        links: [{ rotulo: "Abrir Mensalidades", para: "/financeiro" }],
+        links: [{ rotulo: "Abrir Mensalidades", url: "/financeiro?aba=mensalidades" }],
       };
     }
     case "pagamento": {
