@@ -866,3 +866,9 @@
 - Corrigido: "pacientes com pacote vencido" e "alunas que estão com o plano vencido" respondiam "não entendi"; agora listam as mensalidades vencidas (só leitura).
 - Melhoria: sem mudança de tela nesta rodada (nada seguro e pequeno pendente); ~70 frases comuns de agenda, financeiro, CRM e pacientes testadas no parser e todas já entendidas.
 - Respira aprendeu: "pacientes com pacote acabando", "alunos com plano vencendo essa semana", "pacientes que estão com o pacote terminando" abrem a aba Mensalidades (antes "não entendi"). 5.260 frases dos testes/exemplos × 2 datas comparadas antes/depois: nenhuma mudou.
+
+## 01/01/2027 17h (BRT)
+- Verificado: último commit (b6617d2) com CI e Publicar na Cloudflare verdes; WhatsApp online (uma queda com código 500 às 19h18 UTC, reconectada em 1s); fila com 280 lembretes pendentes, todos a partir de 03/01 (nenhum atrasado) e nenhuma falha; nenhuma mensagem de WhatsApp com falha nas últimas 6h; nenhum lead aguardando resposta; sem erros de banco/API na última hora; avisos do Supabase iguais aos anteriores (funções SECURITY DEFINER, proteção de senha vazada desligada — só relatado).
+- Corrigido: "quem está sem agendar?", "quem não agendou mais?" e "alunos sem aula marcada" abriam o cartão de AGENDAR para um paciente chamado "quem sem"/"quem nao mais"/"sem"; agora listam os pacientes parados (só leitura).
+- Melhoria: sem mudança de tela nesta rodada (nada seguro e pequeno pendente); ~40 frases comuns de agenda, faltas, financeiro e CRM testadas no parser.
+- Respira aprendeu: "quem tá sem marcar horário?", "pacientes que estão sem agendar", "quais pacientes não voltaram mais?", "quais alunas sem aula agendada" → pacientes parados. 2.639 frases dos testes/exemplos × 2 datas comparadas antes/depois: nenhuma mudou.

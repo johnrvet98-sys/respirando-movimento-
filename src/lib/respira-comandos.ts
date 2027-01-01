@@ -902,7 +902,12 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // "quem está sem agendamento?", "quem não tem horário marcado?", "pacientes sem nada marcado", "quem não remarcou?":
   // pacientes parados e sem nada marcado (só leitura). Antes abria o cartão de AGENDAR um paciente "quem sem"/"quem nao".
   if (/^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?|clientes?) )?(?:(?:que )?(?:esta|estao|ta|tao|ficou|ficaram) )?(?:sem|(?:que )?nao (?:tem|tinha|esta com|ta com)) (?:nenhum |nada )?(?:agendamentos?|horarios?(?: marcados?)?|nada (?:marcado|agendado)|sessao marcada|sessoes marcadas|retorno marcado|proxima sessao)(?: ainda)?$/.test(n)
-    || /^quem (?:ainda )?nao (?:marcou|agendou|remarcou)(?: (?:de novo|ainda|horario|o retorno|retorno|a proxima(?: sessao)?))?$/.test(n)) {
+    || /^quem (?:ainda )?nao (?:marcou|agendou|remarcou)(?: (?:de novo|ainda|horario|o retorno|retorno|a proxima(?: sessao)?))?$/.test(n)
+    // "quem está sem agendar?", "quem tá sem marcar horário?", "quem não agendou mais?", "alunos sem aula marcada":
+    // idem (antes abria o cartão de AGENDAR para o paciente "quem sem"/"quem nao mais"/"sem")
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?|clientes?) )?(?:(?:que )?(?:esta|estao|ta|tao|ficou|ficaram) )?sem (?:agendar|marcar|remarcar|voltar)(?: (?:horario|sessao|aula|retorno|de novo|ha (?:muito tempo|um tempo)))?$/.test(n)
+    || /^(?:quem|quais (?:pacientes|alun[oa]s)) (?:ainda )?nao (?:marcou|agendou|remarcou|marcaram|agendaram|voltou|voltaram) mais(?: nada| horario| sessao| aula)?$/.test(n)
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:pacientes?|alun[oa]s?|clientes?) sem (?:nenhuma )?aulas? (?:marcadas?|agendadas?)$/.test(n)) {
     return { tipo: "inativos", dias: 30 };
   }
   // "quem não marcou presença?", "quem falta marcar presença ontem?", "presenças pendentes": abre a agenda do dia,

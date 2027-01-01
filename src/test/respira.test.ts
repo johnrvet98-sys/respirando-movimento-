@@ -3818,3 +3818,16 @@ describe("Respira: pacientes com pacote acabando ou vencido (vistoria 01/01 16h)
     expect(interpretar("Pacotes vencendo")).toEqual({ tipo: "navegar", pagina: "mensalidades" });
   });
 });
+
+describe("Respira: quem está sem agendar (vistoria 01/01 17h)", () => {
+  it.each(["Quem está sem agendar?", "Quem tá sem marcar horário?", "Pacientes que estão sem agendar", "Quem não agendou mais?", "Quais pacientes não voltaram mais?", "Alunos sem aula marcada"])(
+    "%s lista os pacientes parados (antes abria AGENDAR)",
+    (frase) => {
+      expect(interpretar(frase)).toEqual({ tipo: "inativos", dias: 30 });
+    },
+  );
+  it("agendar de verdade continua abrindo o cartão", () => {
+    expect(interpretar("Agendar Maria amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "maria", hora: "10:00" });
+    expect(interpretar("Quem está sem pagar?")).toEqual({ tipo: "fin_nao_pagou" });
+  });
+});
