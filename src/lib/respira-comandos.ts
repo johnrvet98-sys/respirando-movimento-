@@ -911,6 +911,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   if (/^quem (?:ainda )?falta (?:agendar|marcar|remarcar)(?: (?:horario|sessao|retorno|a proxima(?: sessao)?|de novo))?$/.test(n)) {
     return { tipo: "inativos", dias: 30 };
   }
+  // "quem não marcou essa semana?", "quem não agendou esse mês?", "quem ainda não remarcou?": idem (só leitura).
+  // Antes abria o cartão de AGENDAR para o paciente "quem nao". "Quem não marcou presença" segue acima.
+  const naoMarcou = /^quem (?:ainda )?nao (?:marcou|agendou|remarcou|voltou a marcar)(?: (?:horario|sessao|retorno|nada|a proxima(?: sessao)?|de novo))?( (?:(?:n?essa|n?esta) semana|na semana|(?:n?esse|n?este) mes|no mes|ainda))?$/.exec(n);
+  if (naoMarcou) return { tipo: "inativos", dias: /semana/.test(naoMarcou[1] ?? "") ? 7 : 30 };
   // "quem falta hoje?", "falta alguém hoje?", "quem faltou alguém ontem?": lista de faltas do dia (só leitura).
   // Antes abria o cartão de MARCAR FALTA para o paciente "quem"/"alguem".
   {
@@ -2039,6 +2043,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|^(?:e )?(?:o )?que (?:mais )?(?:(?:esta|estao|ta|tao|tem|ficou) (?:vencid[ao]s?|atrasad[ao]s?)|venceu)(?: (?:hoje|ainda))?$|^tem (?:algo|alguma coisa|algum pagamento|alguma conta) vencid[ao]\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
   if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:(?:qual (?:e |foi )?|como (?:esta|ta|ficou|fechou) )?(?:o )?)saldo (?:de |d[ao] |dessa |desta |nesta |nessa )?(?:hoje|ontem|anteontem|dia|semana(?: passada)?)$|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^(?:a )?receita anual\b/.test(t)
+    // "recebimentos de dezembro", "recebimentos de 2026", "recebimentos em novembro": recebido daquele mês/ano
+    // (antes "não entendi"). Só leitura.
+    || /^(?:os )?recebimentos? (?:de |do mes de |em )(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|20\d\d)\b/.test(t)
     // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
     || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)
     // "o que entrou hoje?", "o que recebemos ontem?", "o que caiu na conta essa semana?" (antes "não entendi")

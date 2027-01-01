@@ -3716,3 +3716,25 @@ describe("vistoria 01/01 11h: saldo do caixa, saldo de hoje, alta da Ana", () =>
     expect(tipoDocumentoPedido("Atestado da Ana")).toBe("Atestado");
   });
 });
+
+describe("vistoria 01/01 12h: recebimentos de um mês, quem não marcou", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["João"] });
+  it.each([
+    ["Recebimentos de dezembro", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Recebimentos de 2026", { tipo: "fin_recebido", data: "2026-01-01", ate: "2026-12-31" }],
+    ["Recebimentos em novembro de 2026", { tipo: "fin_recebido", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quem não marcou essa semana?", { tipo: "inativos", dias: 7 }],
+    ["Quem não agendou esse mês?", { tipo: "inativos", dias: 30 }],
+    ["Quem ainda não remarcou?", { tipo: "inativos", dias: 30 }],
+  ])("%s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("continua igual: quem não marcou presença, quem não confirmou, quem não pagou, recebimentos de hoje", () => {
+    expect(ler("Quem não marcou presença?")).toMatchObject({ tipo: "agenda", data: "2027-01-01" });
+    expect(ler("Quem não confirmou amanhã?")).toMatchObject({ tipo: "nao_confirmados", data: "2027-01-02" });
+    expect(ler("Quem não pagou?")).toMatchObject({ tipo: "fin_nao_pagou" });
+    expect(ler("Recebimentos de hoje")).toMatchObject({ tipo: "fin_recebido", data: "2027-01-01", ate: "2027-01-01" });
+    expect(ler("Quem falta agendar?")).toMatchObject({ tipo: "inativos", dias: 30 });
+  });
+});
