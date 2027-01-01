@@ -406,7 +406,7 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // se emite o relatório de alta (só abre; nada é gravado). Antes "não entendi".
   const alta = (/^(?:(?:dar|da|de|vou dar|vamos dar) )?(?:a )?alta (?:d[aoe]|para|pra|pro|ao|a) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vai ter|vai receber|recebeu|teve|ganhou|ja (?:recebeu|teve)|esta de|ta de|pode ter|ja pode ter) alta$/.exec(pedido))?.[1]?.trim();
-  if (alta && !SEM_PACIENTE.test(alta) && !/(?:quem|hoje|amanha|semana|mes|clinica|pacientes|todos?)/.test(alta)) {
+  if (alta && !SEM_PACIENTE.test(alta) && !/\b(?:quem|hoje|amanha|semana|mes|clinica|pacientes|todos?)\b/.test(alta)) {
     return { tipo: "abrir_aba_paciente", aba: "documentos", nome: alta };
   }
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
@@ -1729,7 +1729,7 @@ export const EXEMPLOS = [
   "Histórico de pagamentos da Ana",
   "Pagamento da Ana 200 pix",
   "Funil do CRM",
-  "Saldo do caixa",
+  "Saldo de hoje",
   "Alta da Ana",
 ];
 
