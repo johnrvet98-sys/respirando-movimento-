@@ -158,6 +158,11 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
+  // "total de despesas", "qual o total das despesas do mês?", "valor das despesas", "total gasto esse mês": aba
+  // Despesas, que mostra os totais (antes "não entendi")
+  if (/^(?:(?:qual (?:e |foi )?|quanto (?:e|foi|deu) )?(?:o )?(?:total|valor|soma)(?: total)? (?:de |das |dos )?(?:despesas?|gastos?|saidas|contas a pagar)|(?:o )?total gasto)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|essa|esta|no|na) (?:mes|semana|clinica))?$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "despesas" };
+  }
   // "despesas vencendo", "despesas atrasadas", "contas a vencer", "boletos a pagar", "boletos vencendo essa semana":
   // aba Despesas do Financeiro (antes "não entendi"). "Contas vencidas"/"mensalidades vencidas" continuam nas
   // mensalidades vencidas dos pacientes. Só navega.
@@ -765,6 +770,18 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const n = norm(texto).replace(/^respira /, "");
   const feriados = entenderFeriados(n, hoje);
   if (feriados) return feriados;
+  // "lista de presença", "presenças de hoje", "presença de ontem", "chamada de hoje", "presenças da semana": a agenda
+  // do dia/período, que mostra quem veio e quem faltou (só leitura). Antes "lista de presença" abria o cartão de marcar
+  // presença de um paciente chamado "lista" e as outras davam "não entendi". "presença da Ana" continua como antes.
+  const presenca = /^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver) )?(?:a |as )?(?:lista de presencas?|presencas?|chamada)(?: (.+))?$/.exec(n);
+  if (presenca) {
+    const resto = presenca[1];
+    if (!resto) return { tipo: "agenda", data: hoje, ate: hoje, profissional: null };
+    const d = extrairData(resto, hoje);
+    if (d && !resto.replace(d.trecho, " ").replace(/\b(?:de|do|da|dos|das|desta|dessa|deste|desse|nesta|nessa|neste|nesse)\b/g, " ").trim()) {
+      return entenderComandoBase(`agenda ${resto}`, hoje, ctx);
+    }
+  }
   // "alguém mandou mensagem?", "alguém me chamou no zap?", "alguém respondeu?", "chegou mensagem de alguém?": conversas
   // esperando resposta (só leitura). Antes abria o cartão de enviar mensagem sem nome, procurava o telefone de
   // "alguem chamou" ou abria o cartão de presença do paciente "alguem".

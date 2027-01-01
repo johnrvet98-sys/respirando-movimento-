@@ -122,7 +122,12 @@ export function ModeloEditor({
                     size="icon"
                     variant="ghost"
                     className="text-destructive"
-                    onClick={() => setSecao(i, { campos: secao.campos.filter((_, k) => k !== j) })}
+                    onClick={() => {
+                      // Pergunta já escrita pede confirmação (antes sumia num clique); pergunta em branco sai direto
+                      const texto = pergunta.rotulo.trim();
+                      if (texto && !confirm(`Remover a pergunta "${texto.length > 60 ? `${texto.slice(0, 60)}…` : texto}"?`)) return;
+                      setSecao(i, { campos: secao.campos.filter((_, k) => k !== j) });
+                    }}
                     aria-label="Remover pergunta"
                   >
                     <Trash2 />

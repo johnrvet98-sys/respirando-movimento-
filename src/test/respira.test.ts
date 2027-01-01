@@ -3327,3 +3327,23 @@ describe("Respira: leads em aberto e resumo do mês/semana (vistoria 31/12 20h)"
     expect(interpretar("Leads parados")).toEqual({ tipo: "crm_atrasadas" });
   });
 });
+
+describe("Respira: lista de presença e total de despesas (vistoria 31/12 21h)", () => {
+  it.each(["Lista de presença", "Presenças de hoje", "Chamada de hoje", "Ver a lista de presença"])(
+    "'%s' mostra a agenda de hoje (antes cartão de presença do paciente 'lista' ou 'não entendi')", (texto) => {
+      expect(interpretar(texto)).toEqual({ tipo: "agenda", data: hoje, ate: hoje, profissional: null });
+    });
+  it("'presença de ontem' e 'lista de presença de amanhã' usam o dia dito", () => {
+    expect(interpretar("Presença de ontem")).toMatchObject({ tipo: "agenda", data: "2026-12-11", ate: "2026-12-11" });
+    expect(interpretar("Lista de presença de amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13", ate: "2026-12-13" });
+  });
+  it.each(["Total de despesas", "Qual o total das despesas do mês?", "Valor das despesas", "Total gasto esse mês"])(
+    "'%s' abre Despesas (antes 'não entendi')", (texto) => {
+      expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "despesas" });
+    });
+  it("mantém o que já funcionava", () => {
+    expect(interpretar("Marcar presença da Ana")).toMatchObject({ tipo: "status", status: "compareceu", nome: "ana" });
+    expect(interpretar("Confirmar presenças de amanhã")).toEqual({ tipo: "nao_confirmados", data: "2026-12-13" });
+    expect(interpretar("Despesas do mês")).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+});
