@@ -818,6 +818,24 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       return entenderComandoBase(`agenda ${resto}`, hoje, ctx);
     }
   }
+  // "presença da Ana", "presença pro Joaquim hoje", "presença da Ana ontem": marca presença, como "check-in da Ana"
+  // (sempre com o cartão de Confirmar). Antes "não entendi". "Presenças da Ana" (plural) segue mostrando a frequência.
+  const presencaDe = /^presenca (?:d[aoe]|pra|para|pro|na|no) ((?:paciente )?[a-z][a-z ]*)$/.exec(n)?.[1];
+  if (presencaDe && !/\b(?:semana|mes|turma|grupo|pilates|fisioterapia|todos?|todo mundo|pacientes|alunos|clinica|quem|lista|chamada)\b/.test(presencaDe)) {
+    const r = entenderComandoBase(`marcar presenca da ${presencaDe}`, hoje, ctx);
+    if (r.tipo === "status") return r;
+  }
+  // "histórico de evoluções da Ana", "histórico de avaliações do Joaquim", "histórico de documentos da Ana": abre
+  // a aba do paciente (só leitura). Antes buscava a paciente "historico ana" ou dava "não entendi".
+  const historicoAba = /^(?:(?:ver|veja|mostr(?:a|e|ar)|abr(?:a|e|ir)) )?(?:o )?historico (?:de |das |dos )?(evolucoes|evolucao|avaliacoes|avaliacao|documentos?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(n);
+  // "histórico de evoluções de hoje/da semana" (sem paciente): o mesmo que "evoluções de hoje/da semana"
+  if (historicoAba && historicoAba[1].startsWith("evolu") && /\b(?:hoje|ontem|amanha|semana|mes)\b/.test(historicoAba[2])) {
+    return entenderComandoBase(n.replace(/^.*?historico (?:de |das |dos )?/, ""), hoje, ctx);
+  }
+  if (historicoAba && !/\b(?:hoje|ontem|amanha|semana|mes|clinica|todos?|pacientes|quem)\b/.test(historicoAba[2])) {
+    const aba = historicoAba[1].startsWith("evolu") ? "evolucoes" : historicoAba[1].startsWith("doc") ? "documentos" : "avaliacoes";
+    return { tipo: "abrir_aba_paciente", aba, nome: historicoAba[2].trim() };
+  }
   // "alguém mandou mensagem?", "alguém me chamou no zap?", "alguém respondeu?", "chegou mensagem de alguém?": conversas
   // esperando resposta (só leitura). Antes abria o cartão de enviar mensagem sem nome, procurava o telefone de
   // "alguem chamou" ou abria o cartão de presença do paciente "alguem".
@@ -1089,7 +1107,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   const finPaciente = vencePacote ??
     /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo| (?:a |o )?(?:mensalidade|pacote|sessao|aula|consulta|parcela|boleto|pix)(?: d[aeo] (?:hoje|mes|semana))?)?(?: (?:esse|este|nesse|neste|desse|deste|n?[oa]) mes| hoje| (?:n?essa|esta) semana)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
-    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:ultim[oa]s? |historico (?:de |dos |das )?)?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
     // "a Ana tem crédito?", "o Joaquim tem saldo de aulas?", "a Ana tem aula sobrando?": idem (antes "não entendi")
     // "débitos da Ana", "dívida do Joaquim", "a Ana tem débito?", "o Joaquim tem alguma dívida com a clínica?": aba
     // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" lista todos (regra mais abaixo).
@@ -1293,7 +1311,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "que dias a Ana vem?", "em que dias o Joaquim faz pilates?", "qual dia da semana a Ana vem?": próximos
   // atendimentos do paciente (só leitura; antes "não entendi")
   const diasQueVem = /^(?:em )?(?:que|quais|qual|quais sao os) (?:dias?|dias? da semana|horarios?) (?:que )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vem|vai vir|costuma vir|faz|tem|treina|volta|vai voltar|retorna|vem de novo)(?: (?:pilates|fisioterapia|fisio|rpg|aula|aulas|sessao|sessoes|consulta|atendimento|aqui|na clinica))?$/.exec(t)?.[1];
-  if (diasQueVem && !/(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica|todos?|pacientes|alunos)/.test(diasQueVem)) {
+  if (diasQueVem && !/\b(?:eu|voce|nos|gente|quem|alguem|ninguem|clinica|todos?|pacientes|alunos)\b/.test(diasQueVem)) {
     const prof = acharNaLista(diasQueVem, ctx.profissionais);
     const n = prof ? null : limparNome(diasQueVem, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
@@ -1691,6 +1709,8 @@ export const EXEMPLOS = [
   "Lotação de amanhã",
   "Débitos da Ana",
   "Quem tem pilates hoje?",
+  "Presença da Ana",
+  "Histórico de pagamentos da Ana",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1912,7 +1932,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // não guarda lembretes pessoais; mostra o contato com o botão Ligar (só leitura). Antes preparava o lembrete de
   // WhatsApp para um paciente "ligar ana" ou para todos os pacientes de amanhã.
   const lembrarLigar = /^(?:(?:me |nos )?(?:lembr(?:ar|a|e)|lembretes?)(?: (?:me|pra mim|para mim))?(?: (?:pra|para) (?:hoje|amanha|depois de amanha))?(?: (?:de|pra|para|que (?:tenho|preciso) (?:de )?))? )(?:ligar|telefonar|retornar(?: a ligacao)?) (?:(?:pra|para|pro|ao|a|o|à) )?(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?)(?: (?:hoje|amanha|depois de amanha|(?:de |a |à )?(?:manha|tarde|noite)|mais tarde|(?:na |no )?(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?: feira)?))*$/.exec(t)?.[1];
-  if (lembrarLigar && !/(?:todos|todas|todo mundo|pacientes|alunos|leads?|clinica|eu|mim|voce|quem)/.test(lembrarLigar)) {
+  if (lembrarLigar && !/\b(?:todos|todas|todo mundo|pacientes|alunos|leads?|clinica|eu|mim|voce|quem)\b/.test(lembrarLigar)) {
     const n = limparNome(lembrarLigar, []);
     if (n) return { tipo: "telefone", nome: n };
   }

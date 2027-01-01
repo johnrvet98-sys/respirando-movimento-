@@ -3622,3 +3622,43 @@ describe("lerValorBR (valor do serviço em Configurações)", () => {
     expect(Number.isNaN(lerValorBR(txt))).toBe(true);
   });
 });
+
+describe("vistoria 01/01 9h: presença da Ana, histórico de pagamentos/evoluções e filtros de exclusão", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["João"] });
+  it.each([
+    ["Presença da Ana", { tipo: "status", status: "compareceu", nome: "ana", data: null }],
+    ["Presença pra Ana Souza", { tipo: "status", status: "compareceu", nome: "ana souza", data: null }],
+    ["Presença do Joaquim ontem", { tipo: "status", status: "compareceu", nome: "joaquim", data: "2026-12-31" }],
+    ["Último pagamento da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Qual o último pagamento da Ana?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Histórico de pagamentos da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Histórico financeiro do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["Histórico de evoluções da Ana", { tipo: "abrir_aba_paciente", aba: "evolucoes", nome: "ana" }],
+    ["Histórico de avaliações do Joaquim", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joaquim" }],
+    ["Histórico de documentos da Ana", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" }],
+    ["Histórico de evoluções da semana", { tipo: "evolucoes_pendentes" }],
+  ])("%s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("continua igual: presenças (plural), lista de presença, presença de hoje, histórico da Ana", () => {
+    expect(ler("Presenças da Ana")).toMatchObject({ tipo: "ultima_visita", nome: "ana" });
+    expect(ler("Lista de presença")).toMatchObject({ tipo: "agenda", data: "2027-01-01" });
+    expect(ler("Presença de hoje")).toMatchObject({ tipo: "agenda", data: "2027-01-01" });
+    expect(ler("Presença da semana").tipo).toBe("agenda");
+    expect(ler("Histórico da Ana")).toMatchObject({ tipo: "abrir", nome: "ana" });
+    expect(ler("Marcar presença da Ana")).toMatchObject({ tipo: "status", status: "compareceu", nome: "ana" });
+  });
+
+  it("'me lembra de ligar pra quem faltou' não procura o telefone da paciente 'quem'", () => {
+    const r = ler("Me lembra de ligar pra quem faltou");
+    expect(r).not.toMatchObject({ tipo: "telefone", nome: "quem" });
+    expect(ler("Lembrar de ligar pra Ana amanhã")).toMatchObject({ tipo: "telefone", nome: "ana" });
+  });
+
+  it("o código da Respira não tem caracteres de controle no lugar de \\b", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/lib/respira-comandos.ts", "utf8");
+    expect(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(src)).toBe(false);
+  });
+});

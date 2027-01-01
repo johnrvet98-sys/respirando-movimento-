@@ -204,7 +204,17 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
                       <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground sm:hidden" />
                     </Link>
                   </td>
-                  <td className="hidden px-4 py-3 sm:table-cell">{formatPhone(p.telefone_e164 ?? p.telefone)}</td>
+                  <td className="hidden px-4 py-3 sm:table-cell">
+                    {p.telefone_e164 ? (
+                      <a
+                        href={`tel:+${p.telefone_e164.replace(/\D/g, "")}`}
+                        aria-label={`Ligar para ${p.nome}: ${formatPhone(p.telefone_e164)}`}
+                        className="underline-offset-2 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        {formatPhone(p.telefone_e164)}
+                      </a>
+                    ) : formatPhone(p.telefone)}
+                  </td>
                   <td className="hidden px-4 py-3 md:table-cell">{idade(p.data_nascimento) ?? "—"}</td>
                   <td className="hidden px-4 py-3 md:table-cell">{fmtDate(p.created_at)}</td>
                 </tr>
