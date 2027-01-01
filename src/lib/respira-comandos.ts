@@ -992,11 +992,25 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   // do dia só com aquele serviço (só leitura). Antes "não entendi". Precisa do dia; o serviço tem de ser um da clínica ou pilates/fisio/rpg.
   {
     const d = extrairData(n, hoje);
-    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\b(?:de|do|da|no|na|pra|para)$/, "").replace(/\s+/g, " ").trim();
+    // (espaços juntados antes de tirar o "pra" do fim: "tem avaliação pra sexta" deixava "pra" sobrando)
+    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim().replace(/ (?:de|do|da|no|na|pra|para)$/, "");
     // "quem tem pilates hoje?", "quem faz fisioterapia amanhã?", "agenda de pilates da semana": também (antes a agenda
     // inteira, sem o filtro do serviço)
-    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?|quem (?:tem|faz|vem (?:pr[ao]|para|pra)|vai (?:pr[ao]|para|pra|fazer))|(?:a )?agenda) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
+    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?|quem (?:tem|faz|vem (?:pr[ao]|para|pra)|vai (?:pr[ao]|para|pra|fazer))|(?:a )?agenda|tem|temos|vai ter) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
     const serv = m?.[2]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
+    // "avaliações da semana", "reavaliações de amanhã", "quem tem avaliação hoje?": agenda só com o serviço de
+    // avaliação/reavaliação da clínica ("Avaliação fisioterapêutica", "Reavaliação"). Antes "não entendi".
+    // "tem avaliação amanhã?", "vai ter reavaliação hoje?": idem
+    const temAvaliacao = /^(?:e )?(?:tem|temos|vai ter|ha) (?:alguma |uma )?(re)?avaliac(oes|ao)(?: (?:marcad|agendad)[oa]s?)?$/.exec(resto);
+    const avaliacao = temAvaliacao ?? (serv ? /^(re)?avaliac(oes|ao)$/.exec(serv) : null);
+    if (d && avaliacao && (temAvaliacao || m?.[1] || avaliacao[2] === "oes")) {
+      const prefixo = avaliacao[1] ? "reavaliac" : "avaliac";
+      const servico = ctx.servicos.find((s) => norm(s).startsWith(prefixo));
+      if (servico) {
+        const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
+        if (base.tipo === "agenda") return { ...base, servico };
+      }
+    }
     // "avaliação de hoje" sozinho é ambíguo (formulário de avaliação) e continua sem palpite
     if (d && serv && (m?.[1] || !/^avaliac/.test(serv)) && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
       // serviço cadastrado ("Pilates", "Fisioterapia" para "fisio"): a lista mostra só ele
@@ -1753,6 +1767,7 @@ export const EXEMPLOS = [
   "Funil do CRM",
   "Saldo de hoje",
   "Alta da Ana",
+  "Avaliações da semana",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);

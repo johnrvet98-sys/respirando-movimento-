@@ -3762,3 +3762,29 @@ describe("vistoria 01/01 13h: agenda de um intervalo, pendências e tarefas do d
     expect(ler("Pendências")).toMatchObject({ tipo: "resumo", data: "2027-01-01" });
   });
 });
+
+describe("agenda de avaliações e reavaliações (vistoria 01/01 14h)", () => {
+  const servicos = ["Pilates", "Sessão de fisioterapia", "Reavaliação", "Avaliação fisioterapêutica"];
+  const em13 = (t: string, s: string[] = servicos) => entenderComando(t, "2027-01-13", { servicos: s, profissionais: [] });
+  it.each<[string, Partial<Intencao>]>([
+    ["avaliações da semana", { tipo: "agenda", data: "2027-01-13", ate: "2027-01-16", servico: "Avaliação fisioterapêutica" }],
+    ["avaliações de amanhã", { tipo: "agenda", data: "2027-01-14", ate: "2027-01-14", servico: "Avaliação fisioterapêutica" }],
+    ["reavaliações de amanhã", { tipo: "agenda", data: "2027-01-14", servico: "Reavaliação" }],
+    ["quem tem avaliação hoje?", { tipo: "agenda", data: "2027-01-13", servico: "Avaliação fisioterapêutica" }],
+    ["tem avaliação amanhã?", { tipo: "agenda", data: "2027-01-14", servico: "Avaliação fisioterapêutica" }],
+    ["vai ter reavaliação hoje?", { tipo: "agenda", data: "2027-01-13", servico: "Reavaliação" }],
+    ["tem alguma avaliação marcada pra sexta?", { tipo: "agenda", data: "2027-01-15", servico: "Avaliação fisioterapêutica" }],
+    ["tem pilates amanhã?", { tipo: "agenda", data: "2027-01-14", servico: "Pilates" }],
+    ["pilates pra sexta", { tipo: "agenda", data: "2027-01-15", servico: "Pilates" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(em13(frase)).toMatchObject(esperado);
+  });
+  it("mantém o que já existia", () => {
+    expect(em13("avaliação de hoje").tipo).toBe("ajuda");
+    expect(em13("fazer avaliação da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" });
+    expect(em13("tem vaga amanhã?")).toMatchObject({ tipo: "livres", data: "2027-01-14" });
+    expect(em13("tem alguém amanhã?")).toMatchObject({ tipo: "agenda", data: "2027-01-14" });
+    // sem serviço de avaliação cadastrado, não inventa filtro
+    expect(em13("avaliações da semana", ["Pilates"])).not.toHaveProperty("servico");
+  });
+});
