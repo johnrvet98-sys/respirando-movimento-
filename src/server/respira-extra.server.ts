@@ -549,11 +549,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         .filter((p) => dias.has(p.data_nascimento.slice(5)))
         .sort((a, b) => ((a.data_nascimento.slice(5) < i.data.slice(5) ? "1" : "0") + a.data_nascimento.slice(5)).localeCompare((b.data_nascimento.slice(5) < i.data.slice(5) ? "1" : "0") + b.data_nascimento.slice(5)));
       const periodo = i.data === i.ate ? diaTxt(i.data, hoje) : `de ${ddmm(i.data)} a ${ddmm(i.ate)}`;
-      if (!lista.length) return { texto: `Nenhum aniversariante ${periodo}.`, sugestoes: [] };
+      // sem ninguém no dia, oferece olhar a semana; sem ninguém na semana, o mês (antes ficava sem botão)
+      if (!lista.length) return { texto: `Nenhum aniversariante ${periodo}.`, sugestoes: i.data === i.ate ? ["Aniversariantes da semana"] : (i.data.endsWith("-01") && somaDiasIso(i.ate, 1).endsWith("-01") ? [] : ["Aniversariantes do mês"]) };
       // idade que completa no aniversário dentro do período (vale também quando o período atravessa o ano: 28/12 a 03/01)
       const idade = (n: string) => Number((n.slice(5) >= i.data.slice(5) ? i.data : i.ate).slice(0, 4)) - Number(n.slice(0, 4));
       return {
-        texto: `🎂 Aniversariantes ${periodo}:\n${lista.map((p) => `• ${p.data_nascimento.slice(8)}/${p.data_nascimento.slice(5, 7)} ${p.nome} (${idade(p.data_nascimento)} anos)`).join("\n")}`,
+        texto: `🎂 Aniversariantes ${periodo}:\n${lista.map((p) => `• ${p.data_nascimento.slice(8)}/${p.data_nascimento.slice(5, 7)} ${p.nome} (${idade(p.data_nascimento)} anos)${p.telefone_e164 ? "" : " — sem telefone"}`).join("\n")}`,
         // botão curto (cabe no celular); a mensagem pronta aparece no cartão de Confirmar
         sugestoes: lista.filter((p) => p.telefone_e164).slice(0, 3).map((p) => `Mandar parabéns para ${p.nome}`),
       };

@@ -1311,6 +1311,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "quais pacientes estão com o pacote acabando?", "quais alunos têm plano vencendo?" (antes abria a agenda de hoje)
     || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:esta|ta|estao|tao|tem|teem) (?:com )?(?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?) (?:vencendo|acabando|terminando|pra vencer|para vencer|a vencer|pra acabar|para acabar|no fim|no final|perto de (?:vencer|acabar))(?: .*)?$/.test(semPrefixo)
     || /^(?:o |a )?(?:pacote|plano|mensalidade) de quem (?:vence|vai vencer|acaba|vai acabar|termina|expira)(?: .*)?$/.test(semPrefixo)
+    // "quem tem sessões acabando?", "quem está com poucas aulas?", "alunos com poucas sessões restantes", "sessões
+    // acabando" (antes mostrava a agenda de hoje)
+    || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:tem|teem|esta com|ta com|estao com|tao com) (?:poucas |as )?(?:sessoes|aulas)(?: d[oa] (?:pacote|plano))? (?:acabando|terminando|no fim|no final|pra acabar|para acabar|restantes?|sobrando)(?: .*)?$/.test(semPrefixo)
+    || /^(?:quem|quais (?:os |as )?(?:pacientes|alunos|alunas)(?: que)?) (?:tem|teem|esta com|ta com|estao com|tao com) poucas (?:sessoes|aulas)(?: restantes| sobrando| no pacote| no plano)?(?: .*)?$/.test(semPrefixo)
+    || /^(?:(?:os|as|ver|mostrar|mostra) )?(?:os |as )?(?:pacientes|alunos|alunas) com poucas (?:sessoes|aulas)(?: restantes| sobrando| no pacote| no plano)?(?: .*)?$/.test(semPrefixo)
+    || /^(?:as )?(?:sessoes|aulas) (?:d[oa]s? (?:pacotes?|planos?) )?(?:acabando|terminando|no fim)(?: .*)?$/.test(semPrefixo)
     || /^quem (?:tem|esta com|ta com) (?:o |a |um |uma )?(?:pacotes?|planos?|mensalidades?) (?:pra|para|a) renovar(?: .*)?$/.test(semPrefixo)
     // "renovações do mês", "renovações pendentes", "renovações da semana" (antes "não entendi")
     || /^(?:(?:ver|mostrar|mostra|quais|as) )?(?:as )?renovacoes(?: de (?:pacotes?|planos?|mensalidades?))?(?: pendentes| (?:d[oa]|dess[ea]|dest[ea]|nest[ea]|ness[ea]|n[oa]) (?:mes|semana)| de hoje| de amanha| (?:do )?mes que vem)?$/.test(semPrefixo)
@@ -1977,7 +1983,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     // "quem é novo esse mês?", "quem são os novos?", "quem entrou/chegou essa semana?" (antes "não entendi" ou a
     // agenda de hoje)
     || /^(?:e )?quem (?:e|sao) (?:o |a |os |as )?nov[oa]s?(?: (?:aqui|na clinica|no pilates|na fisio))?(?: (?:hoje|ontem|(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes))?$/.test(t)
-    || /^(?:e )?quem (?:chegou|chegaram|entrou|entraram) (?:de novo |novo |nova )?(?:(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes)$/.test(t))
+    || /^(?:e )?quem (?:chegou|chegaram|entrou|entraram) (?:de novo |novo |nova )?(?:(?:essa|esta|nessa|nesta|na) semana|(?:esse|este|nesse|neste|no) mes)$/.test(t)
+    // "último paciente cadastrado", "quem foi o último cadastro?", "últimos alunos que entraram" (antes a agenda de hoje)
+    || /^(?:(?:qual|quem) (?:foi |e |foram |sao )?)?(?:o |a |os |as )?(?:ultim[oa]s?|mais recentes?) (?:cadastros?|(?:pacientes?|alunos?|alunas?) (?:cadastrad[oa]s?|que (?:entrou|entraram|se cadastrou|se cadastraram|chegou|chegaram|foi cadastrad[oa]|foram cadastrad[oa]s)))$/.test(t))
     && !/\b(?:agend\w*|marc\w*|encaix\w*|cadastr(?:ar|e|a))\b/.test(t)) {
     const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: `${hoje.slice(0, 8)}01`, ate: hoje };
     return { tipo: "pacientes_novos", ...p };
@@ -2212,6 +2220,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return n && /\baprov(ar|e|a)\b/.test(t) ? { tipo: "aprovar", nome: n } : { tipo: "pedidos" };
   }
 
+  // "manda parabéns", "pra quem eu mando parabéns hoje?", "parabéns de amanhã", "dar parabéns pros aniversariantes":
+  // lista os aniversariantes do dia (só leitura; antes "não entendi"). Sem dia citado: hoje. "Manda parabéns pra Ana"
+  // continua abrindo o cartão de Confirmar da mensagem.
+  if (/^(?:(?:(?:pra|para|a) )?quem )?(?:(?:eu |a gente )?(?:tenho que |temos que |preciso |precisamos |devo |vou |posso )?(?:mand\w*|envi\w*|d[ae]r?|desej\w*) )?(?:os |o )?(?:parabens|feliz aniversario)(?: (?:pra|para|pros|pras|para os|para as|aos|as) (?:os |as )?(?:aniversariantes|pacientes|alunos|alunas|todos|todo mundo|galera))?(?: (?:de |d[oa] )?(?:hoje|amanha|(?:d?essa|d?esta|da) semana))?(?: (?:pra|para|a) quem)?$/.test(t)) {
+    if (data) return { tipo: "aniversariantes", data: data.data, ate: data.semana ? somaDias(data.data, 6) : data.data };
+    return { tipo: "aniversariantes", data: hoje, ate: hoje };
+  }
   // Pacientes
   if (/\baniversari\w*/.test(t)) {
     // "aniversariantes de janeiro", "do mês que vem": o mês inteiro (antes mostrava só os próximos 7 dias)

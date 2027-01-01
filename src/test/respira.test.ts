@@ -3889,3 +3889,24 @@ describe("vistoria 01/01 19h: agenda cheia, confirmar todo mundo e horários vag
     expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 01/01 20h: parabéns do dia, sessões acabando e último cadastro", () => {
+  const h = "2027-01-04";
+  const ctx = { servicos: ["Pilates", "Fisioterapia", "Avaliação"], profissionais: ["Ana", "Bruna"] };
+  it.each([
+    ["manda parabéns", { tipo: "aniversariantes", data: h, ate: h }],
+    ["pra quem eu mando parabéns hoje?", { tipo: "aniversariantes", data: h, ate: h }],
+    ["quem eu tenho que dar parabéns amanhã", { tipo: "aniversariantes", data: "2027-01-05", ate: "2027-01-05" }],
+    ["parabéns essa semana", { tipo: "aniversariantes", data: h, ate: "2027-01-10" }],
+    ["manda parabéns pra Maria", { tipo: "mensagem", nome: "maria" }],
+    ["quem tem sessões acabando", { tipo: "navegar", pagina: "mensalidades" }],
+    ["quem está com poucas aulas?", { tipo: "navegar", pagina: "mensalidades" }],
+    ["sessões acabando", { tipo: "navegar", pagina: "mensalidades" }],
+    ["quem tem sessão amanhã", { tipo: "agenda", data: "2027-01-05" }],
+    ["último paciente cadastrado", { tipo: "pacientes_novos" }],
+    ["quem foi o último cadastro?", { tipo: "pacientes_novos" }],
+    ["último paciente de hoje", { tipo: "agenda", data: h, ate: h }],
+  ])("%s", (frase, esperado) => {
+    expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
