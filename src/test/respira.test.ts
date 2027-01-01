@@ -3347,3 +3347,41 @@ describe("Respira: lista de presença e total de despesas (vistoria 31/12 21h)",
     expect(interpretar("Despesas do mês")).toEqual({ tipo: "navegar", pagina: "despesas" });
   });
 });
+
+describe("vistoria 31/12 22h: despesas/receita por mês e horário da clínica", () => {
+  const em31 = (frase: string) => entenderComando(frase, "2026-12-31", { servicos: [], profissionais: [] });
+  it.each([
+    ["despesas de novembro", { tipo: "navegar", pagina: "despesas", mes: "2026-11" }],
+    ["Despesas do mês passado", { tipo: "navegar", pagina: "despesas", mes: "2026-11" }],
+    ["gastos do mês passado", { tipo: "navegar", pagina: "despesas", mes: "2026-11" }],
+    ["quanto gastei em outubro?", { tipo: "navegar", pagina: "despesas", mes: "2026-10" }],
+    ["qual o total de despesas de dezembro?", { tipo: "navegar", pagina: "despesas", mes: "2026-12" }],
+    ["despesas de novembro de 2025", { tipo: "navegar", pagina: "despesas", mes: "2025-11" }],
+    ["receita de dezembro", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Qual foi a receita de outubro?", { tipo: "fin_recebido", data: "2026-10-01", ate: "2026-10-31" }],
+    ["horário de funcionamento", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    ["qual o horário da clínica?", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    ["horários dos fisioterapeutas", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    ["que horas a clínica fecha?", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    ["expediente", { tipo: "navegar", pagina: "fisioterapeutas" }],
+    // continuam iguais
+    ["horário da Ana", { tipo: "consultar_paciente", nome: "ana" }],
+    ["horários livres amanhã", { tipo: "livres", data: "2027-01-01" }],
+    ["receita do mês", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(em31(frase)).toMatchObject(esperado);
+  });
+
+  it("despesas do mês continua abrindo sem mês fixo", () => {
+    expect(em31("despesas do mês")).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+
+  it("abre Despesas já no mês pedido", async () => {
+    const x = args("", contexto(true));
+    const r = await responderExtra({ ...x, i: { tipo: "navegar", pagina: "despesas", mes: "2026-11" } });
+    expect(r?.texto).toBe("Abri a página Despesas (Financeiro) em novembro de 2026.");
+    const link = new URL(r?.links?.[0]?.url ?? "", "https://app.example");
+    expect(link.pathname).toBe("/financeiro");
+    expect(Object.fromEntries(link.searchParams)).toEqual({ aba: "despesas", mes: "2026-11" });
+  });
+});

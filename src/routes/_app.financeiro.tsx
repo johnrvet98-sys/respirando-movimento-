@@ -254,7 +254,10 @@ const CATEGORIAS_DESPESA = ["Aluguel", "Água/Luz/Internet", "Salários e pró-l
 function Despesas() {
   const qc = useQueryClient();
   const me = useMe();
-  const [mes, setMes] = useState(mesAtual());
+  // "/financeiro?aba=despesas&mes=2026-11" (link da Respira, ex.: "despesas de novembro") já abre no mês pedido
+  const mesPedido = useLocation({ select: (l) => { const v = String((l.search as Record<string, unknown>)["mes"] ?? ""); return /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : null; } });
+  const [mes, setMes] = useState(() => mesPedido ?? mesAtual());
+  useEffect(() => { if (mesPedido) setMes(mesPedido); }, [mesPedido]);
   const [edit, setEdit] = useState<(Partial<DespesaRow> & { valorTxt?: string; arquivo?: File | null }) | null>(null);
 
   const q = useQuery({

@@ -132,6 +132,13 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const url = `${para}${para.includes("?") ? "&" : "?"}busca=${encodeURIComponent(i.busca)}`;
         return { texto: `Abri a página ${rotulo} já buscando “${i.busca}” — é só escolher o paciente.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo}`, url }] };
       }
+      // "despesas de novembro": Despesas já no mês pedido (/financeiro?aba=despesas&mes=2026-11)
+      if (i.mes && /^\d{4}-\d{2}$/.test(i.mes)) {
+        const NOMES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        const nomeMes = `${NOMES[Number(i.mes.slice(5, 7)) - 1]} de ${i.mes.slice(0, 4)}`;
+        const url = `${para}${para.includes("?") ? "&" : "?"}mes=${i.mes}`;
+        return { texto: `Abri a página ${rotulo} em ${nomeMes}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo} de ${nomeMes}`, url }] };
+      }
       const link = para.includes("?") ? { rotulo: `Abrir ${rotulo}`, url: para } : { rotulo: `Abrir ${rotulo}`, para };
       return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [link] };
     }

@@ -4,7 +4,7 @@ import type { PainelClinico } from "@/lib/navegacao-paciente";
 
 export type Intencao =
   | { tipo: "catalogo" }
-  | { tipo: "navegar"; pagina: PaginaRespira; busca?: string }
+  | { tipo: "navegar"; pagina: PaginaRespira; busca?: string; mes?: string }
   | { tipo: "buscar_biblioteca"; busca: string; modulo: string | null }
   | { tipo: "abrir_aba_paciente"; aba: AbaPaciente; nome: string }
   | { tipo: "abrir_aba_paciente"; aba: "assistente"; painel: PainelClinico; nome: string }
@@ -163,6 +163,14 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:qual (?:e |foi )?|quanto (?:e|foi|deu) )?(?:o )?(?:total|valor|soma)(?: total)? (?:de |das |dos )?(?:despesas?|gastos?|saidas|contas a pagar)|(?:o )?total gasto)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|essa|esta|no|na) (?:mes|semana|clinica))?$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
+  // "despesas de novembro", "gastos do mês passado", "quanto gastei em outubro?", "qual o total de despesas de dezembro?":
+  // aba Despesas do Financeiro já no mês citado (antes "não entendi"). Só navega; nada é lançado pela Respira.
+  const mesNome = "(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: de 20\\d\\d)?";
+  if (new RegExp(`^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?|quanto (?:e|foi|deu) )?(?:(?:o )?(?:total|valor|soma) (?:de |das |dos )?)?(?:ver |mostrar |mostre |mostra |me mostra )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas pagas)|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de (?:despesas?|contas)|pagamos de (?:despesas?|contas))|(?:o )?total gasto) (?:(?:de|em|d[oa]|n[oa]) )?(?:${mesNome}|mes passado)$`).test(pedido)) {
+    // já abre Despesas no mês pedido (/financeiro?aba=despesas&mes=2026-11)
+    const periodo = !hoje ? null : /\bmes passado$/.test(pedido) ? mesPassado(hoje) : mesCitado(pedido, hoje);
+    return periodo ? { tipo: "navegar", pagina: "despesas", mes: periodo.data.slice(0, 7) } : { tipo: "navegar", pagina: "despesas" };
+  }
   // "despesas vencendo", "despesas atrasadas", "contas a vencer", "boletos a pagar", "boletos vencendo essa semana":
   // aba Despesas do Financeiro (antes "não entendi"). "Contas vencidas"/"mensalidades vencidas" continuam nas
   // mensalidades vencidas dos pacientes. Só navega.
@@ -195,6 +203,13 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   }
   if (/^(?:(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre )?(?:as )?mensalidades(?: d[oa] mes| dos pacientes| dos alunos)?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "mensalidades" };
+  }
+  // "horário de funcionamento", "horário da clínica", "horários dos fisioterapeutas", "expediente", "que horas a clínica
+  // abre?": página de Fisioterapeutas, onde ficam os horários de cada profissional (antes buscava um paciente chamado
+  // "funcionamento"/"clinica" ou caía na ajuda). "Horário da Ana" continua consultando a paciente.
+  if (/^(?:(?:qual (?:e |o |e o )?|quais (?:sao )?|ver |mostrar |mostre |mostra |me mostra )?(?:o |os |nosso |nossos )?(?:horarios?|expediente)(?: (?:de funcionamento|de atendimento))?(?: (?:da clinica|dos fisioterapeutas|dos fisios|dos profissionais|da equipe))?|(?:(?:a )?que horas|qual horario) (?:a clinica )?(?:abre|fecha)(?: a clinica)?)$/.test(pedido)
+    && /\b(?:funcionamento|atendimento|clinica|fisioterapeutas|fisios|profissionais|equipe|expediente|abre|fecha)\b/.test(pedido)) {
+    return { tipo: "navegar", pagina: "fisioterapeutas" };
   }
   // "cadastrar fisioterapeuta", "novo profissional", "adicionar colaborador": página de Fisioterapeutas
   // (antes caía em "cadastrar paciente" e abria a lista de Pacientes)
@@ -1884,7 +1899,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     || /\b(?:alguem|algum paciente|algum aluno|alguma aluna|pacientes?|alunos?|alunas?|quem)\b.*\bsem pagar\b|^quem (?:ainda )?nao (?:acertou|acertaram)\b|\bpendentes? (?:pra|para|a) receber\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|^(?:e )?(?:o )?que (?:mais )?(?:(?:esta|estao|ta|tao|tem|ficou) (?:vencid[ao]s?|atrasad[ao]s?)|venceu)(?: (?:hoje|ainda))?$|^tem (?:algo|alguma coisa|algum pagamento|alguma conta) vencid[ao]\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d)\b|^(?:a )?receita anual\b/.test(t)
+  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^(?:a )?receita anual\b/.test(t)
     // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
     || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)
     // "o que entrou hoje?", "o que recebemos ontem?", "o que caiu na conta essa semana?" (antes "não entendi")
