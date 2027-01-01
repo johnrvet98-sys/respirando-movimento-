@@ -3,7 +3,7 @@ import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosPareci
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
 import { haQuantoTempo, lerValorBR } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
-import { destaqueAgora, type AcaoRespira } from "@/server/respira.server";
+import { destaqueAgora, resumoPico, type AcaoRespira } from "@/server/respira.server";
 
 const hoje = "2026-12-12";
 const interpretar = (texto: string) => entenderComando(texto, hoje, { servicos: [], profissionais: [] });
@@ -3829,5 +3829,39 @@ describe("Respira: quem está sem agendar (vistoria 01/01 17h)", () => {
   it("agendar de verdade continua abrindo o cartão", () => {
     expect(interpretar("Agendar Maria amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "maria", hora: "10:00" });
     expect(interpretar("Quem está sem pagar?")).toEqual({ tipo: "fin_nao_pagou" });
+  });
+});
+
+describe("vistoria 01/01 18h: horário de pico e quantas avaliações", () => {
+  const ctx = { servicos: ["Pilates", "Fisioterapia", "Avaliação"], profissionais: ["Ana", "Bruno"] };
+  const h = "2027-01-04";
+  it.each([
+    ["horário de pico", { tipo: "agenda", data: "2026-12-06", ate: h, profissional: null, pico: true }],
+    ["qual o horário mais cheio?", { tipo: "agenda", data: "2026-12-06", ate: h, pico: true }],
+    ["qual o dia mais movimentado?", { tipo: "agenda", pico: true }],
+    ["qual dia mais cheio da semana?", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-09", pico: true }],
+    ["horário de pico do mês", { tipo: "agenda", data: "2027-01-01", ate: h, pico: true }],
+    ["horário de pico da Ana", { tipo: "agenda", profissional: "Ana", pico: true }],
+    ["quantas avaliações essa semana?", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-09", servico: "Avaliação" }],
+    ["quantas avaliações tem hoje?", { tipo: "agenda", data: h, ate: h, servico: "Avaliação" }],
+    ["quantas aulas de pilates amanhã?", { tipo: "agenda", data: "2027-01-05", servico: "Pilates" }],
+    ["quantos atendimentos hoje?", { tipo: "agenda", data: h, ate: h, profissional: null }],
+  ])("%s", (frase, esperado) => {
+    expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
+  });
+  it("quantos atendimentos hoje não ganha filtro de serviço nem pico", () => {
+    const r = entenderComando("quantos atendimentos hoje?", h, ctx) as Record<string, unknown>;
+    expect(r.servico).toBeUndefined();
+    expect(r.pico).toBeUndefined();
+  });
+  it("resumoPico mostra os dias e horários mais cheios, sem cancelados", () => {
+    const l = [
+      { dia: "segunda-feira", hora: "08:00–09:00", status: "compareceu" },
+      { dia: "segunda-feira", hora: "08:00–09:00", status: "agendado" },
+      { dia: "terça-feira", hora: "18:00–19:00", status: "confirmado" },
+      { dia: "terça-feira", hora: "18:00–19:00", status: "cancelado" },
+    ];
+    expect(resumoPico(l, "de 01/12 a 30/12")).toBe("Movimento de 01/12 a 30/12: 3 atendimentos.\nDias mais cheios: 🔝 segunda (2) · terça (1)\nHorários mais cheios: 🔝 08h (2) · 18h (1)");
+    expect(resumoPico([], "hoje")).toBe("Nenhum atendimento hoje para calcular o horário de pico.");
   });
 });

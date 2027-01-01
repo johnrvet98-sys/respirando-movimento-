@@ -11,7 +11,7 @@ export type Intencao =
   | { tipo: "atualizar_telefone"; nome: string; telefone: string | null }
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
-  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true; servico?: string }
+  | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true; servico?: string; pico?: true }
   | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
@@ -1022,6 +1022,44 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(serv));
       const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
       return base.tipo === "agenda" && servico ? { ...base, servico } : base;
+    }
+  }
+  // "quantas avaliações essa semana?", "quantas reavaliações amanhã?", "quantas aulas de pilates amanhã?": a agenda do
+  // período só com aquele serviço (que traz o total). Antes "não entendi" (avaliação) ou a agenda inteira (pilates).
+  {
+    const d = extrairData(n, hoje);
+    const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim().replace(/ (?:de|do|da|no|na|pra|para)$/, "");
+    const q = /^(?:e )?quant[oa]s (?:(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?) (?:de |do |da )?)?((?:re)?avaliac(?:oes|ao)|pilates|fisio|fisioterapia|rpg|[a-z]{3,20})(?: (?:tem|temos|tenho|teve|tivemos|vai ter|vao ter|ha|(?:marcad|agendad)[oa]s?))?$/.exec(resto);
+    if (d && q) {
+      const serv = q[1] ?? "";
+      const prefixo = /^reavaliac/.test(serv) ? "reavaliac" : /^avaliac/.test(serv) ? "avaliac" : serv;
+      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(prefixo));
+      if (servico && (/^(?:(?:re)?avaliac|pilates|fisio|rpg)/.test(serv) || norm(servico) === serv)) {
+        const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
+        if (base.tipo === "agenda") return { ...base, servico };
+      }
+    }
+  }
+  // "horário de pico", "qual o horário mais cheio?", "dia mais movimentado da semana", "horário de pico do mês": a agenda
+  // do período com o resumo de qual dia da semana e qual horário têm mais atendimentos (só leitura). Antes abria a
+  // ficha do paciente "pico"/"mais cheio" ou "não entendi". Sem período: os últimos 30 dias.
+  {
+    const d = extrairData(n, hoje);
+    let resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim();
+    const mes = /(?: (?:d[oe]|dess?e|dest?e|nesse|neste|n[oe]|este|esse))? mes$/.exec(resto);
+    if (mes) resto = resto.slice(0, mes.index).trim();
+    const profPico = acharNaLista(n, ctx.profissionais);
+    if (profPico) { const pn = norm(profPico).split(" ")[0]; resto = resto.replace(new RegExp(` (?:d[aeo]|com|pr[ao]|para) ${pn}(?: [a-z]+)?$`), ""); }
+    resto = resto.replace(/ (?:d[aeo]|na|no|nessa|nesta|nesse|neste) (?:agenda|clinica)$/, "").replace(/ (?:d[aeo]|na|no|nessa|nesta|essa|esta)$/, "");
+    if (/^(?:e )?(?:(?:qual|quais) (?:e |sao |foi |foram )?)?(?:o |a |os |as )?(?:horarios?|dias?(?: d[ae] semana)?|turnos?|periodos?) (?:de pico|de maior movimento|de mais movimento|com mais (?:atendimentos|pacientes|gente|movimento)|mais (?:cheio|movimentado|lotado|procurado|concorrido|ocupado|agitado)s?)$/.test(resto)) {
+      const prof = profPico;
+      if (d?.semana) {
+        const base = entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx);
+        if (base.tipo === "agenda") return { ...base, profissional: prof, pico: true };
+      }
+      if (d && !mes) return { tipo: "agenda", data: d.data, ate: d.data, profissional: prof, pico: true };
+      if (mes) return { tipo: "agenda", data: `${hoje.slice(0, 8)}01`, ate: hoje, profissional: prof, pico: true };
+      return { tipo: "agenda", data: somaDias(hoje, -29), ate: hoje, profissional: prof, pico: true };
     }
   }
   // "quantos atendimentos fiz este mês?", "quantas sessões eu tive hoje?", "quantas aulas demos na semana?": a agenda

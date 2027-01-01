@@ -227,6 +227,25 @@ export function linhasAgenda(itens: { data: string; dia: string; hora: string; p
     .join("\n");
 }
 
+// "horário de pico", "dia mais movimentado": conta os atendimentos (sem cancelados) por dia da semana e por horário de
+// início e mostra os três mais cheios de cada. Função pura, testada.
+export function resumoPico(itens: { dia: string; hora: string; status: string }[], periodo: string, quem = "") {
+  const validos = itens.filter((a) => a.status !== "cancelado");
+  if (!validos.length) return `Nenhum atendimento${quem} ${periodo} para calcular o horário de pico.`;
+  const contar = (chave: (a: (typeof validos)[number]) => string) => {
+    const m = new Map<string, number>();
+    for (const a of validos) { const k = chave(a); if (k) m.set(k, (m.get(k) ?? 0) + 1); }
+    return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+  };
+  const dias = contar((a) => (a.dia.split("-")[0] ?? "").trim());
+  const horas = contar((a) => { const h = a.hora.split("–")[0]?.slice(0, 2) ?? ""; return /^\d\d$/.test(h) ? `${h}h` : ""; });
+  const fmt = (l: [string, number][]) => l.map(([k, n], idx) => `${idx === 0 ? "🔝 " : ""}${k} (${n})`).join(" · ");
+  const linhas = [`Movimento${quem} ${periodo}: ${validos.length} ${validos.length === 1 ? "atendimento" : "atendimentos"}.`];
+  if (dias.length > 1) linhas.push(`Dias mais cheios: ${fmt(dias)}`);
+  if (horas.length) linhas.push(`Horários mais cheios: ${fmt(horas)}`);
+  return linhas.join("\n");
+}
+
 // "quem é o próximo?", "quem tenho agora?": quem está em atendimento agora e quem vem a seguir (hoje), antes da lista.
 // Faltas e quem já veio não contam como "a seguir". agora = "HH:MM" no fuso da clínica.
 export function destaqueAgora(itens: { hora: string; paciente?: string; profissional?: string; servico: string | null; status: string }[], agora: string) {
@@ -278,6 +297,11 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       };
       const lista = (r.atendimentos ?? []).filter(doServico).filter(noHorario).filter(noTurno);
       const turnoTxt = i.turno ? ` ${i.turno === "manha" ? "de manhã" : i.turno === "tarde" ? "à tarde" : "à noite"}` : "";
+      // "horário de pico", "dia mais movimentado": qual dia da semana e qual horário têm mais atendimentos no período
+      if (i.pico) {
+        const txt = resumoPico(lista, periodo, quem);
+        return { texto: txt, sugestoes: lista.length ? ["Taxa de ocupação da semana", "Horários livres amanhã"] : [] };
+      }
       if (i.hora) {
         const h = i.hora.replace(":00", "h").replace(":", "h");
         if (!lista.length) return { texto: `Ninguém${quem} às ${h} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
