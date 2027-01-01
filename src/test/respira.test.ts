@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { acharEtapaCrm, completarComandoRespira, entenderComando, exemplosParecidos, feriadoNacional, feriadosEntre, pascoa, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { abaDisponivel, lerBuscaPaciente } from "@/lib/navegacao-paciente";
-import { haQuantoTempo } from "@/lib/format";
+import { haQuantoTempo, lerValorBR } from "@/lib/format";
 import { executarExtra, responderExtra } from "@/server/respira-extra.server";
 import { destaqueAgora, type AcaoRespira } from "@/server/respira.server";
 
@@ -3585,5 +3585,40 @@ describe("vistoria 01/01 7h: reposição e créditos da paciente", () => {
     ["a Ana faltou", { tipo: "status", status: "faltou", nome: "ana" }],
   ])("entende %s", (frase, esperado) => {
     expect(interpretar(frase)).toMatchObject(esperado);
+  });
+});
+
+describe("vistoria 01/01 8h: preços dos serviços", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["Carla"] });
+
+  it.each([
+    ["Quanto custa o pilates?", { tipo: "precos", servico: "Pilates" }],
+    ["Preço da fisioterapia", { tipo: "precos", servico: "Fisioterapia" }],
+    ["Quanto custa uma aula de pilates?", { tipo: "precos", servico: "Pilates" }],
+    ["Qual o valor da sessão de pilates?", { tipo: "precos", servico: "Pilates" }],
+    ["Tabela de preços", { tipo: "precos", servico: null }],
+    ["Valores dos serviços", { tipo: "precos", servico: null }],
+    ["Quais são os preços?", { tipo: "precos", servico: null }],
+    ["Quanto custa a avaliação?", { tipo: "precos", servico: null }],
+    ["Valor recebido hoje", { tipo: "fin_recebido" }],
+    ["Quanto a Ana deve?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["Quanto entrou hoje?", { tipo: "fin_recebido" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("não confunde o valor da sessão de uma paciente com a tabela de preços", () => {
+    expect(ler("Qual o valor da sessão da Ana?").tipo).not.toBe("precos");
+  });
+});
+
+describe("lerValorBR (valor do serviço em Configurações)", () => {
+  it.each([
+    ["", null], ["150", 150], ["150,50", 150.5], ["1.234,56", 1234.56], ["R$ 80", 80], ["150.5", 150.5], ["1.500", 1500],
+  ])("lê %s", (txt, esperado) => {
+    expect(lerValorBR(txt)).toBe(esperado);
+  });
+  it.each(["abc", "12,3,4", "-5"])("recusa %s", (txt) => {
+    expect(Number.isNaN(lerValorBR(txt))).toBe(true);
   });
 });

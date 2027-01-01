@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CrmEtapaRow, ServicoRow } from "@/integrations/supabase/types";
 import { unwrap, useEtapas, useServicos, useSettings } from "@/lib/queries";
 import { useMe } from "@/lib/session";
-import { errMsg } from "@/lib/format";
+import { errMsg, lerValorBR } from "@/lib/format";
 import { salvarChaveIA, statusIA } from "@/lib/importacao.functions";
 import { Card, Field, Modal, NativeSelect, PageHeader } from "@/components/kit";
 import { Button } from "@/components/ui/button";
@@ -43,13 +43,17 @@ function Servicos() {
   const me = useMe();
   const qc = useQueryClient();
   const { data: servicos = [] } = useServicos();
-  const [edit, setEdit] = useState<Partial<ServicoRow> | null>(null);
+  // valorTxt: o texto digitado ("150,50"); antes o campo virava número a cada tecla e a vírgula sumia (não dava para pôr centavos)
+  const [edit, setEdit] = useState<(Partial<ServicoRow> & { valorTxt?: string }) | null>(null);
+  const abrir = (s: Partial<ServicoRow>) => setEdit({ ...s, valorTxt: s.valor != null ? String(s.valor).replace(".", ",") : "" });
   async function salvar() {
     if (!edit?.nome?.trim()) return void toast.error("Informe o nome");
+    const valor = lerValorBR(edit.valorTxt ?? "");
+    if (Number.isNaN(valor)) return void toast.error("Valor inválido. Use, por exemplo, 150 ou 150,50.");
     const row = {
       nome: edit.nome.trim(),
       duracao_min: edit.duracao_min ?? 50,
-      valor: edit.valor ?? null,
+      valor,
       cor: edit.cor ?? "#8DBA1E",
       ativo: edit.ativo ?? true,
       descricao: edit.descricao || null,
@@ -62,16 +66,16 @@ function Servicos() {
   }
   return (
     <div>
-      {me.isAdmin && <Button className="mb-4" onClick={() => setEdit({ duracao_min: 50, ativo: true })}><Plus /> Novo serviço</Button>}
+      {me.isAdmin && <Button className="mb-4" onClick={() => abrir({ duracao_min: 50, ativo: true })}><Plus /> Novo serviço</Button>}
       <Card className="p-0">
         <ul className="divide-y">
           {servicos.map((s) => (
             <li key={s.id} className={`flex items-center gap-3 px-4 py-3 ${s.ativo ? "" : "opacity-50"}`}>
               <span className="h-3 w-3 rounded-full" style={{ background: s.cor }} />
               <span className="flex-1 text-sm font-medium">{s.nome}</span>
-              <span className="text-sm text-muted-foreground">{s.duracao_min} min{s.agendamento_online ? " · online" : ""}</span>
+              <span className="text-sm text-muted-foreground">{s.duracao_min} min{s.agendamento_online ? " · online" : ""}{s.ativo ? "" : " · inativo"}</span>
               <span className="w-24 text-right text-sm">{s.valor != null ? s.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"}</span>
-              {me.isAdmin && <Button size="sm" variant="ghost" onClick={() => setEdit(s)}>Editar</Button>}
+              {me.isAdmin && <Button size="sm" variant="ghost" onClick={() => abrir(s)}>Editar</Button>}
             </li>
           ))}
         </ul>
@@ -81,7 +85,7 @@ function Servicos() {
           <div className="grid grid-cols-2 gap-3">
             <Field label="Nome" className="col-span-2"><Input value={edit.nome ?? ""} onChange={(e) => setEdit({ ...edit, nome: e.target.value })} /></Field>
             <Field label="Duração (min)"><Input type="number" value={edit.duracao_min ?? 50} onChange={(e) => setEdit({ ...edit, duracao_min: Number(e.target.value) || 50 })} /></Field>
-            <Field label="Valor (R$)"><Input inputMode="decimal" value={edit.valor ?? ""} onChange={(e) => setEdit({ ...edit, valor: e.target.value ? Number(e.target.value.replace(",", ".")) : null })} /></Field>
+            <Field label="Valor (R$)"><Input inputMode="decimal" placeholder="Ex.: 150,00" value={edit.valorTxt ?? ""} onChange={(e) => setEdit({ ...edit, valorTxt: e.target.value })} /></Field>
             <Field label="Descrição (aparece no agendamento online)" className="col-span-2"><Input value={edit.descricao ?? ""} onChange={(e) => setEdit({ ...edit, descricao: e.target.value })} /></Field>
             <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={edit.agendamento_online ?? true} onChange={(e) => setEdit({ ...edit, agendamento_online: e.target.checked })} /> Disponível no agendamento online</label>
             <Field label="Cor"><Input type="color" value={edit.cor ?? "#8DBA1E"} onChange={(e) => setEdit({ ...edit, cor: e.target.value })} className="h-9 p-1" /></Field>

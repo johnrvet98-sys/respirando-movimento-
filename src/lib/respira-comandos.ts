@@ -45,6 +45,7 @@ export type Intencao =
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
+  | { tipo: "precos"; servico: string | null }
   | { tipo: "sem_telefone" }
   | { tipo: "cadastrar_paciente"; nome?: string }
   | { tipo: "feriados"; data: string; ate: string; limite?: number }
@@ -1665,6 +1666,8 @@ export const EXEMPLOS = [
   "Feriados de janeiro",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
+  "Quanto custa o pilates?",
+  "Tabela de preços",
   "Confirmar amanhã",
   "Voltar ao início",
   "Cadastrar paciente",
@@ -1813,6 +1816,21 @@ function periodoPassado(t: string, hoje: string, data: ReturnType<typeof extrair
 function entenderExtra(original: string, t: string, hoje: string, ctx: { servicos: string[]; profissionais: string[] }): Intencao | null {
   const data = extrairData(t, hoje);
   const nome = (re: RegExp) => limparNome(t.replace(re, " ").replace(/\s+/g, " "), [data?.trecho ?? ""]);
+
+  // "quanto custa o pilates?", "preço da fisioterapia", "tabela de preços", "valores dos serviços": mostra os serviços
+  // ativos com valor e duração (só leitura; antes "não entendi"). Com complemento, ele precisa ser um serviço
+  // cadastrado ou uma palavra genérica (sessão, aula, avaliação…); "valor recebido hoje" e "valor da sessão da Ana"
+  // seguem para os outros comandos.
+  const preco = /^(?:(?:me )?(?:mostr(?:a|e|ar)|diga|diz|fala|passa|ver|quero ver|abr(?:e|a|ir)) )?(?:(?:a |os |as )?(?:tabela|lista) de (?:precos|valores|servicos)|(?:os |as )?(?:precos|valores)|quais (?:sao )?os (?:precos|valores|servicos)(?: (?:da clinica|que (?:voces|a clinica) (?:tem|oferece|oferecem)))?|quanto (?:custa|custam|sai|fica|e)|qual (?:e )?o (?:valor|preco)|(?:o )?(?:valor|preco))(?: (?:d[oa]s?|de|um|uma|o|a|os|as))?(?: (.+?))?$/.exec(t);
+  if (preco) {
+    const resto = (preco[1] ?? "").replace(/^(?:d[oa]s?|de|um|uma|o|a|os|as) /, "").trim();
+    const generico = /^(?:(?:cada |uma |a )?(?:sessao|sessoes|aula|aulas|avaliacao|consulta|atendimento|atendimentos|servicos?|clinica)(?: (?:de|do|da|na clinica|aqui))?)$/;
+    const servico = resto ? acharNaLista(resto, ctx.servicos) : null;
+    const so = resto.replace(/^(?:(?:a |uma )?(?:sessao|aula|avaliacao|consulta|atendimento) (?:de|do|da) )/, "");
+    const bateServico = servico && norm(so).split(" ").every((w) => norm(servico).split(" ").includes(w) || ["de", "do", "da"].includes(w) || w === palavraChave(servico));
+    if (!resto || generico.test(resto)) return { tipo: "precos", servico: null };
+    if (servico && bateServico) return { tipo: "precos", servico };
+  }
 
   // "quantos pacientes ativos?", "total de pacientes ativos": contagem de cadastros ativos (só leitura; antes
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").

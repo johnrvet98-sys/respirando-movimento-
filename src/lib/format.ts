@@ -63,6 +63,19 @@ export function fmtMoney(v: number | null | undefined): string {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+/**
+ * Lê um valor digitado em reais: "150", "150,50", "1.234,56", "R$ 80" ou "150.5".
+ * Vazio → null; texto que não é valor → NaN (quem chama mostra o erro).
+ */
+export function lerValorBR(txt: string): number | null {
+  let s = txt.replace(/R\$|\s/gi, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  const n = /^\d+(?:\.\d+)?$/.test(s) ? Number(s) : NaN;
+  return Number.isFinite(n) ? n : NaN;
+}
+
 export function idade(dataNascimento: string | null | undefined): number | null {
   if (!dataNascimento) return null;
   const n = new Date(dataNascimento + "T12:00:00");

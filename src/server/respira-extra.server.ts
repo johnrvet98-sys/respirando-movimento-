@@ -572,6 +572,21 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         sugestoes: ["Pacientes novos este mês", "Pacientes sumidos", "Pacientes sem telefone"],
       };
     }
+    case "precos": {
+      // só leitura: serviços ativos com valor e duração (Configurações › Serviços). Com serviço citado, só ele.
+      let q = db.from("servicos").select("nome, valor, duracao_min").eq("ativo", true).order("nome");
+      if (i.servico) q = q.eq("nome", i.servico);
+      const { data, error } = await q.limit(50);
+      if (error) return { texto: "Não consegui consultar os serviços agora. Tente de novo em instantes.", sugestoes: [] };
+      const lista = (data ?? []) as { nome: string; valor: number | null; duracao_min: number }[];
+      if (!lista.length) return { texto: i.servico ? `Não achei o serviço ${i.servico} entre os ativos.` : "Nenhum serviço ativo cadastrado.", sugestoes: ["Tabela de preços"], links: [{ rotulo: "Serviços (Configurações)", para: "/configuracoes" }] };
+      const linha = (s: { nome: string; valor: number | null; duracao_min: number }) => `• ${s.nome}: ${s.valor != null ? fmtMoney(Number(s.valor)) : "sem valor cadastrado"} (${s.duracao_min} min)`;
+      return {
+        texto: `💲 ${i.servico ? "Valor do serviço" : "Valores dos serviços"}:\n${lista.map(linha).join("\n")}`,
+        sugestoes: i.servico ? ["Tabela de preços", `Horários livres de ${lista[0].nome} amanhã`] : ["Horários livres amanhã"],
+        links: [{ rotulo: "Editar em Configurações", para: "/configuracoes" }],
+      };
+    }
     case "sem_telefone": {
       // só leitura: cadastros ativos sem telefone (não recebem lembretes de WhatsApp); botões levam à ficha para completar
       const { data, error, count } = await db
