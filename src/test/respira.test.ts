@@ -3426,6 +3426,8 @@ describe("agenda por serviço e dia (vistoria 01/01 0h)", () => {
     expect(em1("aulas de pilates amanhã", ["Pilates", "Fisioterapia"])).toMatchObject({ tipo: "agenda", servico: "Pilates" });
     expect(em1("fisio hoje", ["Pilates", "Fisioterapia"])).toMatchObject({ tipo: "agenda", servico: "Fisioterapia" });
     expect(em1("pilates amanhã")).not.toHaveProperty("servico");
+    expect(em1("avaliação de hoje", ["Avaliação"]).tipo).toBe("ajuda");
+    expect(em1("sessões de avaliação amanhã", ["Avaliação"])).toMatchObject({ tipo: "agenda", servico: "Avaliação" });
     expect(em1("sessões de drenagem amanhã", ["Drenagem"])).toMatchObject({ tipo: "agenda", data: "2027-01-02", servico: "Drenagem" });
     expect(em1("sessões de drenagem amanhã")).not.toMatchObject({ tipo: "agenda" });
   });

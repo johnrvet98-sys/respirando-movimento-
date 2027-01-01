@@ -935,9 +935,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   {
     const d = extrairData(n, hoje);
     const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\b(?:de|do|da|no|na|pra|para)$/, "").replace(/\s+/g, " ").trim();
-    const m = /^(?:(?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
-    const serv = m?.[1]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
-    if (d && serv && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
+    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
+    const serv = m?.[2]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
+    // "avaliação de hoje" sozinho é ambíguo (formulário de avaliação) e continua sem palpite
+    if (d && serv && (m?.[1] || !/^avaliac/.test(serv)) && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
       // serviço cadastrado ("Pilates", "Fisioterapia" para "fisio"): a lista mostra só ele
       const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(serv));
       const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
