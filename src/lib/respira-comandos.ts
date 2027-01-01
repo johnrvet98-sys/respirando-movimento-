@@ -402,6 +402,13 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (laudo && !SEM_PACIENTE.test(laudo) && !/\b(?:financeiro|despesas?|receitas?|faturamento|vendas|atendimentos|sessoes|leads|crm|whatsapp|caixa)\b/.test(laudo)) {
     return { tipo: "abrir_aba_paciente", aba: "documentos", nome: laudo };
   }
+  // "alta da Ana", "dar alta pra Ana", "a Ana vai ter alta", "o Joaquim recebeu alta": aba Documentos da paciente, onde
+  // se emite o relatório de alta (só abre; nada é gravado). Antes "não entendi".
+  const alta = (/^(?:(?:dar|da|de|vou dar|vamos dar) )?(?:a )?alta (?:d[aoe]|para|pra|pro|ao|a) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(pedido)
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:vai ter|vai receber|recebeu|teve|ganhou|ja (?:recebeu|teve)|esta de|ta de|pode ter|ja pode ter) alta$/.exec(pedido))?.[1]?.trim();
+  if (alta && !SEM_PACIENTE.test(alta) && !/(?:quem|hoje|amanha|semana|mes|clinica|pacientes|todos?)/.test(alta)) {
+    return { tipo: "abrir_aba_paciente", aba: "documentos", nome: alta };
+  }
   // "documentos da Alice", "exercícios do Joaquim", "prontuário da Alice": abas do paciente sem o verbo (só leitura)
   const abaSemVerbo = /^(?:os |as |o |a )?(documentos?|avaliacoes|avaliacao|fichas? de avaliacao|exercicios|plano de exercicios|acompanhamento(?: funcional)?|mapa corporal|escalas e medidas|prontuario) (?:d[ao] (?:paciente )?|de paciente )([a-z][a-z ]+)$/.exec(pedido);
   if (!destino && abaSemVerbo?.[1] && abaSemVerbo[2] && !/\b(?:hoje|amanha|ontem|semana|mes|dia|clinica|pilates|fisioterapia|ombro|joelho|coluna|lombar|quadril|tornozelo|punho|cotovelo|cervical)\b/.test(abaSemVerbo[2])) {
@@ -1131,7 +1138,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "renovar o pacote da Ana", "renovação da mensalidade do Joaquim", "novo pacote da Ana", "fechar outro plano do
     // Joaquim": abre a aba Financeiro da paciente para lançar a renovação (antes "não entendi"; nada é gravado aqui)
     ?? /^(?:(?:renov(?:ar|e|a)|fech(?:ar|e|a)|vend(?:er|e|a)|lanc(?:ar|e|a)|cri(?:ar|e|a)) (?:o |a |um |uma )?(?:(?:novo|nova|outro|outra) )?|(?:a )?renovacao (?:d[oa] )?|(?:um |o )?(?:novo|nova|outro|outra) )(?:pacote|mensalidade|plano|contrato)(?: de (?:sessoes|aulas|pilates|fisioterapia))? (?:d[aoe]|para|pra|pro) (?:a |o )?(?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1];
-  if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|dia|empresa|consultorio|studio|estudio|gente|eu|voce|nos|pacientes|alunos|alunas|pilates|fisioterapia|rpg|sessoes|aulas|vencid\w*|atrasad\w*|pendentes?|abert[oa]s?)\b/.test(finPaciente)) {
+  if (finPaciente && !/\b(?:quem|ninguem|alguem|nao|todos?|todo mundo|hoje|ontem|amanha|semana|mes|ano|clinica|caixa|dia|empresa|consultorio|studio|estudio|gente|eu|voce|nos|pacientes|alunos|alunas|pilates|fisioterapia|rpg|sessoes|aulas|vencid\w*|atrasad\w*|pendentes?|abert[oa]s?)\b/.test(finPaciente)) {
     const n = limparNome(finPaciente, []);
     if (n) return { tipo: "abrir_aba_paciente", aba: "financeiro", nome: n };
   }
@@ -1553,7 +1560,8 @@ export function tipoDocumentoPedido(texto: string): string | null {
   if (/\bencaminhamento\b/.test(t)) return "Encaminhamento";
   if (/\b(?:solicitacao|pedido) de exames?\b/.test(t)) return "Solicitação de exames";
   if (/\bparecer\b/.test(t)) return "Parecer fisioterapêutico";
-  if (/\brelatorio fisioterapeutico\b|\blaudo\b/.test(t)) return "Relatório fisioterapêutico";
+  // "alta da Ana", "relatório de alta do Joaquim": o relatório de alta sai do modelo "Relatório fisioterapêutico"
+  if (/\brelatorio fisioterapeutico\b|\blaudo\b|\balta\b/.test(t)) return "Relatório fisioterapêutico";
   if (/\btermo de uso de imagem\b/.test(t)) return "Termo de uso de imagem";
   if (/\btermo de consentimento\b/.test(t)) return "Termo de consentimento";
   if (/\borientacoes domiciliares\b/.test(t)) return "Orientações domiciliares";
@@ -1721,6 +1729,8 @@ export const EXEMPLOS = [
   "Histórico de pagamentos da Ana",
   "Pagamento da Ana 200 pix",
   "Funil do CRM",
+  "Saldo do caixa",
+  "Alta da Ana",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -2028,7 +2038,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     || /\b(?:alguem|algum paciente|algum aluno|alguma aluna|pacientes?|alunos?|alunas?|quem)\b.*\bsem pagar\b|^quem (?:ainda )?nao (?:acertou|acertaram)\b|\bpendentes? (?:pra|para|a) receber\b/.test(t)) return { tipo: "fin_nao_pagou" };
   // "contas atrasadas", "pendências financeiras", "boletos vencidos": cobranças vencidas
   if (/\b(mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) (?:(?:que )?(?:esta|estao|ta|tao|ficaram|ficou) )?(vencid\w*|atrasad\w*)|\bpendencias? financeiras?\b|\bvencid[ao]s\b|^(?:e )?(?:o )?que (?:mais )?(?:(?:esta|estao|ta|tao|tem|ficou) (?:vencid[ao]s?|atrasad[ao]s?)|venceu)(?: (?:hoje|ainda))?$|^tem (?:algo|alguma coisa|algum pagamento|alguma conta) vencid[ao]\b|\binadimplen\w*|\b(?:pacientes?|alunos?|alunas?|quem esta|quem ta|quem|mensalidades?|pagamentos?|parcelas?|contas?|boletos?|cobrancas?) em atraso\b|\b(?:quem )?(?:atrasou|atrasaram|esta atrasad\w*|estao atrasad\w*|ta atrasad\w*|(?:alguem|algum paciente|algum aluno|alguma aluna) (?:esta |ta )?atrasad\w*) (?:com |no |na |nos |nas )?(?:o |a |os |as )?(?:pagamentos?|mensalidades?|parcelas?)\b/.test(t)) return { tipo: "fin_vencidas" };
-  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^(?:a )?receita anual\b/.test(t)
+  if (/\bquanto (?:a gente |a clinica |eu )?(recebemos|recebi|entrou|faturamos|faturei|faturou|ganhamos|ganhei|ganhou|arrecadamos|arrecadei|arrecadou)\b|\bfaturamento\b|\b(total )?recebido\b|^(?:os )?(?:recebimentos?|pagamentos?|pagamentos recebidos) (?:de |d[ao] |da |dessa |desta |nesta |nessa )?(?:hoje|ontem|semana|mes|mes passado|dia)\b|\bentradas?\b|\bcaixa\b|^(?:(?:qual (?:e |foi )?|como (?:esta|ta|ficou|fechou) )?(?:o )?)saldo (?:de |d[ao] |dessa |desta |nesta |nessa )?(?:hoje|ontem|anteontem|dia|semana(?: passada)?)$|^(?:a |qual (?:e |foi )?a |quanto (?:foi |deu )?a )?receita (?:total )?(?:de |d[ao] |dessa |desta |nesta |nessa |deste |neste )?(?:hoje|ontem|semana|mes|mes passado|dia|ano|ano passado|20\d\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b|^(?:a )?receita anual\b/.test(t)
     // "quanto caiu no pix hoje?", "quanto já pingou na conta essa semana?" (antes "não entendi")
     || /^quanto (?:ja )?(?:caiu|pingou)(?: (?:na conta|no pix|de pix|no caixa|no cartao|de dinheiro))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)
     // "o que entrou hoje?", "o que recebemos ontem?", "o que caiu na conta essa semana?" (antes "não entendi")

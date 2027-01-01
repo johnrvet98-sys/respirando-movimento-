@@ -3687,3 +3687,32 @@ describe("vistoria 01/01 10h: pagamento da Ana 200 pix, funil do CRM, avaliaçã
     expect(ler("Nova avaliação da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" });
   });
 });
+
+describe("vistoria 01/01 11h: saldo do caixa, saldo de hoje, alta da Ana", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["João"] });
+  it.each([
+    ["Saldo do caixa", { tipo: "fin_recebido", data: "2027-01-01", ate: "2027-01-01", rotulo: "hoje" }],
+    ["Qual o saldo do caixa?", { tipo: "fin_recebido", data: "2027-01-01", ate: "2027-01-01" }],
+    ["Saldo de hoje", { tipo: "fin_recebido", data: "2027-01-01", ate: "2027-01-01" }],
+    ["Saldo da semana", { tipo: "fin_recebido", data: "2026-12-26", ate: "2027-01-01" }],
+    ["Como ficou o saldo de ontem?", { tipo: "fin_recebido", data: "2026-12-31", ate: "2026-12-31", rotulo: "ontem" }],
+    ["Alta da Ana", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" }],
+    ["Dar alta pra Ana", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" }],
+    ["A Ana vai ter alta", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" }],
+    ["O Joaquim recebeu alta", { tipo: "abrir_aba_paciente", aba: "documentos", nome: "joaquim" }],
+  ])("%s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("continua igual: saldo da Ana, saldo do mês, relatório de alta", () => {
+    expect(ler("Saldo da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" });
+    expect(ler("Saldo do mês")).toMatchObject({ tipo: "navegar", pagina: "relatorio financeiro" });
+    expect(ler("Relatório de alta da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "documentos", nome: "ana" });
+  });
+
+  it("alta indica o modelo Relatório fisioterapêutico", () => {
+    expect(tipoDocumentoPedido("Dar alta pra Ana")).toBe("Relatório fisioterapêutico");
+    expect(tipoDocumentoPedido("Relatório de alta do Joaquim")).toBe("Relatório fisioterapêutico");
+    expect(tipoDocumentoPedido("Atestado da Ana")).toBe("Atestado");
+  });
+});
