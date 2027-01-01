@@ -3540,3 +3540,33 @@ describe("vistoria 01/01 5h: adiar/antecipar sessão e serviço antes do nome no
     expect(interpretar(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 01/01 6h: débitos da paciente e agenda filtrada pelo serviço", () => {
+  const comServicos = (texto: string) => entenderComando(texto, hoje, { servicos: ["Pilates", "Fisioterapia"], profissionais: [] });
+  it.each<[string, Partial<Intencao>]>([
+    ["débitos da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["dívida do Joaquim", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["a Ana tem débito?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
+    ["o Joaquim tem alguma dívida com a clínica?", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "joaquim" }],
+    ["quem tem débito?", { tipo: "fin_nao_pagou" }],
+    ["quem está em débito?", { tipo: "fin_nao_pagou" }],
+    // continuam iguais
+    ["débitos", { tipo: "fin_nao_pagou" }],
+    ["quem tem dívida?", { tipo: "fin_nao_pagou" }],
+    ["cartão de débito", { tipo: "ajuda" }],
+    ["Ana pagou 100 no débito", { tipo: "pagamento", nome: "ana", valor: 100, forma: "debito" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+  it.each<[string, Partial<Intencao>]>([
+    ["quem tem pilates hoje?", { tipo: "agenda", data: hoje, ate: hoje, servico: "Pilates" }],
+    ["quem faz fisioterapia amanhã?", { tipo: "agenda", data: "2026-12-13", servico: "Fisioterapia" }],
+    ["quem vem pro pilates amanhã?", { tipo: "agenda", data: "2026-12-13", servico: "Pilates" }],
+    ["agenda de pilates da semana", { tipo: "agenda", data: hoje, servico: "Pilates" }],
+    // continuam iguais
+    ["agenda de amanhã", { tipo: "agenda", data: "2026-12-13" }],
+    ["aulas de pilates amanhã", { tipo: "agenda", data: "2026-12-13", servico: "Pilates" }],
+  ])("entende %s (com serviços)", (frase, esperado) => {
+    expect(comServicos(frase)).toMatchObject(esperado);
+  });
+});

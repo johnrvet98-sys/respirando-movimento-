@@ -449,14 +449,14 @@ function RespiraBolha() {
                             <button
                               type="button"
                               onClick={() => void confirmar(i, a)}
-                              className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold text-white ${a.tipo === "cancelar" ? "bg-destructive" : "bg-rm-green"}`}
+                              className={`inline-flex min-h-9 items-center gap-1 rounded-md px-3 py-1.5 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue focus-visible:ring-offset-2 ${a.tipo === "cancelar" ? "bg-destructive" : "bg-rm-green"}`}
                             >
                               <Check className="h-3.5 w-3.5" /> {a.tipo === "whatsapp" || a.tipo === "lembretes" ? "Enviar" : "Confirmar"}
                             </button>
                             <button
                               type="button"
                               onClick={() => marcarAcao(i, a.id, "cancelada")}
-                              className="rounded-md border px-3 py-1.5 text-xs"
+                              className="min-h-9 rounded-md border px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rm-blue"
                             >
                               Descartar
                             </button>

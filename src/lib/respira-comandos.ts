@@ -936,7 +936,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   {
     const d = extrairData(n, hoje);
     const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\b(?:de|do|da|no|na|pra|para)$/, "").replace(/\s+/g, " ").trim();
-    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
+    // "quem tem pilates hoje?", "quem faz fisioterapia amanhã?", "agenda de pilates da semana": também (antes a agenda
+    // inteira, sem o filtro do serviço)
+    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?|quem (?:tem|faz|vem (?:pr[ao]|para|pra)|vai (?:pr[ao]|para|pra|fazer))|(?:a )?agenda) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
     const serv = m?.[2]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
     // "avaliação de hoje" sozinho é ambíguo (formulário de avaliação) e continua sem palpite
     if (d && serv && (m?.[1] || !/^avaliac/.test(serv)) && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
@@ -1083,7 +1085,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   const finPaciente = vencePacote ??
     /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo| (?:a |o )?(?:mensalidade|pacote|sessao|aula|consulta|parcela|boleto|pix)(?: d[aeo] (?:hoje|mes|semana))?)?(?: (?:esse|este|nesse|neste|desse|deste|n?[oa]) mes| hoje| (?:n?essa|esta) semana)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
-    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
+    // "débitos da Ana", "dívida do Joaquim", "a Ana tem débito?", "o Joaquim tem alguma dívida com a clínica?": aba
+    // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" continua listando todos.
+    ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem (?:algum |alguma |algo |)(?:debitos?|dividas?|pendencias? financeiras?|valor(?:es)? em aberto|contas? em aberto|pagamentos? pendentes?|pagamentos? em aberto)(?: (?:com a clinica|na clinica|pendentes?|em aberto|pra pagar|para pagar))?$/.exec(semPrefixo)?.[1]
     // "plano da Ana", "qual o plano do Joaquim?", "contrato da Ana", "qual plano a Ana tem?": aba Financeiro da paciente
     // (antes "não entendi"). "Plano de tratamento/exercícios da Ana" usa "de" e segue para as abas clínicas.
     ?? /^(?:(?:qual|quais) (?:e |sao )?)?(?:o |os )?(?:planos?|contratos?) d[ao]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
@@ -1675,6 +1680,8 @@ export const EXEMPLOS = [
   "Renovações do mês",
   "Pix de hoje",
   "Lotação de amanhã",
+  "Débitos da Ana",
+  "Quem tem pilates hoje?",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1957,6 +1964,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "fin_recebido", data: d, ate: d, rotulo: d === hoje ? "hoje" : d === somaDias(hoje, -1) ? "ontem" : `em ${d.slice(8)}/${d.slice(5, 7)}` };
   }
   // "pagamentos pendentes", "cobranças pendentes": quem ainda não pagou
+  // "quem tem débito?", "quem está em débito?", "alguém em débito?": quem não pagou (antes a agenda de hoje ou "não
+  // entendi"). "Cartão de débito" e "pagou no débito" continuam fora.
+  if (/^(?:quem|alguem|algum paciente|alguma paciente|pacientes?|alunos?) (?:(?:ainda )?(?:tem|esta|ta|estao|tao|com) )?(?:algum |em )?debito(?: (?:com a clinica|na clinica|pendente|em aberto))?$/.test(t)) return { tipo: "fin_nao_pagou" };
   if (/\b(nao pag\w*|falta(m)? pagar|falta(m)? receber|a receber|em aberto|deve(m)?|devendo|devedor\w*|debitos|dividas?)\b|\b(?:pagamentos?|cobrancas?|mensalidades?) (?:pendentes?|nao pag\w*)\b/.test(t)
     // "tem alguém sem pagar?", "quem saiu sem pagar hoje", "quem ainda não acertou?", "tem algo pendente pra receber?" (antes "não entendi")
     || /\b(?:alguem|algum paciente|algum aluno|alguma aluna|pacientes?|alunos?|alunas?|quem)\b.*\bsem pagar\b|^quem (?:ainda )?nao (?:acertou|acertaram)\b|\bpendentes? (?:pra|para|a) receber\b/.test(t)) return { tipo: "fin_nao_pagou" };
