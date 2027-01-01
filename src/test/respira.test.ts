@@ -3738,3 +3738,27 @@ describe("vistoria 01/01 12h: recebimentos de um mês, quem não marcou", () => 
     expect(ler("Quem falta agendar?")).toMatchObject({ tipo: "inativos", dias: 30 });
   });
 });
+
+describe("vistoria 01/01 13h: agenda de um intervalo, pendências e tarefas do dia", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["Carla", "João"] });
+  it.each([
+    ["Agenda de segunda a quarta", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-06", profissional: null }],
+    ["Quem vem de segunda a sexta?", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-08" }],
+    ["Agenda da Carla de segunda a quarta", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-06", profissional: "Carla" }],
+    ["Agenda de 04/01 a 06/01", { tipo: "agenda", data: "2027-01-04", ate: "2027-01-06" }],
+    ["Atendimentos de amanhã até quarta", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-06" }],
+    ["Ver pendências", { tipo: "resumo", data: "2027-01-01" }],
+    ["Tarefas de hoje", { tipo: "resumo", data: "2027-01-01" }],
+    ["Minhas tarefas de amanhã", { tipo: "resumo", data: "2027-01-02" }],
+  ])("%s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("continua igual: turnos, agenda de um dia, tarefas atrasadas", () => {
+    expect(ler("Agenda de amanhã à tarde")).toMatchObject({ tipo: "agenda", data: "2027-01-02", ate: "2027-01-02", turno: "tarde" });
+    expect(ler("Agenda de segunda à tarde")).toMatchObject({ tipo: "agenda", data: "2027-01-04", ate: "2027-01-04", turno: "tarde" });
+    expect(ler("Agenda de hoje")).toMatchObject({ tipo: "agenda", data: "2027-01-01", ate: "2027-01-01" });
+    expect(ler("Tarefas atrasadas")).toMatchObject({ tipo: "crm_atrasadas" });
+    expect(ler("Pendências")).toMatchObject({ tipo: "resumo", data: "2027-01-01" });
+  });
+});

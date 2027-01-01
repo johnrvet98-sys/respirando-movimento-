@@ -803,6 +803,24 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const n = norm(texto).replace(/^respira /, "");
   const feriados = entenderFeriados(n, hoje);
   if (feriados) return feriados;
+  // "agenda de segunda a quarta", "quem vem de segunda a sexta?", "agenda da Carla de 04/01 a 06/01", "atendimentos
+  // de hoje até sexta": a agenda do intervalo inteiro (só leitura). Antes mostrava só o primeiro dia.
+  const intervalo = /^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver) )?(?:a |os |as )?(?:agenda|atendimentos|consultas|sessoes|aulas|quem vem|quem tem|quem tenho|quem eu tenho)((?: d[aoe] [a-z]+(?: [a-z]+)?)?) (?:de|desde) (.+?) (?:a|ate) (.+?)((?: (?:com|d[aoe]|pr[ao]) [a-z]+(?: [a-z]+)?)?)$/.exec(n);
+  if (intervalo) {
+    const de = extrairData(intervalo[2], hoje);
+    let ate = extrairData(intervalo[3], hoje);
+    // "de segunda a sexta" dito numa sexta: a sexta depois da segunda, não hoje
+    if (de && ate && ate.data <= de.data && /\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(intervalo[3])) {
+      while (ate.data <= de.data) ate = { ...ate, data: somaDias(ate.data, 7) };
+    }
+    const sobra = (s: string, d: NonNullable<ReturnType<typeof extrairData>>) => s.replace(d.trecho, " ").replace(/\b(?:o|a|dia)\b/g, " ").trim();
+    const prof = acharNaLista(`${intervalo[1]} ${intervalo[4]}`, ctx.profissionais);
+    const extras = `${intervalo[1]} ${intervalo[4]}`.trim();
+    if (de && ate && !de.semana && !ate.semana && !sobra(intervalo[2], de) && !sobra(intervalo[3], ate) && ate.data > de.data
+      && ate.data <= somaDias(de.data, 31) && (!extras || prof)) {
+      return { tipo: "agenda", data: de.data, ate: ate.data, profissional: prof };
+    }
+  }
   // "relatório de faltas", "relatório de cancelamentos da semana", "relatório de aniversariantes", "relatório de
   // frequência de ontem", "relatório de pacientes inativos": as listas que já existem (só leitura). Antes abria a aba
   // Documentos de uma paciente chamada "faltas"/"cancelamentos". Sem período, faltas/cancelamentos/aniversariantes
@@ -1913,7 +1931,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "pendências", "o que tenho pendente?", "o que falta resolver hoje?": o resumo do dia já lista pedidos,
   // conversas esperando, tarefas do CRM atrasadas e mensalidades vencidas (antes caía em "não entendi")
   // "o que tenho pra fazer hoje?", "o que temos pra resolver?" também (antes "não entendi")
-  if (/^(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
+  // "ver pendências", "me mostra as pendências", "tarefas de hoje", "minhas tarefas do dia" também (antes "ver
+  // pendências" procurava uma paciente chamada "pendencias" e "tarefas de hoje" dava "não entendi")
+  if (/^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver|checar|conferir|confere) )?(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^(?:(?:ver|veja|mostra|me mostra|quais (?:sao )?) )?(?:as |minhas |nossas )?tarefas (?:de hoje|do dia|de amanha|pra hoje|para hoje|pra amanha|para amanha)$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
     return { tipo: "resumo", data: data?.data ?? hoje };
   }
   // "meu dia", "como vai ser meu dia?", "como fica o meu dia amanhã?", "meu dia de hoje": o resumo do dia (antes "meu
