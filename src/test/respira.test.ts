@@ -301,6 +301,9 @@ describe("Respira: última visita, 'o que tenho' e pagamento atrasado", () => {
   it.each([
     ["Quando foi a última vez que a Alice veio?", { tipo: "ultima_visita", nome: "alice" }],
     ["Quando a Alice veio pela última vez?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Quando a Alice veio por último?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Quando a Alice esteve aqui por último?", { tipo: "ultima_visita", nome: "alice" }],
+    ["Quando a Alice veio por último no pilates?", { tipo: "ultima_visita", nome: "alice" }],
     ["Última sessão da Alice Silva", { tipo: "ultima_visita", nome: "alice silva" }],
     ["Último atendimento do Joaquim", { tipo: "ultima_visita", nome: "joaquim" }],
     ["Quem atrasou o pagamento?", { tipo: "fin_vencidas" }],
@@ -1935,6 +1938,14 @@ describe("vistoria 26/12 18h: troca das 10 pras 11, quem atende, atraso, 'a Ana 
 
   it.each(["Quem atende hoje?", "Quem trabalha amanhã?"])("%s mostra a agenda do dia", (frase) => {
     expect(interpretar(frase).tipo).toBe("agenda");
+  });
+
+  it.each(["Quais profissionais atendem amanhã?", "Qual fisioterapeuta trabalha sexta?", "Qual fisio atende sexta à tarde?"])("%s mostra a agenda do dia", (frase) => {
+    expect(interpretar(frase).tipo).toBe("agenda");
+  });
+
+  it("'Qual profissional atende a Ana?' não abre AGENDAR", () => {
+    expect(interpretar("Qual profissional atende a Ana?").tipo).not.toBe("agendar");
   });
 
   it("'Quem atende agora?' continua como antes (agenda)", () => {

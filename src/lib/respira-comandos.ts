@@ -1089,7 +1089,10 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     .replace(/^(?:troc|mud|pass)(?:a|e|ar) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:das|de|do horario das) \d{1,2}(?:h\d{0,2}|:\d{2})? ?(?:horas? )?(?:pras|para as|pra|para) (\d{1,2})(?:h(\d{2})?|:(\d{2}))?(?: ?horas?)?\b/,
       (_m: string, nome: string, h: string, m1?: string, m2?: string) => `remarcar ${nome} para ${h}:${m1 || m2 || "00"}`)
     // "quem atende hoje?", "quem trabalha amanhã?": a agenda do dia (antes "não entendi")
+    // "quais profissionais atendem amanhã?", "qual fisioterapeuta trabalha sexta?": idem (antes "não entendi")
+    // Só com dia depois ("qual profissional atende a Ana?" segue sem palpite).
     .replace(/^quem (?:atende|trabalha|(?:esta|ta) atendendo|vai atender)\b(?! agora\b)/, "agenda")
+    .replace(/^(?:quais|qual) (?:(?:sao|e) )?(?:os |as |o |a )?(?:profissionais|profissional|fisioterapeutas?|fisios?|instrutor(?:a|es|as)?|terapeutas?)(?: que)? (?:atende|atendem|trabalha|trabalham|(?:esta|ta|estao|tao) atendendo|vai atender|vao atender)(?= (?:hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia|essa|esta|nesta|nessa|semana|proxim\w*|\d)\b|$)/, "agenda")
     // "bota a Ana amanhã às 15h", "coloca o Joaquim sexta 9h", "põe a Ana segunda 10h": é agendar (com Confirmar).
     // Só com hora no texto e sem falta/presença/lembrete/mensagem (esses seguem como antes).
     // "coloca a Ana às 10 amanhã", "põe a Ana amanhã às 10", "inclui a Ana sexta às 9": hora escrita só com "às"
@@ -2200,8 +2203,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     return { tipo: "inativos", dias: Math.min(Math.max(dias, 7), 365) };
   }
   // "quando foi a última vez que a Alice veio", "última sessão da Alice": só leitura (antes abria "marcar presença")
-  if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:pela )?ultima\b|^quando (?:foi (?:que )?)?(?:[a-z]+ )+(?:veio|compareceu|esteve aqui|apareceu)(?: aqui| na clinica| no studio| no estudio)?$/.test(t) && !/\bevoluc\w*/.test(t)) {
-    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|qual|teve|tem|apareceu|na|no|clinica|studio|estudio)\b/g) };
+  if (/\bultima vez\b|\b(?:ultim[oa]) (?:sessao|consulta|atendimento|visita|aula)\b|\bquando (?:a |o )?(?:[a-z]+ )*(?:veio|compareceu|esteve aqui) (?:(?:pela )?ultima|por ultimo)\b|^quando (?:foi (?:que )?)?(?:[a-z]+ )+(?:veio|compareceu|esteve aqui|apareceu)(?: aqui| na clinica| no studio| no estudio)?$/.test(t) && !/\bevoluc\w*/.test(t)) {
+    return { tipo: "ultima_visita", nome: nome(/\b(quando|foi|ultim[oa]|vez|que|veio|vieram|compareceu|esteve|aqui|sessao|consulta|atendimento|visita|aula|pela|por|qual|teve|tem|apareceu|na|no|clinica|studio|estudio|pilates|fisioterapia|fisio|rpg)\b/g) };
   }
   // "escrever evolução da Alice", "nova evolução para o Joaquim": abre a aba Evoluções (nada é gravado);
   // antes mostrava a última evolução de um paciente chamado "escrever alice"
