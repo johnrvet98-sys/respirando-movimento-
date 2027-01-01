@@ -1087,7 +1087,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
     // "débitos da Ana", "dívida do Joaquim", "a Ana tem débito?", "o Joaquim tem alguma dívida com a clínica?": aba
-    // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" continua listando todos.
+    // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" lista todos (regra mais abaixo).
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem (?:algum |alguma |algo |)(?:debitos?|dividas?|pendencias? financeiras?|valor(?:es)? em aberto|contas? em aberto|pagamentos? pendentes?|pagamentos? em aberto)(?: (?:com a clinica|na clinica|pendentes?|em aberto|pra pagar|para pagar))?$/.exec(semPrefixo)?.[1]
     // "plano da Ana", "qual o plano do Joaquim?", "contrato da Ana", "qual plano a Ana tem?": aba Financeiro da paciente
     // (antes "não entendi"). "Plano de tratamento/exercícios da Ana" usa "de" e segue para as abas clínicas.

@@ -1113,7 +1113,8 @@ describe("vistoria 25/12 10h: 'como está a agenda amanhã', semana e débitos",
     ["Agenda amanhã à tarde", { tipo: "agenda", data: "2026-12-13", turno: "tarde" }],
     ["Como está a semana?", { tipo: "agenda", data: "2026-12-12" }],
     ["Como fica a semana que vem?", { tipo: "agenda", data: "2026-12-14", ate: "2026-12-19" }],
-    ["Débitos da Ana", { tipo: "fin_nao_pagou" }],
+    // desde 01/01 6h abre o Financeiro da paciente, como "quanto a Ana deve?"
+    ["Débitos da Ana", { tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" }],
     ["Dívidas", { tipo: "fin_nao_pagou" }],
     ["Agendar Ana amanhã", { tipo: "agendar", nome: "ana", data: "2026-12-13" }],
     ["Agende amanhã às 9", { tipo: "agendar", nome: "", hora: "09:00" }],
@@ -1389,7 +1390,7 @@ describe("Respira — vistoria 25/12 20h", () => {
   it.each([
     ["Quem pagou hoje?", "fin_recebido"],
     ["Ana não pagou", "fin_nao_pagou"],
-    ["Débitos da Ana", "fin_nao_pagou"],
+    ["Débitos da Ana", "abrir_aba_paciente"], // desde 01/01 6h: Financeiro da paciente
     ["Ana pagou 100 no débito", "pagamento"],
   ])("%s continua como antes", (frase, tipo) => {
     expect(interpretar(frase).tipo).toBe(tipo);
