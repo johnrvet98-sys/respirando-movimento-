@@ -1533,8 +1533,6 @@ export const EXEMPLOS = [
   "Gera o relatório financeiro",
   "Previsão de faturamento",
   "Sessões concluídas hoje",
-  "Pacientes sem telefone",
-  "Mudar o status do lead Ana para agendado",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
@@ -1656,6 +1654,8 @@ export const EXEMPLOS = [
   "Mudar o número da Ana para 31 99999-0000",
   "Qual o plano da Ana?",
   "Quantos anos tem a Ana?",
+  "Pacientes sem telefone",
+  "Mudar o status do lead Ana para agendado",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
