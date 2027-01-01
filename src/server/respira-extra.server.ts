@@ -569,7 +569,26 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const inat = inativos.error ? null : inativos.count ?? 0;
       return {
         texto: `👥 ${n} paciente${n === 1 ? "" : "s"} ativo${n === 1 ? "" : "s"} na clínica.${inat ? `\n• Cadastros inativos: ${inat}` : ""}`,
-        sugestoes: ["Pacientes novos este mês", "Pacientes sumidos"],
+        sugestoes: ["Pacientes novos este mês", "Pacientes sumidos", "Pacientes sem telefone"],
+      };
+    }
+    case "sem_telefone": {
+      // só leitura: cadastros ativos sem telefone (não recebem lembretes de WhatsApp); botões levam à ficha para completar
+      const { data, error, count } = await db
+        .from("pacientes")
+        .select("id, nome", { count: "exact" })
+        .eq("ativo", true)
+        .or("telefone_e164.is.null,telefone_e164.eq.")
+        .order("nome")
+        .limit(30);
+      if (error) return { texto: "Não consegui consultar os cadastros agora. Tente de novo em instantes.", sugestoes: [] };
+      const lista = (data ?? []) as { id: string; nome: string }[];
+      const total = count ?? lista.length;
+      if (!lista.length) return { texto: "Todos os pacientes ativos têm telefone cadastrado. 👏", sugestoes: ["Quantos pacientes ativos?"] };
+      return {
+        texto: `📵 Pacientes ativos sem telefone (${total}) – não recebem lembretes de WhatsApp:\n${lista.map((p) => `• ${p.nome}`).join("\n")}${total > lista.length ? `\n• … e mais ${total - lista.length}` : ""}`,
+        sugestoes: lista.slice(0, 2).map((p) => `Atualizar telefone de ${p.nome}`),
+        links: lista.slice(0, 3).map((p) => fichaLink(p)),
       };
     }
     case "pacientes_novos": {

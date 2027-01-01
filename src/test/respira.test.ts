@@ -3451,3 +3451,33 @@ describe("sessões realizadas e previsão de receita (vistoria 01/01 1h)", () =>
     expect(em1(frase)).toMatchObject(esperado);
   });
 });
+
+describe("vistoria 01/01 2h: pacientes sem telefone e status do lead", () => {
+  it.each([
+    ["Pacientes sem telefone", { tipo: "sem_telefone" }],
+    ["quem não tem telefone?", { tipo: "sem_telefone" }],
+    ["quem não tem telefone cadastrado", { tipo: "sem_telefone" }],
+    ["alunos sem whatsapp", { tipo: "sem_telefone" }],
+    ["quais pacientes não tem celular", { tipo: "sem_telefone" }],
+    ["mudar status do lead João para agendado", { tipo: "mover_lead", nome: "joao", etapa: "agendado" }],
+    ["trocar a etapa da lead Ana pra perdido", { tipo: "mover_lead", nome: "ana", etapa: "perdido" }],
+    // continuam iguais
+    ["telefone da Maria", { tipo: "telefone", nome: "maria" }],
+    ["Atualizar telefone de Maria Silva", { tipo: "atualizar_telefone", nome: "maria silva", telefone: null }],
+    ["passa o lead Ana para agendado", { tipo: "mover_lead", nome: "ana", etapa: "agendado" }],
+    ["mudar Ana pra sexta", { tipo: "remarcar", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("pacientes sem telefone só lista (sem ações)", async () => {
+    const consulta = { eq: () => consulta, or: () => consulta, order: () => consulta, limit: async () => ({ data: [{ id: "p1", nome: "Ana Souza" }], count: 1, error: null }) };
+    const ctx = { supabase: { from: () => ({ select: () => consulta }) }, userId: "u1" };
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx, i: { tipo: "sem_telefone" }, texto: "Pacientes sem telefone", acoes, hoje: "2027-01-01", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("sem telefone (1)");
+    expect(r?.texto).toContain("Ana Souza");
+    expect(r?.sugestoes).toContain("Atualizar telefone de Ana Souza");
+    expect(acoes).toHaveLength(0);
+  });
+});

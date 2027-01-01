@@ -45,6 +45,7 @@ export type Intencao =
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
+  | { tipo: "sem_telefone" }
   | { tipo: "cadastrar_paciente"; nome?: string }
   | { tipo: "feriados"; data: string; ate: string; limite?: number }
   | { tipo: "agradecimento" }
@@ -1041,7 +1042,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "passa o lead Ana para agendado", "marca o lead Ana como perdido", "põe o lead Joaquim em avaliação": com a palavra
   // "lead" é sempre mudar a etapa no CRM (com Confirmar). Antes "passa" virava REMARCAR a Ana e "marca ... como perdido"
   // abria o cartão de AGENDAR o paciente "ana perdido".
-  const leadEtapa = /^(?:(?:pass(?:ar|e|a)|marc(?:ar|e|a)|mov(?:er|e|a)|mud(?:ar|e|a)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)|p(?:or|oe|onha)|joga|jogue|jogar) )?(?:o |a )?lead (?:d[oa] )?([a-z][a-z ]*?) (?:para|pra|como|em|na etapa|na coluna) (?:a |o |etapa |coluna )?([a-z][a-z ]*)$/.exec(semPrefixo);
+  // "mudar o status do lead João para agendado", "trocar a etapa da lead Ana pra perdido": idem (antes abria o cartão de
+  // AGENDAR o paciente "mudar status joao").
+  const leadEtapa = /^(?:(?:pass(?:ar|e|a)|marc(?:ar|e|a)|mov(?:er|e|a)|mud(?:ar|e|a)|troc(?:ar|a)|troque|alter(?:ar|a|e)|atualiz(?:ar|a|e)|lev(?:ar|e|a)|coloc(?:ar|a)|coloque|bot(?:ar|a|e)|p(?:or|oe|onha)|joga|jogue|jogar) )?(?:(?:o |a )?(?:status|etapa|situacao|fase|coluna) d[oa] )?(?:o |a )?lead (?:d[oa] )?([a-z][a-z ]*?) (?:para|pra|como|em|na etapa|na coluna) (?:a |o |etapa |coluna )?([a-z][a-z ]*)$/.exec(semPrefixo);
   if (leadEtapa && !extrairHora(t) && !/\b(?:hoje|amanha|ontem|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(leadEtapa[2])) {
     const nomeLead = limparNome(leadEtapa[1], []);
     if (nomeLead) return { tipo: "mover_lead", nome: nomeLead, etapa: leadEtapa[2].trim() };
@@ -1530,6 +1533,8 @@ export const EXEMPLOS = [
   "Gera o relatório financeiro",
   "Previsão de faturamento",
   "Sessões concluídas hoje",
+  "Pacientes sem telefone",
+  "Mudar o status do lead Ana para agendado",
   "Agenda de hoje",
   "Agenda de amanhã com Gabriel",
   "Agenda de amanhã à tarde",
@@ -1781,6 +1786,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
   if (/^(?:(?:me )?mostr(?:a|e|ar) (?:os |as )?|(?:quero )?ver (?:os |as )?)?(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b|^(?:(?:o )?total|(?:o )?numero|quantidade) de (?:pacientes|alunos|alunas|cadastros)(?: (?:cadastrad[oa]s|da clinica|no sistema|ao todo))?$|^quant[oa]s (?:pacientes|alunos|alunas|cadastros) (?:cadastrad[oa]s|no sistema|ao todo|na clinica)$/.test(t)
     && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
+
+  // "pacientes sem telefone", "quem não tem telefone?", "alunos sem whatsapp cadastrado": lista os cadastros ativos sem
+  // telefone (só leitura). Antes abriam o cartão de telefone de uma paciente "sem" ou "quem nao".
+  if (/^(?:(?:me )?mostr(?:a|e|ar) |(?:quero )?ver |lista(?:r)? (?:de |dos |das )?)?(?:(?:os |as )?(?:pacientes|alunos|alunas|cadastros|fichas)(?: ativ[oa]s)? (?:sem|que nao tem|que estao sem|que tao sem)|quem (?:nao tem|esta sem|ta sem)|quais (?:pacientes|alunos|cadastros) (?:nao tem|estao sem))(?: (?:o |um |nenhum ))?(?: ?(?:telefone|celular|numero|whatsapp|whats|zap|contato))(?: (?:cadastrad[oa]|preenchid[oa]|no cadastro))?$/.test(t)) return { tipo: "sem_telefone" };
 
   // "pacientes novos esse mês", "quem começou essa semana?", "cadastros novos": pacientes cadastrados no período
   // (só leitura; antes "não entendi"). Sem período: o mês atual.
