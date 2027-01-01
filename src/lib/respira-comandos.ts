@@ -187,6 +187,12 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   if (/^(?:(?:quais |quantos |quantas |tem |ver |mostrar |mostra |me mostra |me mostre |abrir |abre )(?:sao )?(?:os |as |meus |minhas |nossos |nossas )?)?(?:leads?|contatos? do crm|negociac(?:ao|oes)|oportunidades?)(?: (?:que )?(?:estao |tenho |temos |tem |ha )?)?(?:em aberto|abert[oa]s?|ativ[oa]s?|em andamento|no funil)(?: (?:no|do) crm)?$/.test(pedido)) {
     return { tipo: "navegar", pagina: "crm" };
   }
+  // "funil do CRM", "leads perdidos", "leads convertidos", "quem virou paciente?", "taxa de conversão dos leads":
+  // abre o CRM (antes "não entendi"). Só navega.
+  if (new RegExp(`^${prefixoVer}(?:(?:o )?(?:funil|pipeline)(?: (?:do crm|de vendas|dos leads))?|(?:os )?leads? (?:perdidos?|ganhos?|convertidos?|fechados?|que (?:fecharam|viraram pacientes?))|(?:a )?taxa de conversao(?: (?:do crm|dos leads|de leads))?)$`).test(pedido)
+    || /^quem (?:ja )?(?:virou|viraram) paciente(?:s)?(?: (?:do crm|dos leads))?$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "crm" };
+  }
   // "lançar despesa de 200 aluguel", "registrar gasto com material", "pagar conta de luz", "paguei o aluguel":
   // também só abre a aba Despesas (antes "não entendi"); a Respira não lança nada sozinha
   // "lança/anota/coloca/bota uma despesa de 50 de luz", "anota um gasto de 40" (fala do dia a dia) também (antes "não entendi")
@@ -1150,6 +1156,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "fazer avaliação do Joaquim", "nova avaliação da Ana", "avaliar a Ana", "reavaliar o Joaquim": abre as Fichas de
   // avaliação do paciente (só abre; antes "não entendi"). "Evoluir a Ana": abre as Evoluções (antes "não entendi").
   const avaliar = /^(?:fazer|faca|faz|nova|novo|criar|crie|iniciar|inicie|comecar|preencher|preencha|registrar|registre|lancar|lance)(?: uma| a)?(?: nova)? (?:avaliacao|reavaliacao|ficha de avaliacao)(?: inicial| fisioterapeutica| postural| funcional)? (?:d[aoe]|para|pra|pro|n[ao]) (?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1]
+    // "avaliação nova da Ana", "reavaliação do Joaquim": também (antes "não entendi")
+    ?? /^(?:uma )?(?:avaliacao|reavaliacao) (?:nova |inicial )?(?:d[aoe]|para|pra|pro) (?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1]
     ?? /^(?:avaliar|avalie|avalia|reavaliar|reavalie|reavalia) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1];
   const evoluir = /^(?:evoluir|evolua|evolui) (?:a |o )?(?:paciente )?([a-z][a-z ]+)$/.exec(semPrefixo)?.[1];
   const abaClinica = avaliar ?? evoluir;
@@ -1711,6 +1719,8 @@ export const EXEMPLOS = [
   "Quem tem pilates hoje?",
   "Presença da Ana",
   "Histórico de pagamentos da Ana",
+  "Pagamento da Ana 200 pix",
+  "Funil do CRM",
 ];
 
 const PALAVRAS_EXEMPLO = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "na", "no", "pra", "para", "com", "que", "um", "uma", "me", "eu", "voce", "quem", "qual", "quais", "esta", "ta", "alice", "silva", "joaquim", "vilela", "pedro", "ana"]);
@@ -1981,7 +1991,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     // "lança 150 da Ana no pix", "anota 80 reais do João", "a Ana acertou 200 no cartão", "a Ana fez um pix de 150",
     // "caiu o pix da Ana de 150": também registra pagamento com Confirmar (antes "não entendi")
     || /^(?:lanc\w*|anot\w*|registr\w*) (?:r )?\d{1,5}(?:[., ]\d{1,2})? (?:(?:reais|real) )?(?:da|do|de)\b/.test(t)
-    || /\bacert(?:ou|aram) (?:(?:mais|uns|com a gente|comigo) )?(?:r )?\d+(?![\dh:])|\bfez (?:um )?pix\b.*\d|\bcaiu (?:o )?pix\b.*\d/.test(t)) {
+    || /\bacert(?:ou|aram) (?:(?:mais|uns|com a gente|comigo) )?(?:r )?\d+(?![\dh:])|\bfez (?:um )?pix\b.*\d|\bcaiu (?:o )?pix\b.*\d/.test(t)
+    // "pagamento da Ana 200 pix", "pagamento do Joaquim de 150 no cartão": também (antes "não entendi")
+    || /^(?:o |um )?pagamento (?:d[aoe]) [a-z][a-z ]*?(?: de)? (?:r )?\d{1,5}(?:[., ]\d{1,2})?\b/.test(t)) {
     // valor lido do texto original para manter os centavos ("R$ 80,50")
     const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;

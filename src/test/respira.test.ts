@@ -3662,3 +3662,28 @@ describe("vistoria 01/01 9h: presença da Ana, histórico de pagamentos/evoluç�
     expect(/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(src)).toBe(false);
   });
 });
+
+describe("vistoria 01/01 10h: pagamento da Ana 200 pix, funil do CRM, avaliação nova da Ana", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-01", { servicos: ["Pilates", "Fisioterapia"], profissionais: ["João"] });
+  it.each([
+    ["Pagamento da Ana 200 pix", { tipo: "pagamento", nome: "ana", valor: 200, forma: "pix" }],
+    ["Pagamento do Joaquim de 150 no cartão", { tipo: "pagamento", nome: "joaquim", valor: 150 }],
+    ["Pagamento da Ana Souza 80,50 dinheiro", { tipo: "pagamento", nome: "ana souza", valor: 80.5, forma: "dinheiro" }],
+    ["Funil do CRM", { tipo: "navegar", pagina: "crm" }],
+    ["Leads perdidos", { tipo: "navegar", pagina: "crm" }],
+    ["Leads convertidos", { tipo: "navegar", pagina: "crm" }],
+    ["Quem virou paciente?", { tipo: "navegar", pagina: "crm" }],
+    ["Taxa de conversão dos leads", { tipo: "navegar", pagina: "crm" }],
+    ["Avaliação nova da Ana", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" }],
+    ["Reavaliação do Joaquim", { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joaquim" }],
+  ])("%s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("continua igual: pagamento da Ana (sem valor), registrar pagamento, leads em aberto", () => {
+    expect(ler("Pagamento da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" });
+    expect(ler("Registrar pagamento da Ana 100")).toMatchObject({ tipo: "pagamento", nome: "ana", valor: 100 });
+    expect(ler("Leads em aberto")).toMatchObject({ tipo: "navegar", pagina: "crm" });
+    expect(ler("Nova avaliação da Ana")).toMatchObject({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" });
+  });
+});
