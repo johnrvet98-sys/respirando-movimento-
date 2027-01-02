@@ -4437,3 +4437,30 @@ describe("vistoria 02/01 15h: 'onde encaixo alguém?', 'preciso encaixar...', 'p
     expect(interpretar("Manda mensagem pra Maria: oi")).toEqual({ tipo: "mensagem", nome: "maria", texto: "oi" });
   });
 });
+
+describe("vistoria 02/01 16h: despesas 'desta semana' e créditos da paciente", () => {
+  it.each([
+    "Despesas desta semana",
+    "Despesas dessa semana",
+    "Gastos nesta semana",
+    "Quanto gastei nesta semana?",
+    "Quanto gastamos nessa semana",
+    "Total de despesas desta semana",
+    "Contas a pagar dessa semana",
+  ])("'%s' abre as Despesas (antes 'não entendi')", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "despesas" });
+  });
+  it.each([
+    ["Quantos créditos a Ana tem?", "ana"],
+    ["Quantos créditos de pilates o João ainda tem", "joao"],
+    ["Quantas aulas a Ana tem sobrando?", "ana"],
+  ])("'%s' abre a aba Financeiro da paciente (antes 'não entendi' ou agenda de hoje)", (texto, nome) => {
+    expect(interpretar(texto)).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome });
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Quantas sessões a Ana ainda tem?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+    expect(interpretar("A Ana tem aula sobrando?")).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome: "ana" });
+    expect(interpretar("Despesas deste mês")).toEqual({ tipo: "navegar", pagina: "despesas" });
+    expect(interpretar("Quantas aulas tem amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
+  });
+});

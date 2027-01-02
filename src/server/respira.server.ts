@@ -430,7 +430,8 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       if (!lista.length) return { texto: `${a.um.nome} não tem atendimentos marcados a partir de hoje.`, sugestoes: [`Agendar ${a.um.nome}`, `Quando ${a.um.nome} veio pela última vez?`, `Pacote de ${a.um.nome}`] };
       const total = lista.length === 1 ? "1 atendimento marcado" : `${lista.length} atendimentos marcados`;
       const resto = lista.length > 6 ? `\n… e mais ${lista.length - 6}. Veja todos na ficha.` : "";
-      return { texto: `${a.um.nome} tem ${total} a partir de hoje:\n${linhasAgenda(lista.slice(0, 6), true)}${resto}`, sugestoes: lista.length > 6 ? [`Abrir ficha de ${a.um.nome}`] : [] };
+      // "Pacote de X" fica sempre à mão: quem pergunta "quantas sessões a Ana tem?" muitas vezes quer o saldo do pacote
+      return { texto: `${a.um.nome} tem ${total} a partir de hoje:\n${linhasAgenda(lista.slice(0, 6), true)}${resto}`, sugestoes: [...(lista.length > 6 ? [`Abrir ficha de ${a.um.nome}`] : []), `Pacote de ${a.um.nome}`] };
     }
 
     case "agendar": {

@@ -162,12 +162,12 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // "despesas do mês", "contas a pagar", "quanto gastei esse mês?", "lançar despesa": aba Despesas do Financeiro;
   // "lucro do mês", "relatório financeiro", "saldo do mês", "ticket médio": aba Relatório; "mensalidades": aba
   // Mensalidades (antes tudo caía em "não entendi"). Só navega; nada é lançado pela Respira.
-  if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|este|esse|essa|esta) (?:mes|semana))?)$/.test(pedido)) {
+  if (/^(?:(?:quais (?:sao |foram )?|qual (?:e |foi )?)?(?:ver |abrir |abra |mostrar |mostre |mostra |me mostra |me mostre |lancar |lance |registrar |registre |cadastrar |nova |novas |uma )?(?:as |os |minhas |nossas )?(?:despesas?|gastos?|saidas|contas a pagar|contas para pagar|contas pra pagar)(?: (?:d[oa]|deste|desse|desta|dessa|neste|nesse|nesta|nessa|este|esse|esta|essa|no|na) (?:mes|semana|clinica))?(?: (?:da|na) clinica)?|quanto (?:eu )?(?:gastei|gastamos|gastou|a clinica gastou|saiu|sairam|paguei de despesas?|pagamos de despesas?|paguei de contas|pagamos de contas)(?: (?:n[oa]|neste|nesse|nesta|nessa|este|esse|essa|esta|desta|dessa) (?:mes|semana))?)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   // "total de despesas", "qual o total das despesas do mês?", "valor das despesas", "total gasto esse mês": aba
   // Despesas, que mostra os totais (antes "não entendi")
-  if (/^(?:(?:qual (?:e |foi )?|quanto (?:e|foi|deu) )?(?:o )?(?:total|valor|soma)(?: total)? (?:de |das |dos )?(?:despesas?|gastos?|saidas|contas a pagar)|(?:o )?total gasto)(?: (?:d[oa]|deste|desse|neste|nesse|este|esse|essa|esta|no|na) (?:mes|semana|clinica))?$/.test(pedido)) {
+  if (/^(?:(?:qual (?:e |foi )?|quanto (?:e|foi|deu) )?(?:o )?(?:total|valor|soma)(?: total)? (?:de |das |dos )?(?:despesas?|gastos?|saidas|contas a pagar)|(?:o )?total gasto)(?: (?:d[oa]|deste|desse|desta|dessa|neste|nesse|nesta|nessa|este|esse|essa|esta|no|na) (?:mes|semana|clinica))?$/.test(pedido)) {
     return { tipo: "navegar", pagina: "despesas" };
   }
   // "despesas de novembro", "gastos do mês passado", "quanto gastei em outubro?", "qual o total de despesas de dezembro?":
@@ -1322,6 +1322,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "débitos da Ana", "dívida do Joaquim", "a Ana tem débito?", "o Joaquim tem alguma dívida com a clínica?": aba
     // Financeiro da paciente (antes listava todos que não pagaram). "Quem tem débito?" lista todos (regra mais abaixo).
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem (?:algum |alguma |algo |)(?:debitos?|dividas?|creditos?(?: (?:de aulas?|de sessoes?|sobrando))?|saldo(?: de aulas?| de sessoes?)?|aulas? sobrando|sessoes? sobrando|pendencias? financeiras?|valor(?:es)? em aberto|contas? em aberto|pagamentos? pendentes?|pagamentos? em aberto)(?: (?:com a clinica|na clinica|pendentes?|em aberto|pra pagar|para pagar))?$/.exec(semPrefixo)?.[1]
+    // "quantos créditos a Ana tem?", "quantas aulas a Ana tem sobrando?": crédito/sobra é do pacote, então aba Financeiro
+    // da paciente, igual a "a Ana tem aula sobrando?" (antes "não entendi" ou a agenda de hoje). "Quantas sessões a Ana
+    // ainda tem?" continua mostrando os próximos atendimentos.
+    ?? /^quant[oa]s creditos(?: de (?:aulas?|sessoes?|pilates|fisioterapia))? (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:tem|possui)(?: sobrando| no pacote| no plano)?$/.exec(semPrefixo)?.[1]
+    ?? /^quant[oa]s (?:sessoes|aulas)(?: de (?:pilates|fisioterapia|rpg))? (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?tem sobrando(?: no pacote| no plano)?$/.exec(semPrefixo)?.[1]
     // "plano da Ana", "qual o plano do Joaquim?", "contrato da Ana", "qual plano a Ana tem?": aba Financeiro da paciente
     // (antes "não entendi"). "Plano de tratamento/exercícios da Ana" usa "de" e segue para as abas clínicas.
     ?? /^(?:(?:qual|quais) (?:e |sao )?)?(?:o |os )?(?:planos?|contratos?) d[ao]s? (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
