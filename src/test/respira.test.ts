@@ -2689,11 +2689,11 @@ describe("vistoria 30/12 20h: recibo e relatório com verbo do dia a dia, 'me mo
 
 describe("vistoria 30/12 21h: encaixe com hora, 'quem preciso ligar?', 'quanto vou receber?'", () => {
   it.each([
-    ["consigo encaixar alguém às 15h?", "tarde"],
-    ["tem como encaixar alguém às 10h?", "manha"],
-    ["posso encaixar alguém 19h?", "noite"],
-  ])("%s pergunta pelos livres do turno da hora", (texto, turno) => {
-    expect(interpretar(texto)).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null, turno });
+    ["consigo encaixar alguém às 15h?", "tarde", "15:00"],
+    ["tem como encaixar alguém às 10h?", "manha", "10:00"],
+    ["posso encaixar alguém 19h?", "noite", "19:00"],
+  ])("%s pergunta pelos livres do turno da hora", (texto, turno, hora) => {
+    expect(interpretar(texto)).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null, turno, hora });
   });
   it("encaixe sem hora continua mostrando o dia; 'posso encaixar alguém hoje?' também", () => {
     expect(interpretar("tem encaixe hoje?")).toEqual({ tipo: "livres", data: hoje, profissional: null, servico: null });
@@ -4273,5 +4273,31 @@ describe("Respira acha o paciente pelo apelido", () => {
     expect((await acharPaciente(ctx, "cida")).um?.id).toBe("2");
     expect((await acharPaciente(ctx, "zenaide")).um?.id).toBe("3");
     expect((await acharPaciente(ctx, "rogerio")).um).toBeUndefined();
+  });
+});
+
+describe("vistoria 02/01 10h: dia mais cheio, férias da profissional e vaga numa hora", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-04", { servicos: ["Pilates"], profissionais: ["Juliana", "Carla"] });
+  it.each([
+    ["qual dia é mais cheio?", { tipo: "agenda", pico: true, data: "2026-12-06", ate: "2027-01-04" }],
+    ["que dia da semana tem mais gente?", { tipo: "agenda", pico: true }],
+    ["qual horário costuma ser mais movimentado?", { tipo: "agenda", pico: true }],
+    ["qual dia é mais cheio da Juliana?", { tipo: "agenda", pico: true, profissional: "Juliana" }],
+    ["a Juliana está de férias semana que vem", { tipo: "bloquear_agenda", profissional: "Juliana" }],
+    ["a Carla vai tirar folga sexta", { tipo: "bloquear_agenda", profissional: "Carla", data: "2027-01-08" }],
+    ["a Juliana vai folgar amanhã", { tipo: "bloquear_agenda", profissional: "Juliana", data: "2027-01-05" }],
+    ["a Carla entrou de licença", { tipo: "bloquear_agenda", profissional: "Carla" }],
+    ["tenho vaga amanhã às 15h?", { tipo: "livres", data: "2027-01-05", hora: "15:00" }],
+    ["tem vaga amanhã às 3 da tarde?", { tipo: "livres", data: "2027-01-05", hora: "15:00" }],
+    ["tem vaga às 14:30 hoje?", { tipo: "livres", data: "2027-01-04", hora: "14:30" }],
+    ["sobrou horário hoje às 18h?", { tipo: "livres", data: "2027-01-04", hora: "18:00" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+  it("sem hora continua igual; paciente de férias não vira ausência de profissional", () => {
+    expect(ler("horários livres amanhã")).toEqual({ tipo: "livres", data: "2027-01-05", profissional: null, servico: null });
+    expect(ler("tem vaga amanhã de manhã?")).toEqual({ tipo: "livres", data: "2027-01-05", profissional: null, servico: null, turno: "manha" });
+    expect(ler("vou folgar sexta")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-08" });
+    expect(ler("a Ana vai faltar amanhã")).toMatchObject({ tipo: "cancelar", nome: "ana" });
   });
 });

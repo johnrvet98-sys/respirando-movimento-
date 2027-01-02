@@ -12,7 +12,7 @@ export type Intencao =
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
   | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true; servico?: string; pico?: true }
-  | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno }
+  | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno; hora?: string }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
   | { tipo: "agendar_serie"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; semanas: number }
@@ -1116,7 +1116,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const profPico = acharNaLista(n, ctx.profissionais);
     if (profPico) { const pn = norm(profPico).split(" ")[0]; resto = resto.replace(new RegExp(` (?:d[aeo]|com|pr[ao]|para) ${pn}(?: [a-z]+)?$`), ""); }
     resto = resto.replace(/ (?:d[aeo]|na|no|nessa|nesta|nesse|neste) (?:agenda|clinica)$/, "").replace(/ (?:d[aeo]|na|no|nessa|nesta|essa|esta)$/, "");
-    if (/^(?:e )?(?:(?:qual|quais) (?:e |sao |foi |foram )?)?(?:o |a |os |as )?(?:horarios?|dias?(?: d[ae] semana)?|turnos?|periodos?) (?:de pico|de maior movimento|de mais movimento|com mais (?:atendimentos|pacientes|gente|movimento)|mais (?:cheio|movimentado|lotado|procurado|concorrido|ocupado|agitado)s?)$/.test(resto)) {
+    // "qual dia é mais cheio?", "que dia da semana tem mais gente?", "qual horário costuma ser mais movimentado?"
+    // também (antes buscava a paciente "mais cheio" ou "não entendi")
+    if (/^(?:e )?(?:(?:qual|quais|que) (?:e |sao |foi |foram )?)?(?:o |a |os |as )?(?:horarios?|dias?(?: d[ae] semana)?|turnos?|periodos?) (?:(?:e|sao|fica|ficam|costuma ser|costumam ser|esta|ta) )?(?:de pico|de maior movimento|de mais movimento|(?:com|que tem|tem) mais (?:atendimentos|pacientes|gente|movimento|agendamentos)|mais (?:cheio|movimentado|lotado|procurado|concorrido|ocupado|agitado)s?)$/.test(resto)) {
       const prof = profPico;
       if (d?.semana) {
         const base = entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx);
@@ -1140,6 +1142,12 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     return { tipo: "agenda", data: hoje, ate: hoje, profissional: acharNaLista(n, ctx.profissionais), proximo: true };
   }
   const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
+  // "tenho vaga amanhã às 15h?", "tem horário livre sexta às 9h?": horários livres com a hora pedida, para a resposta
+  // dizer se aquele horário está livre (antes ignorava a hora e listava o dia todo). Só com marcador claro de hora.
+  if (r.tipo === "livres") {
+    const h = extrairHora(norm(texto));
+    if (h && /:|\dh\b|\bh\b|hora|manha|tarde|noite|meia|^as /.test(h.trecho)) return { ...r, hora: h.hora };
+  }
   // turno só filtra a agenda quando não há hora exata ("agenda de amanhã à tarde" mostra só a tarde)
   if ((r.tipo === "agenda" && !r.hora) || r.tipo === "livres") {
     const turno = extrairTurno(norm(texto));
@@ -1582,6 +1590,12 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     ? mesCitado(t, hoje) : null;
   if (comoFoiMes) return { tipo: "agenda", data: comoFoiMes.data, ate: comoFoiMes.ate, profissional: null };
   const extra = comandoInterno(texto, t, hoje) ?? entenderExtra(texto, t, hoje, ctx);
+  // "a Juliana vai folgar amanhã", "férias da Carla", "bloquear a agenda da Juliana sexta" com o nome de uma profissional
+  // cadastrada: a resposta fala dela e oferece a agenda dela (antes o nome se perdia e a sugestão era a agenda geral)
+  if (extra?.tipo === "bloquear_agenda" && !extra.profissional) {
+    const prof = acharNaLista(t, ctx.profissionais, "");
+    if (prof) return { ...extra, profissional: prof };
+  }
   if (extra) return extra;
   const data = extrairData(t, hoje);
   const hora = extrairHora(data ? t.replace(data.trecho, " ") : t);
@@ -1670,7 +1684,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // horários livres (antes "não entendi"). Só com dia/turno depois; "quais horários tem a Ana?" não entra aqui.
     // "sobrou horário hoje?", "ainda resta vaga amanhã?", "sobra algum horário sexta à tarde?": horários livres
     // (antes "não entendi")
-    || /^(?:e )?(?:ainda )?(?:sobrou|sobra|sobram|sobraram|resta|restou|restam) (?:algum |alguma |um |uma )?(?:horarios?|vagas?|espacos?)(?: (?:livres?|vag[oa]s?))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|com|d[ao]|\d{1,2}\/\d{1,2}|[a-z]+))*$/.test(t)
+    || /^(?:e )?(?:ainda )?(?:sobrou|sobra|sobram|sobraram|resta|restou|restam) (?:algum |alguma |um |uma )?(?:horarios?|vagas?|espacos?)(?: (?:livres?|vag[oa]s?))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|com|d[ao]|\d{1,2}\/\d{1,2}|\d{1,2}(?::\d{2}|h)?|[a-z]+))*$/.test(t)
     || /^(?:quais|que) (?:os |as )?horarios (?:ainda )?(?:tem|temos|tenho|ha|sobram|sobrando|restam|sobrou)(?: (?:disponiveis|livres|vagos|abertos|ainda))?(?: (?:pra|para|na|no|de|em|nesta|nessa|esta|essa|a|à|e|dia|semana|feira|hoje|amanha|depois|segunda|terca|quarta|quinta|sexta|sabado|manha|tarde|noite|cedo|\d{1,2}\/\d{1,2}))*$/.test(t)) {
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
@@ -1799,6 +1813,8 @@ export const EXEMPLOS = [
   "Agenda do carnaval",
   "Quem faltou no Natal?",
   "Horários livres na sexta",
+  "Tenho vaga amanhã às 15h?",
+  "Qual dia é mais cheio?",
   "A agenda está folgada amanhã?",
   "A Ana Silva desistiu",
   "Quem está às 17h hoje?",
@@ -2388,7 +2404,8 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "a Juliana vai faltar amanhã", "a Carla não vem sexta", "a fisio Juliana está doente hoje" com o nome de uma
   // PROFISSIONAL cadastrada: é ausência da profissional, não falta de paciente (antes abria o cartão de DESMARCAR uma
   // paciente "juliana" ou respondia "não entendi"). Responde como folga, já oferecendo a agenda dela no dia.
-  const ausente = /^(?:(?:a|o) )?(?:(?:fisio|fisioterapeuta|profissional|professora?|instrutora?|dra|dr|doutora?) )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?(?:nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir|vai atender|pode atender|vai trabalhar)|vai faltar|vai ter que faltar|precisa faltar|(?:esta|ta|ficou|vai ficar) (?:doente|de atestado|passando mal|gripad[ao])|(?:pegou|vai pegar|tem|deu) atestado)\b(?! mais\b)/.exec(t)?.[1];
+  const ausente = /^(?:(?:a|o) )?(?:(?:fisio|fisioterapeuta|profissional|professora?|instrutora?|dra|dr|doutora?) )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?(?:nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir|vai atender|pode atender|vai trabalhar)|vai faltar|vai ter que faltar|precisa faltar|(?:esta|ta|ficou|vai ficar) (?:doente|de atestado|passando mal|gripad[ao])|(?:pegou|vai pegar|tem|deu) atestado|(?:esta|ta|vai estar|vai ficar|ficou|entrou|entra|vai entrar|saiu|sai|vai sair) de (?:ferias|folga|licenca)|(?:vai tirar|tirou|tira) (?:ferias|folga|licenca)|vai folgar)\b(?! mais\b)/.exec(t)?.[1];
+  // "a Juliana está de férias semana que vem", "a Carla vai tirar folga sexta", "a Juliana vai folgar amanhã": idem
   if (ausente) {
     const quem = limparNome(ausente, [data?.trecho ?? ""]);
     const prof = quem ? ctx.profissionais.find((p) => norm(p) === quem || palavraChave(p) === quem || norm(p).startsWith(`${quem} `)) : undefined;

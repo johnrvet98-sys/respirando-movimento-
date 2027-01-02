@@ -25,6 +25,7 @@ export const norm = (s: string | null | undefined) =>
   (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 export const dataLocal = (iso: string) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(new Date(iso));
 export const diaSemana = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, weekday: "long" }).format(new Date(iso));
+const minutosDaHora = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
 
 export type Entrada = Record<string, string | boolean | undefined>;
 
@@ -393,6 +394,20 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       // "amanhã tá cheio?": além dos livres, um botão para ver quem já está marcado no dia
       const agendaDia = `Agenda ${i.data === hoje ? "de hoje" : `do dia ${ddmm(i.data)}`}`;
       const temOutroTurno = !!i.turno && Object.values(r.livres ?? {}).some((hs) => hs.length);
+      // "tenho vaga amanhã às 15h?": responde direto sobre aquela hora; se não estiver livre, os horários mais perto
+      if (i.hora) {
+        const alvo = minutosDaHora(i.hora);
+        const horaTxt = i.hora.replace(":00", "h");
+        const diaHora = i.data === hoje ? "hoje" : `${diaSemana(`${i.data}T15:00:00Z`)}, ${ddmm(i.data)}`;
+        const todos = Object.entries(r.livres ?? {}).filter(([, hs]) => hs.length);
+        const comVaga = todos.filter(([, hs]) => hs.includes(i.hora!)).map(([p]) => p.split(" ")[0]);
+        if (comVaga.length) return { texto: `Sim! ${horaTxt} de ${diaHora} está livre${todos.length > 1 || i.profissional ? ` com ${comVaga.join(", ")}` : ""}.`, sugestoes: [diaInteiro, agendaDia] };
+        const perto = todos
+          .map(([p, hs]) => [p, [...hs].sort((a, b) => Math.abs(minutosDaHora(a) - alvo) - Math.abs(minutosDaHora(b) - alvo)).slice(0, 3).sort()] as const)
+          .filter(([, hs]) => hs.length);
+        if (!perto.length) return { texto: `${horaTxt} de ${diaHora} não está livre, e não há outros horários livres nesse dia.`, sugestoes: [proximoDia] };
+        return { texto: `${horaTxt} de ${diaHora} não está livre. Horários mais perto:\n${perto.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.join(", ")}`).join("\n")}`, sugestoes: [diaInteiro, proximoDia] };
+      }
       if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: temOutroTurno ? [diaInteiro, proximoDia] : [proximoDia] };
       return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [agendaDia, proximoDia] };
     }
