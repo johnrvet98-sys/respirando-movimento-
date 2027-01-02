@@ -676,10 +676,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const lista = ((pacs ?? []) as { id: string; nome: string }[])
         .filter((p) => ultimo.has(p.id) && !futuro.has(p.id) && ultimo.get(p.id)! < corte)
         .sort((a, b) => ultimo.get(b.id)!.localeCompare(ultimo.get(a.id)!));
-      if (!lista.length) return { texto: `Nenhum paciente parado há mais de ${i.dias} dias. 👏`, sugestoes: [] };
+      // botão de outro período: lista vazia → período menor; lista longa → só os parados há mais tempo (só leitura)
+      const menor = i.dias > 15 ? 15 : i.dias > 7 ? 7 : null;
+      if (!lista.length) return { texto: `Nenhum paciente parado há mais de ${i.dias} dias. 👏`, sugestoes: menor ? [`Pacientes parados há mais de ${menor} dias`] : [] };
+      const maior = lista.length > 20 && i.dias < 180 ? Math.min(i.dias * 2, 180) : null;
       return {
         texto: `Pacientes sem atendimento há mais de ${i.dias} dias e sem nada marcado (${lista.length}):\n${lista.slice(0, 20).map((p) => `• ${p.nome} – último em ${fmtDate(ultimo.get(p.id)!)}${diasAtras(ultimo.get(p.id)!, hoje)}`).join("\n")}${lista.length > 20 ? `\n…e mais ${lista.length - 20} na lista de Pacientes` : ""}`,
-        sugestoes: lista.slice(0, 2).map((p) => `Mandar mensagem para ${p.nome}: Oi, ${primeiro(p.nome)}! Sentimos sua falta aqui na Respirando Movimento 💙 Vamos marcar um horário para continuar seu tratamento?`),
+        sugestoes: [
+          ...lista.slice(0, 2).map((p) => `Mandar mensagem para ${p.nome}: Oi, ${primeiro(p.nome)}! Sentimos sua falta aqui na Respirando Movimento 💙 Vamos marcar um horário para continuar seu tratamento?`),
+          ...(maior ? [`Pacientes parados há mais de ${maior} dias`] : []),
+        ],
         links: [{ rotulo: "Abrir Pacientes", para: "/pacientes" }],
       };
     }

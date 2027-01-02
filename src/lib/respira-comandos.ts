@@ -112,7 +112,7 @@ const NUMERO_DIGITADO = /^[+() .\d-]+$/;
 
 function comandoInterno(original: string, t: string, hoje?: string): Intencao | null {
   const pedido = t.replace(/^(?:respira )?(?:por favor )?(?:(?:voce )?pode |quero )?/, "").replace(/ por favor$/, "");
-  if (/^(?:ajuda|comandos|quais (?:sao )?(?:os )?(?:seus )?comandos|(?:mostre|listar|liste) (?:os )?comandos|o que (?:voce )?(?:pode|consegue|sabe) fazer|como (?:voce )?(?:funciona|pode (?:me )?ajudar))$/.test(pedido)) {
+  if (/^(?:ajuda|comandos|quais (?:sao )?(?:os )?(?:seus )?comandos|(?:mostre|listar|liste) (?:os )?comandos|o que (?:voce )?(?:pode|consegue|sabe) fazer|como (?:voce )?(?:funciona|pode (?:me )?ajudar)|o que (?:voce )?faz|o que (?:(?:eu )?(?:posso|consigo)|da (?:pra|para)) (?:te |lhe )?pedir|o que (?:eu )?(?:posso|consigo) (?:te )?perguntar)$/.test(pedido)) {
     return { tipo: "catalogo" };
   }
 
@@ -1376,6 +1376,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     || /^(?:(?:os|as|quais|ver|mostrar|mostra) )?(?:os |as )?(?:pacientes|alunos|alunas)(?: que (?:estao|tao|tem|teem|ficaram))? com (?:o |a |os |as )?(?:pacotes?|planos?|mensalidades?|parcelas?) (?:ja )?(?:vencid[oa]s?|atrasad[oa]s?|em atraso)$/.test(semPrefixo)) {
     return { tipo: "fin_vencidas" };
   }
+  // "o que está atrasado no financeiro?", "tem algo vencido no financeiro?", "atrasados do financeiro": mensalidades
+  // vencidas (só leitura; antes "não entendi")
+  if (/^(?:e )?(?:o )?que (?:mais )?(?:tem|esta|ta|ficou|estao|tao) (?:atrasad[oa]s?|vencid[oa]s?|em atraso) n[oa] financeiro$|^(?:tem )?(?:algo|alguma coisa|algum pagamento|alguma mensalidade) (?:atrasad[oa]|vencid[oa]|em atraso) n[oa] financeiro$|^(?:os )?(?:atrasados|vencidos) (?:do|no) financeiro$/.test(semPrefixo)) {
+    return { tipo: "fin_vencidas" };
+  }
   // "mensalidades vencendo", "pacotes vencendo", "quem tem pacote acabando?", "quem renova esse mês?": abre a aba
   // Mensalidades do Financeiro (só navegação; antes "não entendi" ou mostrava a agenda de hoje).
   // "Mensalidades vencidas/atrasadas" continuam listando as vencidas.
@@ -2410,7 +2415,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(?:pacientes?|alunos?|alunas?) (?:sem retorno|que nao (?:retornaram|voltaram))\b/.test(t)
     || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:(?:que )?(?:esta|estao|ta|tao|sao) )?parad[oa]s?\b/.test(t) || /\bsem (vir|sessao|sessoes|atendimento|consulta|aparecer)\b|\bsumi(?:d\w*|ram|u)\b|\binativos?\b|\bnao (vem|vieram|voltaram|volta|voltam|voltou|retorna|retornam|retornou|retornaram|aparece\w*)\b|\breativar\b/.test(t)
     // "pacientes que pararam de vir", "quem parou de vir?", "alunos que pararam": mesma lista (antes "não entendi")
-    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:que )?(?:pararam|parou|deixaram|deixou)(?: de (?:vir|frequentar|fazer|aparecer|vir na clinica))?$/.test(t)) {
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:que )?(?:pararam|parou|deixaram|deixou)(?: de (?:vir|frequentar|fazer|aparecer|vir na clinica))?$/.test(t)
+    // "quem some faz tempo?", "quem abandonou?", "pacientes que abandonaram o tratamento": mesma lista (antes "não entendi")
+    || /^(?:(?:quais|quem) )?(?:(?:os|as) )?(?:(?:pacientes?|alun[oa]s?) )?(?:que )?(?:some|somem|abandonou|abandonaram)(?: (?:o tratamento|a fisio(?:terapia)?|o pilates|as aulas|as sessoes))?(?: (?:faz|ha) (?:muito )?tempo| (?:faz|ha) (?:\d+|um|dois|tres|seis) (?:dias|meses|mes))?$/.test(t)) {
     const n = /\b(\d+|um|dois|tres|seis) (dias|meses|mes)\b/.exec(t);
     let dias = 30;
     if (n?.[1] && n[2]) dias = (numeroPalavra(n[1]) ?? 30) * (/mes/.test(n[2]) ? 30 : 1);

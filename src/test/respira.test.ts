@@ -4160,3 +4160,46 @@ describe("vistoria 02/01 06h: ausência de profissional e \"a Ana fez avaliaçã
     expect(em("Quem já fez avaliação?")).not.toMatchObject({ tipo: "abrir_aba_paciente" });
   });
 });
+
+describe("vistoria 02/01 07h", () => {
+  const em = (texto: string) => entenderComando(texto, "2027-01-02", { servicos: [], profissionais: ["Juliana"] });
+  it("\"quem some faz tempo?\" e \"quem abandonou?\" listam os pacientes parados (antes \"não entendi\")", () => {
+    expect(em("Quem some faz tempo?")).toEqual({ tipo: "inativos", dias: 30 });
+    expect(em("Quem abandonou?")).toEqual({ tipo: "inativos", dias: 30 });
+    expect(em("Pacientes que abandonaram o tratamento")).toEqual({ tipo: "inativos", dias: 30 });
+    expect(em("Quem some há 2 meses?")).toEqual({ tipo: "inativos", dias: 60 });
+    expect(em("Pacientes parados há mais de 15 dias")).toEqual({ tipo: "inativos", dias: 15 });
+  });
+  it("\"o que está atrasado no financeiro?\" lista as mensalidades vencidas", () => {
+    expect(em("O que está atrasado no financeiro?")).toEqual({ tipo: "fin_vencidas" });
+    expect(em("O que tem atrasado no financeiro?")).toEqual({ tipo: "fin_vencidas" });
+    expect(em("Atrasados do financeiro")).toEqual({ tipo: "fin_vencidas" });
+    expect(em("Financeiro")).toEqual({ tipo: "navegar", pagina: "financeiro" });
+  });
+  it("\"o que você faz?\" e \"o que posso te pedir?\" mostram o catálogo", () => {
+    expect(em("O que você faz?")).toEqual({ tipo: "catalogo" });
+    expect(em("O que posso te pedir?")).toEqual({ tipo: "catalogo" });
+    expect(em("O que dá pra pedir?")).toEqual({ tipo: "catalogo" });
+  });
+  const ctxInativos = (pacs: unknown[], ags: unknown[]) => {
+    const cadeia = (data: unknown[]) => { const c: Record<string, unknown> = {}; for (const k of ["select", "eq", "neq", "gte", "order"]) c[k] = () => c; c.limit = async () => ({ data, error: null }); return c; };
+    return { supabase: { from: (tab: string) => cadeia(tab === "pacientes" ? pacs : ags) }, userId: "u1" };
+  };
+  it("lista de parados vazia oferece um período menor, sem gravar nada", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: ctxInativos([], []), i: { tipo: "inativos", dias: 30 }, texto: "quem sumiu?", acoes, hoje: "2027-01-02", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("Nenhum paciente parado há mais de 30 dias");
+    expect(r?.sugestoes).toEqual(["Pacientes parados há mais de 15 dias"]);
+    expect(acoes).toHaveLength(0);
+  });
+  it("lista de parados longa oferece só os parados há mais tempo", async () => {
+    const pacs = Array.from({ length: 25 }, (_, k) => ({ id: `p${k}`, nome: `Paciente ${k}`, telefone_e164: null }));
+    const ags = pacs.map((p, k) => ({ paciente_id: p.id, inicio: `2026-10-${String(1 + k).padStart(2, "0")}T13:00:00Z`, status: "compareceu" }));
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: ctxInativos(pacs, ags), i: { tipo: "inativos", dias: 30 }, texto: "quem sumiu?", acoes, hoje: "2027-01-02", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("(25)");
+    expect(r?.sugestoes?.at(-1)).toBe("Pacientes parados há mais de 60 dias");
+    expect(em("Pacientes parados há mais de 60 dias")).toEqual({ tipo: "inativos", dias: 60 });
+    expect(acoes).toHaveLength(0);
+  });
+});
