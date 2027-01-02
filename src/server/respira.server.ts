@@ -413,7 +413,10 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         return { texto: `${horaTxt} de ${diaHora} não está livre. Horários mais perto:\n${perto.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.join(", ")}`).join("\n")}`, sugestoes: [diaInteiro, proximoDia] };
       }
       if (!entradas.length) return { texto: `Sem horários livres ${dia}.`, sugestoes: temOutroTurno ? [diaInteiro, proximoDia] : [proximoDia] };
-      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [agendaDia, proximoDia] };
+      // "onde encaixo a Ana amanhã?": atalho para agendar a Ana no primeiro horário livre (passa pelo cartão de Confirmar)
+      const [profLivre, horasLivres] = entradas[0];
+      const agendarNome = i.nome ? [`Agendar ${nomeOriginal(texto, i.nome)} dia ${ddmm(i.data)} às ${horasLivres[0]} com ${profLivre}`] : [];
+      return { texto: `Horários livres ${dia}:\n${entradas.map(([p, hs]) => `• ${p.split(" ")[0]}: ${hs.slice(0, 14).join(", ")}${hs.length > 14 ? "…" : ""}`).join("\n")}`, sugestoes: [...agendarNome, agendaDia, proximoDia] };
     }
 
     case "consultar_paciente": {

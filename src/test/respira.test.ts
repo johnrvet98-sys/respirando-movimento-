@@ -4404,3 +4404,36 @@ describe("fila do WhatsApp e aba Conexão (vistoria 02/01 14h)", () => {
     expect(interpretar("Agendar Ana amanhã às 10h")).toMatchObject({ tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "10:00" });
   });
 });
+
+describe("vistoria 02/01 15h: 'onde encaixo alguém?', 'preciso encaixar...', 'preciso mandar mensagem...'", () => {
+  it.each([
+    ["Onde encaixo alguém na segunda?", "2026-12-14"],
+    ["Que horas posso encaixar alguém amanhã?", "2026-12-13"],
+    ["Em que horário dá pra encaixar alguém amanhã?", "2026-12-13"],
+    ["Qual o melhor horário pra encaixar alguém na segunda?", "2026-12-14"],
+    ["Preciso encaixar um paciente amanhã", "2026-12-13"],
+    ["Encaixo alguém amanhã?", "2026-12-13"],
+  ])("'%s' mostra os horários livres (antes AGENDAR de 'onde alguem'/'preciso' ou busca de 'alguem')", (texto, data) => {
+    expect(interpretar(texto)).toEqual({ tipo: "livres", data, profissional: null, servico: null });
+  });
+  it("'onde encaixo a Maria amanhã?' mostra os livres e guarda o nome para o atalho de agendar", () => {
+    expect(interpretar("Onde encaixo a Maria amanhã?")).toEqual({ tipo: "livres", data: "2026-12-13", profissional: null, servico: null, nome: "maria" });
+    expect(interpretar("Onde encaixo a Maria amanhã à tarde?")).toMatchObject({ tipo: "livres", nome: "maria", turno: "tarde" });
+  });
+  it("'preciso encaixar a Maria amanhã' agenda a Maria (antes o nome vinha 'preciso maria')", () => {
+    expect(interpretar("Preciso encaixar a Maria amanhã")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2026-12-13" });
+  });
+  it.each([
+    ["Preciso mandar mensagem pra Maria: oi", "maria", "oi"],
+    ["Preciso enviar whats pro João que amanhã não tem aula", "joao", "amanhã não tem aula"],
+    ["Vou mandar mensagem pra Ana", "ana", ""],
+  ])("'%s' separa nome e texto no cartão de Confirmar (antes abria vazio)", (texto, nome, msg) => {
+    expect(interpretar(texto)).toEqual({ tipo: "mensagem", nome, texto: msg });
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(interpretar("Encaixar a Maria amanhã às 10h")).toMatchObject({ tipo: "agendar", nome: "maria", hora: "10:00" });
+    expect(interpretar("Encaixe hoje à tarde")).toMatchObject({ tipo: "agendar", nome: "" });
+    expect(interpretar("Tem encaixe amanhã?")).toEqual({ tipo: "livres", data: "2026-12-13", profissional: null, servico: null });
+    expect(interpretar("Manda mensagem pra Maria: oi")).toEqual({ tipo: "mensagem", nome: "maria", texto: "oi" });
+  });
+});

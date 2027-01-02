@@ -12,7 +12,7 @@ export type Intencao =
   | { tipo: "agendar"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; telefone: string | null }
   | { tipo: "consultar_paciente"; nome: string }
   | { tipo: "agenda"; data: string; ate: string; profissional: string | null; hora?: string | null; turno?: Turno; proximo?: true; servico?: string; pico?: true }
-  | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno; hora?: string }
+  | { tipo: "livres"; data: string; profissional: string | null; servico: string | null; turno?: Turno; hora?: string; nome?: string }
   | { tipo: "cancelar"; nome: string; data: string | null }
   | { tipo: "remarcar"; nome: string; data: string | null; hora: string | null }
   | { tipo: "agendar_serie"; nome: string; novo: boolean; data: string | null; hora: string | null; servico: string | null; profissional: string | null; semanas: number }
@@ -719,7 +719,7 @@ export function extrairHora(t: string): { hora: string; trecho: string } | null 
 }
 
 const PALAVRAS_VAZIAS = new Set(
-  ("presenca falta reposicao reposicoes repor faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe consigo conseguimos posso podemos manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
+  ("presenca falta reposicao reposicoes repor faltou compareceu veio chegou ficha prontuario cadastro abrir abre telefone numero contato celular ultima evolucao pedido pedidos aprovar aprova link mandar manda enviar envia mensagem msg zap pagamento pagou pago registrar registra reais real pix dinheiro credito debito cartao transferencia boleto mover move lead etapa confirmar confirma toda todas todo todos semanas semana vezes fixo fixa  o a os as de da do das dos para pra pro na no nas nos em e um uma com paciente pacientes sessao sessoes consulta consultas atendimento horario horarios hora horas h dia feira proxima proximo esse essa este esta nesta nessa por favor pf respira ai me agendamento agendamentos marcado marcada agendado agendada quando qual que esta tem ta ver mostrar mostra veja quero queria gostaria preciso precisamos pode poderia voce novo nova telefone fone celular whatsapp whats sumiram sumiu hoje amanha ontem anteontem depois aula aulas turma grupo encaixar encaixe consigo conseguimos posso podemos manha tarde noite cedo ainda pacote atraso atrasado atrasada ja como").split(" "),
 );
 
 function limparNome(t: string, remover: string[]): string {
@@ -783,10 +783,11 @@ function numeroPalavra(s: string): number | null {
 
 /** "para Alice: texto" / "pra Alice dizendo que texto" — usa o texto original para manter maiúsculas e acentos. */
 function separarMensagem(original: string): { nome: string; texto: string } {
-  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:(?:mand\w*|envi\w*|escrev\w*)\s+|(?=mensagem|msg))(?:uma?\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
+  const semComando = original.replace(/^\s*(?:respira[, ]*)?(?:por favor[, ]*)?(?:(?:eu\s+)?(?:preciso|precisava|quero|queria|vou|vamos|pode|poderia|tenho que)\s+)?(?:(?:mand\w*|envi\w*|escrev\w*)\s+|(?=mensagem|msg))(?:uma?\s+)?(?:mensagem|msg|whats\w*|zap)?\s*/i, "");
   const m = /^(?:para|pra|pro|ao|à|a)\s+(.+?)(?:\s*[:\-–]\s*|\s+(?:dizendo|falando|avisando|perguntando)(?:\s+que)?\s+)([\s\S]+)$/i.exec(semComando);
   // "para a Ana: oi": sem o artigo no nome (antes procurava "a ana" e não achava leads do CRM)
   if (m?.[1] && m[2]) return { nome: m[1].trim().replace(/^(?:a|o)\s+(?=\S)/i, ""), texto: m[2].trim() };
+  // "preciso/quero mandar mensagem pra Ana: oi" também separa nome e texto (antes o cartão abria vazio)
   // "mandar mensagem pra Ana que amanhã não tem aula": o texto vem depois do primeiro "que"
   // (antes o cartão abria sem paciente e sem texto)
   const q = /^(?:para|pra|pro|ao|à|a)\s+(?:(?:a|o)\s+)?(.+?)\s+que\s+([\s\S]+)$/i.exec(semComando);
@@ -1465,8 +1466,19 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "tem encaixe hoje?", "dá pra encaixar alguém na sexta?": PERGUNTA por horário livre (antes abria o cartão de
   // AGENDAR sem paciente). "Encaixe hoje à tarde" e "Encaixar a Ana amanhã" continuam sendo AGENDAR.
   // "Consigo encaixar alguém às 15h?", "posso encaixar alguém hoje?" também (antes abriam AGENDAR do paciente "consigo alguem").
-  if (/^(?:eu )?(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|conseguimos|posso|podemos|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*| (?:as |a )?\d.*)?$/.test(semPrefixo)) {
+  // "Onde encaixo alguém na segunda?", "que horas posso encaixar alguém amanhã?", "preciso encaixar um paciente
+  // amanhã", "encaixo alguém amanhã?" também (antes abriam AGENDAR do paciente "onde alguem"/"preciso" ou buscavam "alguem").
+  const depoisEncaixe = "(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\\b.*| (?:as |a )?\\d.*)?$";
+  const alguemEncaixe = "(?:alguem|algum paciente|algum aluno|alguma aluna|mais (?:um|uma|alguem)(?: paciente)?|um paciente|uma paciente|um aluno|uma aluna)";
+  const modalEncaixe = "(?:tem como|temos como|consigo|consegue|conseguimos|posso|podemos|da (?:pra|para)|daria (?:pra|para)|vou|vamos|devo)";
+  const encaixeComPergunta = new RegExp(`^(?:onde|quando|em que (?:horarios?|horas?|dias?)|(?:a )?que horas?|qual (?:o )?(?:melhor )?(?:horario|dia)) (?:(?:eu|a gente) )?(?:(?:pra|para) )?(?:${modalEncaixe} )?(?:encaixar|encaixo|encaixamos|encaixa|encaixe)(?: (?:${alguemEncaixe}|(?:o|a) ([a-z]+)))?${depoisEncaixe}`);
+  const encaixeAlguem = new RegExp(`^(?:(?:eu )?(?:preciso|precisamos|quero|queria|tenho que|temos que|vou|vamos) (?:de )?)?(?:encaixar|encaixo|encaixamos) ${alguemEncaixe}${depoisEncaixe}`);
+  if (/^(?:eu )?(?:tem|temos|ha|teria|existe|tem como|temos como|consigo|consegue|conseguimos|posso|podemos|da (?:pra|para)|daria (?:pra|para)) (?:(?:fazer |ter )?(?:algum |um |uma )?)?(?:encaixes?|encaixar(?: (?:alguem|algum paciente|mais (?:um|uma|alguem)|um paciente|uma paciente))?)(?: (?:hoje|amanha|depois de amanha|essa|esta|nessa|nesta|na|no|dia|de|pra|para|a (?:tarde|noite)|com|ainda|semana)\b.*| (?:as |a )?\d.*)?$/.test(semPrefixo)
+    || encaixeComPergunta.test(semPrefixo) || encaixeAlguem.test(semPrefixo)) {
     const livres: Intencao = { tipo: "livres", data: extrairData(t, hoje)?.data ?? hoje, profissional: acharNaLista(t, ctx.profissionais), servico: acharNaLista(t, ctx.servicos) };
+    // "onde encaixo a Ana amanhã?": guarda o nome para a resposta oferecer "Agendar Ana" no primeiro horário livre
+    const nomeEncaixe = encaixeComPergunta.exec(semPrefixo)?.[1];
+    if (nomeEncaixe && !PALAVRAS_VAZIAS.has(nomeEncaixe) && !acharNaLista(nomeEncaixe, ctx.profissionais)) livres.nome = nomeEncaixe;
     // "encaixar alguém às 15h?": mostra só os livres do turno daquela hora (à tarde), em vez do dia inteiro
     const h = Number(extrairHora(t)?.hora.slice(0, 2) ?? NaN);
     if (!Number.isNaN(h) && !extrairTurno(t)) return { ...livres, turno: h < 12 ? "manha" : h < 18 ? "tarde" : "noite" };
@@ -1849,6 +1861,7 @@ export const EXEMPLOS = [
   "Quem faltou no Natal?",
   "Horários livres na sexta",
   "Tenho vaga amanhã às 15h?",
+  "Onde encaixo alguém amanhã?",
   "Qual dia é mais cheio?",
   "A agenda está folgada amanhã?",
   "A Ana Silva desistiu",
