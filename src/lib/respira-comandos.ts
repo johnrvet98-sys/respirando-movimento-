@@ -1856,8 +1856,6 @@ export const EXEMPLOS = [
   "Como foi o ano?",
   "Quem mais faltou esse ano?",
   "Quando é o próximo feriado?",
-  "Quando é o carnaval?",
-  "Tem feriado semana que vem?",
   "Feriados de janeiro",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
