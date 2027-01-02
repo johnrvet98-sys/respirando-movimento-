@@ -1577,7 +1577,11 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "Como foi ontem?": resumo daquele dia. "Como foi a semana?", "Balanço da semana": atendimentos dos últimos
   // 7 dias. "Como foi o mês?", "Fechamento do mês (passado)": o mês com totais (antes tudo caía em "não entendi").
   // "Resumo do mês/da semana (passada)" segue o mesmo caminho (antes mostrava só o resumo de hoje ou de um único dia)
-  const comoFoi = /^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |a |os )?(?:dia (?:de )?)?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:d[aoe] |n[ao] )?)(ontem|anteontem|(?:essa |esta |nessa |nesta |a |ultima )?semana(?: passada)?|(?:esse |este |o )?mes(?: (?:passado|anterior|atual))?)$/.exec(t)?.[1];
+  // "Me dá um resumo do mês", "me mostra o balanço da semana", "quero o fechamento do mês", "faz um resumo da semana
+  // passada": o mesmo pedido com um verbo na frente (antes "não entendi", abria um paciente "balanço" ou mostrava o
+  // resumo de um único dia). "Mostra o relatório do mês" continua abrindo o Relatório financeiro
+  const tResumo = t.replace(/^(?:me )?(?:da|de|mostra|mostre|manda|mande|faz|faca|gera|gere|traz|traga|quero|queria|preciso d[oe])(?: (?:me|pra mim|para mim))?(?: (?:um|uma|o|a))? (?=(?:balanco|fechamento|panorama|resumo)\b)/, "");
+  const comoFoi = /^(?:e )?(?:como (?:foi|foram|esta|ta|anda|andou|fechou) (?:o |a |os )?(?:dia (?:de )?)?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:d[aoe] |n[ao] )?)(ontem|anteontem|(?:essa |esta |nessa |nesta |a |ultima )?semana(?: passada)?|(?:esse |este |o )?mes(?: (?:passado|anterior|atual))?)$/.exec(tResumo)?.[1];
   if (comoFoi) {
     if (/ontem$/.test(comoFoi)) return { tipo: "resumo", data: somaDias(hoje, comoFoi === "anteontem" ? -2 : -1) };
     if (/semana/.test(comoFoi)) {
@@ -1591,7 +1595,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   }
   // "Como foi novembro?", "Balanço de dezembro", "Fechamento de novembro de 2025": a agenda daquele mês com os totais,
   // como "balanço do mês" (antes "não entendi")
-  const comoFoiMes = /^(?:e )?(?:como (?:foi|foram|fechou|andou) (?:o mes de |o )?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:geral )?(?:d[aoe] |n[ao] )?(?:mes de )?)(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?20\d\d)?$/.test(t)
+  const comoFoiMes = /^(?:e )?(?:como (?:foi|foram|fechou|andou) (?:o mes de |o )?|(?:o |um )?(?:balanco|fechamento|relatorio|panorama|resumo) (?:geral )?(?:d[aoe] |n[ao] )?(?:mes de )?)(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?: (?:de )?20\d\d)?$/.test(tResumo)
     ? mesCitado(t, hoje) : null;
   if (comoFoiMes) return { tipo: "agenda", data: comoFoiMes.data, ate: comoFoiMes.ate, profissional: null };
   const extra = comandoInterno(texto, t, hoje) ?? entenderExtra(texto, t, hoje, ctx);
@@ -2552,6 +2556,22 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "desfazer a falta da Alice", "tirar a presença do Joaquim": não abre cartão de marcar falta; leva à ficha para corrigir
   if (/\b(?:desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*) (?:a |o )?(?:falta|presenca)\b/.test(t)) {
     return { tipo: "abrir", nome: nome(/\b(desfaz\w*|tir(?:ar|e|a)|remov\w*|retir\w*|apag\w*|cancel\w*|corrig\w*|falta|presenca|marcad[oa]|errad[oa])\b/g) };
+  }
+  // "Qual a taxa de faltas?", "taxa de falta do mês", "percentual de faltas da semana", "quantos por cento faltaram?":
+  // a lista de faltas do período com a porcentagem (sem período: últimos 30 dias). Antes "taxa de falta do mês" abria o
+  // cartão de MARCAR FALTA para um paciente "taxa mes" e "taxa de faltas" mostrava só as faltas de hoje
+  const taxaFalta = /^(?:qual (?:e |foi )?|como (?:esta|ta|anda) |me (?:da|diz|mostra) )?(?:a |o |nossa |nosso )?(?:taxa|percentual|porcentagem|indice) (?:de |das? )?(?:faltas?|ausencias?|no ?shows?)\b(.*)$/.exec(t)?.[1]
+    ?? /^quant[oa]s? (?:por ?cento|%) (?:d[oa]s (?:pacientes|alunos|alunas|atendimentos|sessoes) )?(?:falt(?:ou|aram|am|a)|nao (?:veio|vieram|compareceu|compareceram))\b(.*)$/.exec(t)?.[1];
+  if (taxaFalta != null && /^(?: (?:da clinica|geral|d[aeo]|n[ao]|neste|nesse|nesta|nessa|deste|desse|desta|dessa|este|esse|esta|essa|em|ultim[oa]s?|passad[oa]|anterior|semana|mes|ano|20\d\d|\d+|dias|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro))*$/.test(taxaFalta)) {
+    const p = data || PERIODO_CITADO.test(t) ? periodoPassado(t, hoje, data) : { data: somaDias(hoje, -29), ate: hoje };
+    return { tipo: "faltas", ...p };
+  }
+  // "taxa de faltas da Ana", "percentual de faltas do Joaquim": as faltas DESSE paciente nos últimos 90 dias, com a
+  // proporção (antes mostrava as faltas da clínica hoje)
+  const taxaDe = taxaFalta != null ? /^ d[aeo] (?:paciente |aluno |aluna )?([a-z][a-z ]*)$/.exec(taxaFalta)?.[1] : undefined;
+  if (taxaDe && !PERIODO_CITADO.test(taxaDe) && !/\b(?:clinica|pacientes|alunos|alunas|hoje|ontem|dia)\b/.test(taxaDe) && !acharNaLista(taxaDe, ctx.profissionais)) {
+    const n = limparNome(taxaDe, []);
+    if (n) return { tipo: "faltas", data: somaDias(hoje, -89), ate: hoje, nome: n };
   }
   // "pacientes faltosos", "quem mais falta?", "quem falta muito": faltas dos últimos 30 dias (ou do período citado).
   // Antes abria o cartão de MARCAR FALTA para um paciente inexistente.

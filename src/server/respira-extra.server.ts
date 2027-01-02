@@ -405,8 +405,20 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const repetidos = [...contagem].filter(([, n]) => n > 1).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], "pt-BR"));
       const ranking = i.data !== i.ate && repetidos.length ? `Quem mais faltou: ${repetidos.slice(0, 5).map(([n, q]) => `${n} (${q})`).join(", ")}\n` : "";
       const ligar = i.data !== i.ate && repetidos.length ? [...new Set([...repetidos.map(([n]) => n), ...nomes])].slice(0, 3) : nomes;
+      // período com vários dias: a taxa de faltas (faltas ÷ faltas + presenças marcadas), para "qual a taxa de faltas?"
+      let taxa = "";
+      if (i.data !== i.ate) {
+        const { count: presencas } = await db
+          .from("agendamentos")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "compareceu")
+          .gte("inicio", localToISO(i.data, "00:00"))
+          .lt("inicio", localToISO(somaDiasIso(i.ate, 1), "00:00"));
+        const total = lista.length + (presencas ?? 0);
+        if (presencas != null && total) taxa = `Taxa de faltas: ${Math.round((lista.length / total) * 100)}% (${lista.length} de ${total} ${total === 1 ? "atendimento" : "atendimentos"} com presença ou falta marcada)\n`;
+      }
       return {
-        texto: `Faltas ${periodo} (${lista.length}):\n${ranking}${lista.slice(0, 30).map((a) => `• ${i.data === i.ate ? "" : `${fmtDate(a.inicio).slice(0, 5)} `}${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
+        texto: `Faltas ${periodo} (${lista.length}):\n${taxa}${ranking}${lista.slice(0, 30).map((a) => `• ${i.data === i.ate ? "" : `${fmtDate(a.inicio).slice(0, 5)} `}${fmtTime(a.inicio)} ${a.pacientes?.nome}${a.servicos?.nome ? ` (${a.servicos.nome})` : ""}`).join("\n")}${lista.length > 30 ? `\n• … e mais ${lista.length - 30}` : ""}`,
         sugestoes: ligar.map((n) => `Telefone de ${n}`),
       };
     }

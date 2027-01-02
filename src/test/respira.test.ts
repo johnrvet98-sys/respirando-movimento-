@@ -4331,3 +4331,23 @@ describe("vistoria 02/01 11h: 'quais feriados tem...', próximo horário da prof
     expect(r?.sugestoes[0]).not.toBe("Agenda de 01/01");
   });
 });
+
+describe("vistoria 02/01 12h: taxa de faltas e resumo com verbo na frente", () => {
+  it.each([
+    ["Qual a taxa de faltas?", { tipo: "faltas", data: "2026-11-13", ate: "2026-12-12" }],
+    ["Taxa de falta do mês", { tipo: "faltas", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Quantos por cento faltaram?", { tipo: "faltas", data: "2026-11-13", ate: "2026-12-12" }],
+    ["Taxa de faltas da Ana", { tipo: "faltas", data: "2026-09-14", ate: "2026-12-12", nome: "ana" }],
+    ["Me dá um resumo do mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Me mostra o balanço da semana", { tipo: "agenda", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quero o fechamento do mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Mostra o relatório do mês", { tipo: "navegar", pagina: "relatorio financeiro" }],
+    ["Marcar falta da Ana", { tipo: "status", status: "faltou", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("taxa de falta nunca abre o cartão de marcar falta", () => {
+    for (const f of ["Taxa de falta do mês", "Quantos por cento faltaram?", "Percentual de faltas da semana"]) expect(interpretar(f).tipo).toBe("faltas");
+  });
+});
