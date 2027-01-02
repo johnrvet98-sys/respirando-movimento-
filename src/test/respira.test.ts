@@ -4052,3 +4052,29 @@ describe("vistoria 02/01 01h: 'tem alguém agendado agora/às 10h?' e leads de u
     expect(em("Mover o lead Ana para agendado")).toEqual({ tipo: "mover_lead", nome: "ana", etapa: "agendado" });
   });
 });
+
+describe("Respira — vistoria 02/01 02h: 'pix da Ana 150' e 'quanto a Ana já pagou'", () => {
+  const ctx = { servicos: ["Pilates", "Fisioterapia"], profissionais: ["Ana", "Carla"] };
+  const em = (t: string) => entenderComando(t, "2027-01-02", ctx);
+  it.each([
+    ["Pix da Ana 150", "ana", 150, "pix"],
+    ["Pix de 150 da Ana", "ana", 150, "pix"],
+    ["Um pix de 80 reais do João", "joao", 80, "pix"],
+    ["Dinheiro do Joaquim 80", "joaquim", 80, "dinheiro"],
+    ["O pix da Ana Paula 120,50", "ana paula", 120.5, "pix"],
+  ])("'%s' abre o cartão de registrar pagamento", (t, nome, valor, forma) => {
+    expect(em(t)).toEqual({ tipo: "pagamento", nome, valor, forma });
+  });
+  it.each([
+    ["Quanto a Ana já pagou?", "ana"],
+    ["Quanto o Joaquim pagou até agora?", "joaquim"],
+  ])("'%s' abre a aba Financeiro com o nome certo", (t, nome) => {
+    expect(em(t)).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(em("Maria pagou 150 no pix")).toEqual({ tipo: "pagamento", nome: "maria", valor: 150, forma: "pix" });
+    expect(em("Quanto a Maria deve")).toEqual({ tipo: "abrir_aba_paciente", aba: "financeiro", nome: "maria" });
+    expect(em("Quanto entrou hoje")).toMatchObject({ tipo: "fin_recebido", data: "2027-01-02" });
+    expect(em("Pix da Maria")).not.toMatchObject({ tipo: "pagamento" });
+  });
+});

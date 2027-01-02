@@ -878,7 +878,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "pagamento": {
       const p = await paciente(ctx, i.nome, texto, (n) => trocarNome(texto, i.nome, n));
       if (ehResposta(p)) return p;
-      if (!i.valor || i.valor <= 0) return { texto: `Qual o valor? Ex.: “Registrar pagamento de ${p.nome} R$ 150 no Pix”.`, sugestoes: [] };
+      // sem valor: pede o valor e oferece a aba Financeiro do paciente, para conferir quanto ele deve antes de lançar
+      if (!i.valor || i.valor <= 0) return { texto: `Qual o valor? Ex.: “Registrar pagamento de ${p.nome} R$ 150 no Pix”.`, sugestoes: [], links: [{ rotulo: `Ver financeiro de ${primeiro(p.nome)}`, url: `/pacientes/${p.id}?aba=financeiro` }] };
       // diz de quem e quanto antes de perguntar a forma, para a pessoa conferir se entendeu certo
       if (!i.forma) return { texto: `Pagamento de ${p.nome}: ${fmtMoney(i.valor)}. Qual foi a forma de pagamento? Toque numa opção abaixo.`, sugestoes: ["Pix", "dinheiro", "cartão de débito", "cartão de crédito"].map((f) => `Registrar pagamento de ${p.nome} R$ ${String(i.valor).replace(".", ",")} no ${f}`) };
       acoes.push({ id: novoId(), tipo: "pagamento", resumo: `Pagamento de ${p.nome}: ${fmtMoney(i.valor)} no ${FORMA_TXT[i.forma] ?? i.forma}, hoje`, paciente_id: p.id, valor: i.valor, forma: i.forma });

@@ -1266,6 +1266,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   // "a Ana pagou a mensalidade?", "o Joaquim já pagou o pacote?", "a Ana já pagou esse mês?", "a Ana pagou a sessão
   // de hoje?", "a Ana está em dia (com a mensalidade)?": também a aba Financeiro da paciente (antes "não entendi").
   const finPaciente = vencePacote ??
+    // "quanto a Ana já pagou?", "quanto o Joaquim pagou até agora?": aba Financeiro (antes procurava "quanto ana")
+    /^quanto (?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:pagou|gastou|investiu)(?: (?:ate agora|ate hoje|no total|ao todo))?$/.exec(semPrefixo)?.[1] ??
     /^(?:(?:a|o) )?([a-z][a-z ]*?) (?:ja )?(?:pagou|quitou|acertou)(?: tudo| (?:a |o )?(?:mensalidade|pacote|sessao|aula|consulta|parcela|boleto|pix)(?: d[aeo] (?:hoje|mes|semana))?)?(?: (?:esse|este|nesse|neste|desse|deste|n?[oa]) mes| hoje| (?:n?essa|esta) semana)?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:esta|ta) em dia(?: com (?:a |o |os |as )?(?:mensalidades?|pacotes?|pagamentos?|financeiro|clinica))?$/.exec(semPrefixo)?.[1]
     ?? /^(?:(?:qual|quais) (?:e |sao )?|como (?:esta|ta|estao|tao) )?(?:o |os |a |as )?(?:ultim[oa]s? |historico (?:de |dos |das )?)?(?:financeiro|pagamentos?|situacao financeira|extrato(?: financeiro)?|pendencias? financeiras?|saldo(?: devedor| financeiro| em aberto)?|valores? em aberto|pacotes?|mensalidades?|debitos?|dividas?|cobrancas?(?: pendentes| em aberto)?|contas? (?:em aberto|pendentes?|a pagar)) d[aoe] (?:paciente )?([a-z][a-z ]*)$/.exec(semPrefixo)?.[1]
@@ -2195,7 +2197,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     || /^(?:lanc\w*|anot\w*|registr\w*) (?:r )?\d{1,5}(?:[., ]\d{1,2})? (?:(?:reais|real) )?(?:da|do|de)\b/.test(t)
     || /\bacert(?:ou|aram) (?:(?:mais|uns|com a gente|comigo) )?(?:r )?\d+(?![\dh:])|\bfez (?:um )?pix\b.*\d|\bcaiu (?:o )?pix\b.*\d/.test(t)
     // "pagamento da Ana 200 pix", "pagamento do Joaquim de 150 no cartão": também (antes "não entendi")
-    || /^(?:o |um )?pagamento (?:d[aoe]) [a-z][a-z ]*?(?: de)? (?:r )?\d{1,5}(?:[., ]\d{1,2})?\b/.test(t)) {
+    || /^(?:o |um )?pagamento (?:d[aoe]) [a-z][a-z ]*?(?: de)? (?:r )?\d{1,5}(?:[., ]\d{1,2})?\b/.test(t)
+    // "pix da Ana 150", "pix de 150 da Ana", "dinheiro do Joaquim 80": também registra pagamento com Confirmar (antes "não entendi")
+    || /^(?:o |um )?(?:pix|dinheiro) (?:d[aoe]) [a-z][a-z ]*?(?: de)? (?:r )?\d{1,5}(?:[., ]\d{1,2})?(?: reais)?$/.test(t)
+    || /^(?:um )?pix de (?:r )?\d{1,5}(?:[., ]\d{1,2})?(?: reais)? (?:d[aoe]) [a-z][a-z ]*$/.test(t)) {
     // valor lido do texto original para manter os centavos ("R$ 80,50")
     const v = /(?:r\$ ?)?(\d{1,5}(?:[.,]\d{1,2})?)(?: ?(?:reais|real|r\$))?/i.exec(original.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, " "));
     const forma = FORMAS.find(([re]) => re.test(t))?.[1] ?? null;
