@@ -70,6 +70,8 @@ export const PAGINAS_RESPIRA = {
   "novo lead": { rotulo: "Novo lead (CRM)", para: "/crm?novo=1", clinico: false },
   whatsapp: { rotulo: "WhatsApp", para: "/whatsapp", clinico: false },
   "mensagens com falha": { rotulo: "Mensagens com falha (WhatsApp)", para: "/whatsapp?aba=fila&status=failed", clinico: false },
+  "mensagens agendadas": { rotulo: "Mensagens agendadas (WhatsApp)", para: "/whatsapp?aba=fila&status=pending", clinico: false },
+  "conexao do whatsapp": { rotulo: "Conexão do WhatsApp", para: "/whatsapp?aba=conexao", clinico: false },
   financeiro: { rotulo: "Financeiro", para: "/financeiro", clinico: false },
   despesas: { rotulo: "Despesas (Financeiro)", para: "/financeiro?aba=despesas", clinico: false },
   mensalidades: { rotulo: "Mensalidades (Financeiro)", para: "/financeiro?aba=mensalidades", clinico: false },
@@ -287,7 +289,24 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     ?? /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:recebeu|viu|leu|respondeu) (?:o |a |meu |minha |nosso |nossa )?(?:lembrete|mensagem|recado|confirmacao|aviso)(?: d[aoe] (?:hoje|amanha|horario|consulta|sessao|aula))?$/.exec(pedido)?.[1];
   if (conversaCom && !/\b(?:quem|ninguem|alguem|todos?|pacientes?|alunos|gente|voce|eu|nos|whatsapp|whats|zap|clinica|grupo|equipe|leads?|site|instagram|fila)\b/.test(conversaCom)) return { tipo: "telefone", nome: conversaCom };
 
-  // "configurações do WhatsApp", "conectar o WhatsApp", "QR code do zap": as opções do WhatsApp ficam na página
+  // "fila do WhatsApp", "mensagens agendadas", "quantos lembretes estão na fila?": abre a Fila de envio já filtrada em
+  // "Agendada" (antes "fila do whatsapp" virava o TELEFONE de "fila", "mensagens agendadas" abria o cartão de AGENDAR um
+  // paciente "mensagens" e "o que tem na fila?" dava "não entendi"). Com dia ("lembretes agendados para amanhã") mostra
+  // os lembretes daquele dia. Só consulta; nada é enviado
+  const filaEnvio = /^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|me mostra|acess(?:e|ar)|ir para|va para|quais|quant[oa]s|tem|o que tem) )?(?:a |as |os |algum |alguma )?(?:(?:fila(?: de (?:envios?|mensagens|lembretes|disparos?))?|fila d[oe] (?:whatsapp|whats|zap))(?: d[oe] (?:whatsapp|whats|zap))?|(?:mensage(?:m|ns)|lembretes?|envios?|disparos?)(?: d[oe] (?:whatsapp|whats|zap))? (?:agendad[oa]s?|programad[oa]s?|na fila|(?:estao|tem|ha) na fila|(?:que )?(?:estao|tem) (?:agendad[oa]s|programad[oa]s)|para (?:sair|enviar|mandar))|na fila)( .+)?$/.exec(pedido);
+  if (filaEnvio) {
+    const resto = filaEnvio[1]?.trim() ?? "";
+    const dia = resto && hoje ? extrairData(resto, hoje) : null;
+    if (dia && resto.replace(dia.trecho, "").replace(/\b(?:para|pra|de|do|da|no|na)\b/g, "").trim() === "") return { tipo: "lembretes", data: dia.data };
+    if (!resto || /^(?:d[oe] (?:whatsapp|whats|zap)|agora|hoje|ai)$/.test(resto)) return { tipo: "navegar", pagina: "mensagens agendadas" };
+  }
+
+  // "conectar o WhatsApp", "o WhatsApp caiu?", "QR code do zap": abre direto a aba Conexão do WhatsApp (status e QR);
+  // só navega, não muda nada
+  if (/^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|acess(?:e|ar)|ir para|va para) )?(?:a |o )?(?:conexao|status|qr ?code|qr|codigo qr) (?:do |da |de )?(?:whatsapp|whats|zap)$|^(?:conectar|reconectar|conecte|reconecte|conecta|reconecta) (?:o )?(?:whatsapp|whats|zap)$|^(?:o )?(?:whatsapp|whats|zap) (?:esta |ta )?(?:conectado|desconectado|caiu|caido|fora do ar|offline|online)$/.test(pedido)) {
+    return { tipo: "navegar", pagina: "conexao do whatsapp" };
+  }
+  // "configurações do WhatsApp": as opções do WhatsApp ficam na página
   // WhatsApp (antes buscava o TELEFONE de um paciente chamado "configuracoes"); só navega, não muda nada
   if (/^(?:(?:abr(?:a|e|ir)|ver|veja|mostr(?:a|e|ar)|acess(?:e|ar)|ir para|va para) )?(?:as? |os? )?(?:configurac\w*|ajustes|config|conexao|status|qr ?code|qr|codigo qr) (?:do |da |de )?(?:whatsapp|whats|zap)$|^(?:conectar|reconectar|conecte|reconecte|conecta|reconecta) (?:o )?(?:whatsapp|whats|zap)$|^(?:o )?(?:whatsapp|whats|zap) (?:esta |ta )?(?:conectado|desconectado|caiu|caido|fora do ar|offline|online)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "whatsapp" };
@@ -1802,6 +1821,7 @@ export const EXEMPLOS = [
   "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
+  "Mensagens agendadas",
   "Cadastrar lead",
   "Quais serviços?",
   "Agenda do próximo dia útil",

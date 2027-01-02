@@ -1015,8 +1015,8 @@ describe("vistoria 25/12 05h: faturamento por mês, WhatsApp e quem está agora"
     ["Faturamento de março", { tipo: "fin_recebido", data: "2026-03-01", ate: "2026-03-31" }],
     ["Quanto recebemos dia 5 de dezembro?", { tipo: "fin_recebido", data: "2026-12-05", ate: "2026-12-05" }],
     ["Abrir configurações do WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
-    ["Conectar o WhatsApp", { tipo: "navegar", pagina: "whatsapp" }],
-    ["O WhatsApp está conectado?", { tipo: "navegar", pagina: "whatsapp" }],
+    ["Conectar o WhatsApp", { tipo: "navegar", pagina: "conexao do whatsapp" }],
+    ["O WhatsApp está conectado?", { tipo: "navegar", pagina: "conexao do whatsapp" }],
     ["Tem alguém agora?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
     ["Quem está na sala agora?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
     ["Quantas sessões restam no pacote da Alice?", { tipo: "consultar_paciente", nome: "alice" }],
@@ -4370,5 +4370,37 @@ describe("vistoria 02/01 13h: listar por serviço e 'quem vai ser atendido'", ()
 
   it("'quem vai ser atendido' nunca abre o cartão de marcar presença", () => {
     for (const f of ["Quem vai ser atendido amanhã?", "Quem será atendido hoje?", "Quem vão ser atendidos na sexta?"]) expect(entenderComando(f, h, ctx).tipo).toBe("agenda");
+  });
+});
+
+describe("fila do WhatsApp e aba Conexão (vistoria 02/01 14h)", () => {
+  it.each([
+    "Fila do WhatsApp",
+    "Abre a fila de mensagens",
+    "Quantas mensagens estão na fila?",
+    "Quantos lembretes estão na fila?",
+    "Mensagens agendadas",
+    "Lembrete agendado",
+    "O que tem na fila?",
+    "Tem algum lembrete na fila?",
+    "Ver a fila",
+  ])("'%s' abre a Fila de envio filtrada em Agendada (antes telefone/agendar/'não entendi')", (texto) => {
+    expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "mensagens agendadas" });
+  });
+  it.each([
+    ["Lembretes agendados para amanhã", "2026-12-13"],
+    ["Mensagens programadas para segunda", "2026-12-14"],
+  ])("'%s' mostra os lembretes do dia", (texto, data) => {
+    expect(interpretar(texto)).toEqual({ tipo: "lembretes", data });
+  });
+  it.each(["QR code do zap", "Reconectar o WhatsApp", "O WhatsApp caiu?", "Status do WhatsApp"])(
+    "'%s' abre direto a aba Conexão do WhatsApp",
+    (texto) => expect(interpretar(texto)).toEqual({ tipo: "navegar", pagina: "conexao do whatsapp" }),
+  );
+  it("comandos parecidos continuam iguais", () => {
+    expect(interpretar("Configurações do WhatsApp")).toEqual({ tipo: "navegar", pagina: "whatsapp" });
+    expect(interpretar("Mensagens com falha")).toEqual({ tipo: "navegar", pagina: "mensagens com falha" });
+    expect(interpretar("Lembretes de amanhã")).toMatchObject({ tipo: "lembretes", data: "2026-12-13" });
+    expect(interpretar("Agendar Ana amanhã às 10h")).toMatchObject({ tipo: "agendar", nome: "ana", data: "2026-12-13", hora: "10:00" });
   });
 });
