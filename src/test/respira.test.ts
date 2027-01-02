@@ -4022,3 +4022,33 @@ describe("vistoria 02/01 00h: feriados da semana, datas pelo nome e 'vou viajar'
     expect(v?.texto).toMatch(/O próximo é Sexta-feira Santa/);
   });
 });
+
+describe("vistoria 02/01 01h: 'tem alguém agendado agora/às 10h?' e leads de um dia", () => {
+  const h = "2027-01-02";
+  const ctxF = { servicos: ["Pilates"], profissionais: ["Ana", "Carla"] };
+  const em = (t: string) => entenderComando(t, h, ctxF);
+  it.each(["Tem alguém agendado agora?", "Alguém marcado agora?"])("'%s' mostra quem está agora (antes agendava 'alguem agora')", (t) => {
+    expect(em(t)).toEqual({ tipo: "agenda", data: h, ate: h, profissional: null, proximo: true });
+  });
+  it("com hora, dia e profissional vira consulta da agenda, não cartão de agendar", () => {
+    expect(em("Tem algum paciente marcado amanhã às 10h?")).toEqual({ tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: null, hora: "10:00" });
+    expect(em("Tem paciente marcado às 15h")).toEqual({ tipo: "agenda", data: h, ate: h, profissional: null, hora: "15:00" });
+    expect(em("Tem alguém agendado com a Ana amanhã")).toEqual({ tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: "Ana" });
+    expect(em("Agendado amanhã?")).toEqual({ tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: null });
+  });
+  it.each([
+    ["Leads de ontem", "2027-01-01"],
+    ["Contatos de anteontem", "2026-12-31"],
+    ["Leads de segunda", "2026-12-28"],
+    ["Os leads do dia 30", "2026-12-30"],
+  ])("'%s' lista os leads daquele dia", (t, data) => {
+    expect(em(t)).toEqual({ tipo: "crm_novos", data });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(em("Agendar Maria amanhã 10h")).toMatchObject({ tipo: "agendar", nome: "maria", data: "2027-01-03", hora: "10:00" });
+    expect(em("Agendar alguem amanhã")).toMatchObject({ tipo: "agendar", nome: "alguem" });
+    expect(em("Tem alguém amanhã?")).toEqual({ tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: null });
+    expect(em("Leads da semana")).toEqual({ tipo: "crm_novos", data: "2026-12-27", ate: "2027-01-02" });
+    expect(em("Mover o lead Ana para agendado")).toEqual({ tipo: "mover_lead", nome: "ana", etapa: "agendado" });
+  });
+});

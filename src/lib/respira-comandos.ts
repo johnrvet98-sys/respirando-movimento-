@@ -1039,6 +1039,21 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       if (d.semana) return entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx);
       return { tipo: "agenda", data: d.data, ate: d.data, profissional: acharNaLista(n, ctx.profissionais) };
     }
+    // "tem alguém agendado agora?", "alguém marcado agora?", "tem algum paciente marcado amanhã às 10h?", "tem alguém
+    // agendado com a Ana amanhã?", "agendado amanhã?": pergunta sobre a agenda (só leitura). Antes abria o cartão de
+    // AGENDAR um paciente chamado "alguem agora"/"algum". Exige "marcado/agendado" para não pegar "tem alguém?" solto.
+    const h = extrairHora(n);
+    const semHora = (h ? resto.replace(h.trecho, " ") : resto).replace(/\s+/g, " ").trim();
+    const prof = acharNaLista(n, ctx.profissionais);
+    const semProf = prof ? semHora.replace(new RegExp(`\\b(?:com |d[ao] |pr[ao] )?(?:(?:a|o|dr|dra) )?${norm(prof)}\\b`), " ").replace(/\s+/g, " ").trim() : semHora;
+    const agora = /(?:^| )(?:agora|nesse momento|neste momento|agorinha)(?: |$)/.test(semProf);
+    const base = semProf.replace(/(?:^| )(?:agora|nesse momento|neste momento|agorinha)(?= |$)/, " ").replace(/\s+/g, " ").trim().replace(/ (?:as|a|pra|para|no|na)$/, "");
+    if ((d || h || agora) && /^(?:e )?(?:(?:eu )?(?:tem|temos|tenho|ha|vai ter) )?(?:(?:alguem|algum paciente|alguma paciente|algum aluno|alguma aluna|pacientes?|gente|ninguem) )?(?:marcad|agendad)[oa]s?$/.test(base)) {
+      if (d?.semana) return entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx);
+      const dia = d?.data ?? hoje;
+      if (h) return { tipo: "agenda", data: dia, ate: dia, profissional: prof, hora: h.hora };
+      return { tipo: "agenda", data: dia, ate: dia, profissional: prof, ...(agora && dia === hoje ? { proximo: true as const } : {}) };
+    }
   }
   // "aulas de pilates amanhã", "pilates amanhã", "sessões de fisioterapia hoje", "turma de pilates de segunda": agenda
   // do dia só com aquele serviço (só leitura). Antes "não entendi". Precisa do dia; o serviço tem de ser um da clínica ou pilates/fisio/rpg.
@@ -2282,6 +2297,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   if (/^(?:os )?(?:leads?|contatos)(?: nov[oa]s| que (?:chegaram|entraram))? (?:d[ao]|dessa|desta|nesta|nessa|deste|neste|no|na) (?:semana|mes)\b/.test(t) && !/\bmover\b/.test(t)) {
     return { tipo: "crm_novos", ...periodoPassado(t, hoje, data) };
+  }
+  // "leads de ontem", "contatos de anteontem", "leads de segunda", "os leads do dia 30": leads que chegaram naquele
+  // dia (só leitura). Antes "não entendi" ("leads de hoje" e "leads que chegaram ontem" já funcionavam).
+  if (data && /^(?:os |as )?(?:leads?|contatos)(?: nov[oa]s)? (?:de|d[ao]|dessa|desta|nesta|nessa|na|no)\b/.test(t) && !/\bmover\b/.test(t)) {
+    const p = periodoPassado(t, hoje, data);
+    return p.data === p.ate ? { tipo: "crm_novos", data: p.data } : { tipo: "crm_novos", ...p };
   }
   if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return crmPeriodo();
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")

@@ -304,7 +304,14 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
       }
       if (i.hora) {
         const h = i.hora.replace(":00", "h").replace(":", "h");
-        if (!lista.length) return { texto: `Ninguém${quem} às ${h} ${periodo}.`, sugestoes: [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] };
+        // "tem alguém marcado amanhã às 10h?" vazio: diz quantos atendimentos há no resto do dia e oferece a agenda
+        // completa (antes só "Ninguém às 10h", sem saber se o dia estava vazio)
+        if (!lista.length) {
+          const noDia = i.data === i.ate ? (r.atendimentos ?? []).filter(doServico).length : 0;
+          const agendaDia = i.data === hoje ? "Agenda de hoje" : i.data === somaDiasIso(hoje, 1) ? "Agenda de amanhã" : `Agenda do dia ${ddmm(i.data)}`;
+          const noDiaTxt = noDia ? ` Há ${noDia} ${noDia === 1 ? "atendimento" : "atendimentos"} em outros horários nesse dia.` : "";
+          return { texto: `Ninguém${quem} às ${h} ${periodo}.${noDiaTxt}`, sugestoes: [...(noDia ? [agendaDia] : []), ...(i.ate >= hoje ? [`Horários livres ${i.data === hoje ? "hoje" : `dia ${ddmm(i.data)}`}`] : [])] };
+        }
         return { texto: `Às ${h} ${periodo}${quem} (${lista.length} ${lista.length === 1 ? "paciente" : "pacientes"}):\n${linhasAgenda(lista, false)}`, sugestoes: [] };
       }
       if (!lista.length) {
