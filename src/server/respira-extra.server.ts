@@ -1,7 +1,7 @@
 // Comandos extras da Respira: presença, pedidos online, pacientes, WhatsApp, CRM, financeiro e resumo.
 // Tudo com o login do usuário (RLS). Ações que gravam ou enviam viram cartões para confirmar.
 import { rotulosPaineisClinicos } from "@/lib/navegacao-paciente";
-import { PAGINAS_RESPIRA, acharEtapaCrm, feriadosEntre, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
+import { PAGINAS_RESPIRA, acharEtapaCrm, feriadoNacional, feriadosEntre, tipoDocumentoPedido, type Intencao } from "@/lib/respira-comandos";
 import { buscarTopicosBiblioteca } from "@/lib/assistente-clinico";
 import { diasAte, fmtDate, fmtMoney, fmtTime, formatPhone, haQuantoTempo, localToISO, normalizePhoneBR, todayISO } from "@/lib/format";
 import {
@@ -160,9 +160,23 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const linha = (f: { data: string; nome: string }) =>
         `• ${DIAS[new Date(`${f.data}T12:00:00Z`).getUTCDay()]}, ${br(f.data)}${i.data.slice(0, 4) !== f.data.slice(0, 4) || i.ate.slice(0, 4) !== f.data.slice(0, 4) ? `/${f.data.slice(0, 4)}` : ""} — ${f.nome}${quando(f.data)}`;
       const periodo = i.limite ? "" : ` de ${br(i.data)} a ${br(i.ate)}${i.ate.slice(0, 4) !== hoje.slice(0, 4) ? `/${i.ate.slice(0, 4)}` : ""}`;
+      // "quando é o carnaval?": a data pedida pelo nome e se ela é feriado nacional
+      if (i.nome) {
+        const nacional = feriadoNacional(i.data);
+        const dia = `${DIAS[new Date(`${i.data}T12:00:00Z`).getUTCDay()]}, ${br(i.data)}/${i.data.slice(0, 4)}${quando(i.data)}`;
+        return {
+          texto: `${i.nome}: ${dia}.\n${nacional ? "É feriado nacional." : "Não é feriado nacional (ponto facultativo ou data comemorativa) — confira se a clínica vai abrir nesse dia."}`,
+          sugestoes: [`Agenda de ${br(i.data)}`, "Próximos feriados"],
+        };
+      }
       const primeiro = lista[0];
       const sugestoes = primeiro && primeiro.data >= hoje ? [`Agenda de ${br(primeiro.data)}`, i.limite === 1 ? "Próximos feriados" : "Agenda da semana"] : ["Próximos feriados"];
-      if (!lista.length) return { texto: `Nenhum feriado nacional${periodo}.`, sugestoes };
+      if (!lista.length) {
+        // período sem feriado ("tem feriado semana que vem?"): já diz qual é o próximo, para não precisar perguntar de novo
+        const depois = i.ate >= hoje ? feriadosEntre(somaDiasIso(i.ate, 1), somaDiasIso(i.ate, 366))[0] : undefined;
+        const prox = depois ? ` O próximo é ${depois.nome}, ${DIAS[new Date(`${depois.data}T12:00:00Z`).getUTCDay()]}, ${br(depois.data)}${depois.data.slice(0, 4) !== hoje.slice(0, 4) ? `/${depois.data.slice(0, 4)}` : ""}.` : "";
+        return { texto: `Nenhum feriado nacional${periodo}.${prox}`, sugestoes: depois ? [`Agenda de ${br(depois.data)}`, "Próximos feriados"] : sugestoes };
+      }
       const titulo = i.limite === 1 ? "Próximo feriado nacional:" : i.limite ? "Próximos feriados nacionais:" : `Feriados nacionais${periodo}:`;
       return {
         texto: `${titulo}\n${lista.map(linha).join("\n")}\n\nFeriados estaduais e municipais, Carnaval e Corpus Christi (ponto facultativo) não entram na lista.`,

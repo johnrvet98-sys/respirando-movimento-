@@ -3987,3 +3987,38 @@ describe("vistoria 01/01 23h: cadastrar lead, lista de serviços, minhas tarefas
     expect(x.ctx.supabase.from).not.toHaveBeenCalled();
   });
 });
+
+describe("vistoria 02/01 00h: feriados da semana, datas pelo nome e 'vou viajar'", () => {
+  const h = "2027-01-02";
+  const ctxF = { servicos: ["Pilates"], profissionais: ["Ana", "Carla"] };
+  const em = (t: string) => entenderComando(t, h, ctxF);
+  it("'tem feriado semana que vem?' lista os feriados da semana (antes o aviso de bloquear a agenda)", () => {
+    expect(em("Tem feriado semana que vem?")).toEqual({ tipo: "feriados", data: "2027-01-04", ate: "2027-01-10" });
+    expect(em("Tem feriado na próxima semana?")).toEqual({ tipo: "feriados", data: "2027-01-04", ate: "2027-01-10" });
+    expect(em("Feriados dessa semana")).toMatchObject({ tipo: "feriados", data: h });
+  });
+  it.each([
+    ["Quando é o carnaval?", "2027-02-09", "Carnaval (terça-feira)"],
+    ["Que dia cai a Páscoa?", "2027-03-28", "Páscoa"],
+    ["Carnaval é quando?", "2027-02-09", "Carnaval (terça-feira)"],
+    ["Quando vai ser o Natal", "2027-12-25", "Natal"],
+  ])("'%s' diz a data", (texto, data, nome) => {
+    expect(em(texto)).toEqual({ tipo: "feriados", data, ate: data, nome });
+  });
+  it("'vou viajar dia 15' e 'vou estar fora sexta' dão o aviso de organizar a agenda", () => {
+    expect(em("Vou viajar dia 15")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-15" });
+    expect(em("Vou estar fora sexta")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-08" });
+  });
+  it("mantém o que já funcionava", () => {
+    expect(em("Vai ter feriado sexta")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-08" });
+    expect(em("Agenda do carnaval")).toMatchObject({ tipo: "agenda", data: "2027-02-09" });
+    expect(em("Quando a Maria vem")).toMatchObject({ tipo: "consultar_paciente", nome: "maria" });
+  });
+  it("responde a data pelo nome e, sem feriado no período, já diz o próximo", async () => {
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "feriados", data: "2027-02-09", ate: "2027-02-09", nome: "Carnaval (terça-feira)" }, texto: "", acoes: [], hoje: h, servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toMatch(/terça, 09\/02\/2027/);
+    expect(r?.texto).toMatch(/Não é feriado nacional/);
+    const v = await responderExtra({ ctx: {} as never, i: { tipo: "feriados", data: "2027-01-04", ate: "2027-01-10" }, texto: "", acoes: [], hoje: h, servicos: [], profissionais: [], meuProf: null } as never);
+    expect(v?.texto).toMatch(/O próximo é Sexta-feira Santa/);
+  });
+});

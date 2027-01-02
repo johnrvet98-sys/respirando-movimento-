@@ -48,7 +48,7 @@ export type Intencao =
   | { tipo: "precos"; servico: string | null }
   | { tipo: "sem_telefone" }
   | { tipo: "cadastrar_paciente"; nome?: string }
-  | { tipo: "feriados"; data: string; ate: string; limite?: number }
+  | { tipo: "feriados"; data: string; ate: string; limite?: number; nome?: string }
   | { tipo: "agradecimento" }
   | { tipo: "despedida" }
   | { tipo: "ajuda" };
@@ -135,6 +135,8 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
     || /^(?:(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia \d{1,2}(?:\/\d{1,2})?) )?nao (?:tem|tera|vai ter|teremos|vamos ter) (?:atendimento|expediente)\b/.test(pedido)
     // "férias da Carla", "vou tirar férias semana que vem", "a Carla vai entrar de férias": mesma resposta (antes "não entendi")
     || /^(?:(?:vou|vamos|quero|preciso|a [a-z]+ vai|o [a-z]+ vai) )?(?:(?:tirar|dar|ter|entrar de|sair de) )?ferias\b/.test(pedido)
+    // "vou viajar dia 15", "a Carla vai viajar semana que vem", "vou estar fora sexta": mesma resposta (antes "não entendi")
+    || /^(?:(?:eu|a [a-z]+|o [a-z]+) )?(?:vou|vamos|vai|vou precisar|preciso) (?:viajar|estar fora|ficar fora)\b/.test(pedido)
     // "feriado dia 1", "vai ter recesso de fim de ano", "a clínica vai estar fechada dia 31": mesma resposta (antes "não entendi")
     || /^(?:(?:vai ter|vamos ter|tem|teremos|sera|vai ser) )?(?:um |o )?(?:feriado|recesso)\b/.test(pedido)
     || /^(?:a )?clinica (?:vai )?(?:estar |ficar |fica |esta |ta )?fechada\b/.test(pedido)) {
@@ -564,6 +566,14 @@ const FERIADO_NOMES: [RegExp, string][] = [
 const FERIADO_POR_NOME =
   /(?:\b(?:no|do|na|da|pro|para o|o|a|em|de)(?: dia)?(?: de| do| da)? )?\b(vespera de natal|vespera de ano novo|reveillon|virada (?:do|de) ano|ano novo|primeiro dia do ano|natal|tiradentes|dia do trabalh(?:o|ador)|nossa senhora aparecida|dia das criancas|finados|proclamacao da republica|consciencia negra|(?:terca(?: feira)? de )?carnaval|quarta(?: feira)? de cinzas|sexta(?: feira)? (?:santa|da paixao)|paixao de cristo|(?:domingo de )?pascoa|corpus christi)\b/;
 
+/** Nome bonito das datas de FERIADO_NOMES, para a resposta de "quando é o carnaval?". */
+const NOME_DATA_FESTIVA: Record<string, string> = {
+  "12-24": "Véspera de Natal", "12-31": "Véspera de Ano Novo", "01-01": "Ano Novo", "12-25": "Natal", "04-21": "Tiradentes",
+  "05-01": "Dia do Trabalho", "10-12": "Nossa Senhora Aparecida / Dia das Crianças", "11-02": "Finados",
+  "11-15": "Proclamação da República", "11-20": "Consciência Negra", carnaval: "Carnaval (terça-feira)",
+  cinzas: "Quarta-feira de Cinzas", santa: "Sexta-feira Santa", pascoa: "Páscoa", corpus: "Corpus Christi",
+};
+
 export function extrairData(t: string, hoje: string): { data: string; trecho: string; semana?: boolean } | null {
   let m: RegExpExecArray | null;
   // "próximo dia útil", "volta do feriado", "depois do feriado": o dia útil seguinte (antes caía na agenda de HOJE).
@@ -798,6 +808,22 @@ function entenderFeriados(n: string, hoje: string): Intencao | null {
   }
   if (/^(?:(?:quais|qual|quantos) (?:sao )?)?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados(?: nacionais)?$/.test(t)) {
     return { tipo: "feriados", data: hoje, ate: somaDias(hoje, 365) };
+  }
+  // "quando é o carnaval?", "que dia cai a Páscoa?", "quando vai ser o Natal?", "carnaval é quando?": a data
+  // (a próxima, contando hoje) e se é feriado nacional. Antes "não entendi". "Agenda do carnaval" segue na agenda.
+  const nomeado = /^(?:(?:quando|que dia|qual (?:o )?dia|em que dia|qual a data d[oae]) (?:(?:e|cai|vai ser|sera|vai cair) )?(?:o |a )?(.+?)(?: (?:esse ano|este ano|que vem))?|(?:o |a )?(.+?) (?:e|cai|vai ser|sera) (?:quando|que dia))$/.exec(t);
+  const nomeFeriado = nomeado ? (nomeado[1] ?? nomeado[2] ?? "") : "";
+  if (nomeFeriado && FERIADO_NOMES.some(([re]) => re.test(nomeFeriado))) {
+    const d = extrairData(nomeFeriado, hoje);
+    const chave = FERIADO_NOMES.find(([re]) => re.test(nomeFeriado))?.[1] ?? "";
+    if (d) return { tipo: "feriados", data: d.data, ate: d.data, nome: NOME_DATA_FESTIVA[chave] ?? nomeFeriado };
+  }
+  // "tem feriado semana que vem?", "feriados dessa semana", "tem feriado na próxima semana?": os da semana. Antes
+  // "tem feriado semana que vem" caía no aviso de bloquear a agenda.
+  const semana = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?feriados?(?: nacionais?)? (?:(?:d[oae]|em|na|nesta|nessa|esta|essa|desta|dessa) )?((?:esta |essa |proxima )?semana(?: que vem)?)$/.exec(t);
+  if (semana) {
+    const d = extrairData(semana[1] ?? "", hoje);
+    if (d?.semana) return { tipo: "feriados", data: d.data, ate: somaDias(d.data, 6) };
   }
   const m = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados?(?: nacionais?)? (?:(?:d[oe]|em|neste|nesse|este|esse|deste|desse) )?(ano(?: que vem| novo)?|proximo ano|\d{4}|mes(?: que vem)?|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/.exec(t);
   if (!m) return null;
@@ -1830,6 +1856,8 @@ export const EXEMPLOS = [
   "Como foi o ano?",
   "Quem mais faltou esse ano?",
   "Quando é o próximo feriado?",
+  "Quando é o carnaval?",
+  "Tem feriado semana que vem?",
   "Feriados de janeiro",
   "Pacientes novos este mês",
   "Quantos pacientes ativos?",
