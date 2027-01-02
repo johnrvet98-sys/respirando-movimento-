@@ -4464,3 +4464,39 @@ describe("vistoria 02/01 16h: despesas 'desta semana' e créditos da paciente", 
     expect(interpretar("Quantas aulas tem amanhã")).toMatchObject({ tipo: "agenda", data: "2026-12-13" });
   });
 });
+
+describe("vistoria 02/01 17h: 'amanhã é feriado?' e 'a clínica abre no carnaval?'", () => {
+  const h = "2027-01-02";
+  const em = (texto: string) => entenderComando(texto, h, { servicos: [], profissionais: [] });
+  const responder = (i: Intencao) => responderExtra({ ctx: {} as never, i, texto: "", acoes: [], hoje: h, servicos: [], profissionais: [], meuProf: null } as never);
+  it.each([
+    ["Amanhã é feriado?", "2027-01-03"],
+    ["É feriado amanhã?", "2027-01-03"],
+    ["Hoje é feriado?", "2027-01-02"],
+    ["Sexta vai ser feriado?", "2027-01-08"],
+    ["É feriado dia 25?", "2027-01-25"],
+    ["Dia 21 de abril é feriado?", "2027-04-21"],
+  ])("'%s' diz se o dia é feriado nacional (antes 'não entendi')", (texto, data) => {
+    expect(em(texto)).toEqual({ tipo: "feriados", data, ate: data });
+  });
+  it.each([
+    ["A clínica abre no carnaval?", "2027-02-09", "Carnaval (terça-feira)"],
+    ["Vai ter expediente na sexta santa?", "2027-03-26", "Sexta-feira Santa"],
+    ["Vocês abrem no Natal?", "2027-12-25", "Natal"],
+    ["Carnaval é feriado?", "2027-02-09", "Carnaval (terça-feira)"],
+  ])("'%s' mostra a data do feriado e se é nacional (antes 'não entendi')", (texto, data, nome) => {
+    expect(em(texto)).toEqual({ tipo: "feriados", data, ate: data, nome });
+  });
+  it("comandos antigos continuam iguais", () => {
+    expect(em("Feriado dia 25")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-25" });
+    expect(em("Tem atendimento amanhã?")).toMatchObject({ tipo: "agenda", data: "2027-01-03" });
+    expect(em("Quando é o carnaval?")).toMatchObject({ tipo: "feriados", nome: "Carnaval (terça-feira)" });
+    expect(em("Tem feriado esse mês?")).toEqual({ tipo: "feriados", data: "2027-01-01", ate: "2027-01-31" });
+  });
+  it("responde sim ou não para um dia só, e no 'não' já diz o próximo", async () => {
+    const sim = await responder({ tipo: "feriados", data: "2027-04-21", ate: "2027-04-21" });
+    expect(sim?.texto).toMatch(/^Sim — quarta, 21\/04 é feriado nacional: Tiradentes/);
+    const nao = await responder({ tipo: "feriados", data: "2027-01-03", ate: "2027-01-03" });
+    expect(nao?.texto).toMatch(/^Não — domingo, 03\/01 \(amanhã\) não é feriado nacional\. O próximo é Sexta-feira Santa/);
+  });
+});

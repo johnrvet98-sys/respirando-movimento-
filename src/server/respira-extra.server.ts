@@ -170,6 +170,18 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
           sugestoes: [`Agenda de ${br(i.data)}`, "Próximos feriados"],
         };
       }
+      // "amanhã é feriado?", "é feriado dia 25?": resposta direta de sim ou não para aquele dia
+      if (i.data === i.ate && !i.limite) {
+        const dia = `${DIAS[new Date(`${i.data}T12:00:00Z`).getUTCDay()]}, ${br(i.data)}${i.data.slice(0, 4) !== hoje.slice(0, 4) ? `/${i.data.slice(0, 4)}` : ""}${quando(i.data)}`;
+        const nacional = feriadoNacional(i.data);
+        if (nacional) return { texto: `Sim — ${dia} é feriado nacional: ${nacional}.`, sugestoes: [`Agenda de ${br(i.data)}`, "Próximos feriados"] };
+        const depois = feriadosEntre(somaDiasIso(i.data, 1), somaDiasIso(i.data, 366))[0];
+        const prox = depois ? ` O próximo é ${depois.nome}, ${DIAS[new Date(`${depois.data}T12:00:00Z`).getUTCDay()]}, ${br(depois.data)}${depois.data.slice(0, 4) !== hoje.slice(0, 4) ? `/${depois.data.slice(0, 4)}` : ""}.` : "";
+        return {
+          texto: `Não — ${dia} não é feriado nacional.${prox}\nFeriados estaduais e municipais não entram nessa conta.`,
+          sugestoes: [`Agenda de ${br(i.data)}`, "Próximos feriados"],
+        };
+      }
       // sugere a agenda do primeiro feriado que ainda vem (antes, se o primeiro da lista já tinha passado, não sugeria nenhum)
       const primeiro = lista.find((f) => f.data >= hoje);
       const sugestoes = primeiro ? [`Agenda de ${br(primeiro.data)}`, i.limite === 1 ? "Próximos feriados" : "Agenda da semana"] : ["Próximos feriados"];

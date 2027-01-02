@@ -838,6 +838,22 @@ function entenderFeriados(n: string, hoje: string): Intencao | null {
     const chave = FERIADO_NOMES.find(([re]) => re.test(nomeFeriado))?.[1] ?? "";
     if (d) return { tipo: "feriados", data: d.data, ate: d.data, nome: NOME_DATA_FESTIVA[chave] ?? nomeFeriado };
   }
+  // "amanhã é feriado?", "é feriado dia 25?", "sexta vai ser feriado?", "hoje é feriado?": diz se aquele dia é feriado
+  // nacional (só leitura). "A clínica abre no carnaval?", "vai ter expediente na sexta santa?": a data do feriado e se
+  // é nacional. Antes "não entendi". "Feriado dia 25" (sem o "é") segue no aviso de bloquear a agenda; "a clínica abre
+  // amanhã?" (sem nome de feriado) continua como estava.
+  const ehFeriado = /^(?:(?:e|sera|vai ser) (?:um )?feriado(?: nacional)? (.+)|(.+) (?:e|sera|vai ser) (?:um )?feriado(?: nacional)?)$/.exec(t);
+  const abre = ehFeriado ? null : /^(?:(?:a clinica|voces|vcs|a gente|nos) )?(?:abre|abrem|vai abrir|vao abrir|vamos abrir|funciona|vai funcionar|vai ter expediente|tem expediente|tera expediente|vai ter atendimento|tera atendimento)(?: normal(?:mente)?)? (.+?)(?: normal(?:mente)?)?$/.exec(t);
+  const diaPedido = ehFeriado ? (ehFeriado[1] ?? ehFeriado[2] ?? "") : (abre?.[1] ?? "");
+  if (diaPedido) {
+    const d = extrairData(diaPedido, hoje);
+    const sobra = d ? diaPedido.replace(d.trecho, " ").replace(/\b(?:no|na|em|o|a|dia|de|do|da|esse ano|este ano|que vem)\b/g, " ").trim() : "x";
+    const nomeDia = FERIADO_POR_NOME.exec(diaPedido)?.[1];
+    const chave = nomeDia ? FERIADO_NOMES.find(([re]) => re.test(nomeDia))?.[1] : undefined;
+    if (d && !d.semana && !sobra && (chave || ehFeriado)) {
+      return chave ? { tipo: "feriados", data: d.data, ate: d.data, nome: NOME_DATA_FESTIVA[chave] ?? nomeDia } : { tipo: "feriados", data: d.data, ate: d.data };
+    }
+  }
   // "tem feriado semana que vem?", "feriados dessa semana", "tem feriado na próxima semana?": os da semana. Antes
   // "tem feriado semana que vem" caía no aviso de bloquear a agenda.
   const semana = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?feriados?(?: nacionais?)?(?: (?:tem|temos|vai ter|vamos ter|teremos|ha|caem|cai))? (?:(?:d[oae]|em|na|nesta|nessa|esta|essa|desta|dessa) )?((?:esta |essa |proxima )?semana(?: que vem)?)$/.exec(t);
