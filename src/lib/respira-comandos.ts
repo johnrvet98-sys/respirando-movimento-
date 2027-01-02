@@ -2067,6 +2067,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "quantos pacientes ativos" caía na agenda do dia e "pacientes ativos" em "não entendi").
   if (/^(?:(?:me )?mostr(?:a|e|ar) (?:os |as )?|(?:quero )?ver (?:os |as )?)?(?:quant[oa]s |total de |numero de |(?:a )?(?:lista|relacao) (?:de |dos |das )?)?(?:pacientes|alunos|alunas|cadastros) ativ[oa]s\b|^quant[oa]s (?:pacientes|alunos|alunas) (?:estao|tao|sao|temos|tenho|a clinica tem|tem a clinica)(?: ativ[oa]s)?(?: (?:na clinica|ao todo|no total|cadastrad[oa]s))?$|^quant[oa]s (?:pacientes|alunos|alunas) (?:a gente tem|nos temos|eu tenho)\b|^(?:(?:o )?total|(?:o )?numero|quantidade) de (?:pacientes|alunos|alunas|cadastros)(?: (?:cadastrad[oa]s|da clinica|no sistema|ao todo))?$|^quant[oa]s (?:pacientes|alunos|alunas|cadastros) (?:cadastrad[oa]s|no sistema|ao todo|na clinica)$/.test(t)
     && !/\b(?:agend\w*|marc\w*|vem|veio|atend\w*|hoje|amanha|ontem|semana)\b/.test(t)) return { tipo: "pacientes_ativos" };
+  // "quantos pacientes tem?", "quantos alunos a gente atende?", "quantos pacientes eu atendo?": total de cadastros
+  // ativos (antes mostrava a agenda de hoje). Com dia ("quantos pacientes tem hoje?") segue sendo a agenda.
+  if (/^quant[oa]s (?:pacientes|alunos|alunas) (?:tem|ha|existem|a gente atende|nos atendemos|atendemos|eu atendo|a clinica atende)(?: (?:na clinica|ao todo|no total|no momento|atualmente))?$/.test(t)) return { tipo: "pacientes_ativos" };
 
   // "pacientes sem telefone", "quem não tem telefone?", "alunos sem whatsapp cadastrado": lista os cadastros ativos sem
   // telefone (só leitura). Antes abriam o cartão de telefone de uma paciente "sem" ou "quem nao".
@@ -2319,7 +2322,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const p = periodoPassado(t, hoje, data);
     return p.data === p.ate ? { tipo: "crm_novos", data: p.data } : { tipo: "crm_novos", ...p };
   }
-  if (/\bleads?\b/.test(t) && /\bnov\w*|hoje|chegaram|entraram\b/.test(t) && !/\bmover\b/.test(t)) return crmPeriodo();
+  // "chegou lead?", "entrou lead?", "apareceu algum lead?": leads de hoje (antes "chegou lead?" abria o cartão de
+  // presença sem nome e "entrou lead?" caía em "não entendi")
+  if (/\bleads?\b/.test(t) && (/\bnov\w*|hoje|chegaram|entraram\b/.test(t) || /^(?:ja )?(?:chegou|entrou|apareceu|apareceram|caiu|caiu algum) (?:algum |um |nenhum )?leads?\b/.test(t)) && !/\bmover\b/.test(t)) return crmPeriodo();
   // "passar a Alice para sexta 10h" tem data/hora: é REMARCAR, não mover lead de etapa (antes virava etapa "sexta 10h")
   // "mudar o lead Ana para agendado", "leva o lead Joaquim pra perdido": também move de etapa (antes abria o cartão
   // de AGENDAR "mudar ana" ou buscava o telefone); sem a palavra "lead", "mudar a Ana pra sexta" segue sendo remarcar
@@ -2525,7 +2530,10 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   }
   // "quem chegou hoje?", "quantos vieram?": agenda do dia com quem já veio (só leitura; antes abria "marcar presença" do paciente "quem")
   // "quem ainda não chegou?", "quem atendeu hoje?": também só leitura (antes abria "marcar presença" do paciente "quem nao")
+  // "chegou alguém?", "já chegou?", "alguém já chegou?", "chegou algum paciente?": idem (antes cartão de presença de
+  // um paciente "alguem" ou sem nome)
   if (/^(?:quem|quant[oa]s(?: pacientes)?) (?:ja |ainda nao |ainda )?(?:chegou|chegaram|veio|vieram|compareceu|compareceram|esta aqui|estao aqui|foi atendid[oa]|foram atendid[oa]s)\b/.test(t)
+    || /^(?:ja )?(?:chegou|chegaram)(?: (?:alguem|algum paciente|alguma paciente|algum aluno|alguma aluna|ninguem))?(?: (?:ja|ainda|hoje|agora))?$|^(?:alguem|algum paciente|alguma paciente|algum aluno|alguma aluna) (?:ja )?(?:chegou|veio)(?: (?:ja|ainda|hoje|agora))?$/.test(t)
     || /^quem (?:ja )?(?:atendeu|atenderam)\b/.test(t)) {
     // "quem veio essa semana?": de segunda até hoje; "quem veio semana passada?": a semana anterior inteira (antes só um dia)
     if (data?.semana) {

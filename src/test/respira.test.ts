@@ -4101,3 +4101,26 @@ describe("vistoria 02/01 03h: sessões com o nome antes, leads parados e quem co
     expect(em("Quem está devendo?")).toEqual({ tipo: "fin_nao_pagou" });
   });
 });
+
+describe("vistoria 02/01 04h: chegou lead, chegou alguém e quantos pacientes tem", () => {
+  const em = (texto: string) => entenderComando(texto, "2027-01-02", { servicos: ["Pilates"], profissionais: ["Carla"] });
+  it("\"chegou lead?\" e \"entrou lead?\" listam os leads de hoje (antes cartão de presença sem nome / não entendi)", () => {
+    expect(em("Chegou lead?")).toEqual({ tipo: "crm_novos", data: "2027-01-02" });
+    expect(em("Entrou lead?")).toEqual({ tipo: "crm_novos", data: "2027-01-02" });
+    expect(em("Apareceu algum lead?")).toEqual({ tipo: "crm_novos", data: "2027-01-02" });
+    expect(em("Mover lead Ana para perdido")).toMatchObject({ tipo: "mover_lead", nome: "ana" });
+  });
+  it("\"chegou alguém?\" mostra a agenda de hoje; com nome segue marcando presença", () => {
+    for (const f of ["Chegou alguém?", "Já chegou?", "Alguém já chegou?", "Chegou algum paciente?"]) {
+      expect(em(f)).toEqual({ tipo: "agenda", data: "2027-01-02", ate: "2027-01-02", profissional: null });
+    }
+    expect(em("Ana chegou")).toEqual({ tipo: "status", status: "compareceu", nome: "ana", data: null });
+  });
+  it("\"quantos pacientes tem?\" conta os ativos; com dia segue sendo a agenda", () => {
+    expect(em("Quantos pacientes tem?")).toEqual({ tipo: "pacientes_ativos" });
+    expect(em("Quantos alunos a gente atende?")).toEqual({ tipo: "pacientes_ativos" });
+    expect(em("Quantos pacientes eu atendo?")).toEqual({ tipo: "pacientes_ativos" });
+    expect(em("Quantos pacientes tem hoje?")).toMatchObject({ tipo: "agenda", data: "2027-01-02" });
+    expect(em("Quantos pacientes atendi hoje?")).toMatchObject({ tipo: "agenda", data: "2027-01-02" });
+  });
+});

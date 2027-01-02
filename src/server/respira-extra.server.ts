@@ -257,6 +257,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
 
     // ------------------------------------------------------------ presença
     case "status": {
+      // sem nome ("marcar presença"): pede o nome com um exemplo e oferece a agenda de quem já veio (antes só "Qual paciente?")
+      if (!i.nome) return { texto: "De qual paciente? Diga o nome, por exemplo: “Ana chegou” ou “marcar falta do Joaquim”.", sugestoes: ["Quem chegou hoje?", "Agenda de hoje"] };
       const p = await paciente(ctx, i.nome, texto, (n) => trocarNome(texto, i.nome, n));
       if (ehResposta(p)) return p;
       let lista: Ag[];

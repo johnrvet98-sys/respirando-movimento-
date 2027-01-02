@@ -932,3 +932,9 @@
 - Corrigido: "a Ana tem quantas sessões?" e "o Joaquim ainda tem quantas aulas marcadas?" mostravam a agenda de hoje da clínica; agora mostram os próximos atendimentos do paciente (igual a "quantas sessões a Ana tem?").
 - Melhoria: a lista de ações atrasadas do CRM agora diz há quanto tempo cada uma venceu ("12/12, há 3 semanas") e traz o botão "Quem está esperando resposta?".
 - Respira aprendeu: "quais leads estão parados?", "tem algum lead parado?", "quem eu preciso chamar no CRM?" → ações atrasadas do CRM; "quem tenho que cobrar?", "tem alguém pra cobrar?" → quem está devendo (só leitura). 6.812 casos comparados antes/depois: só os novos mudaram.
+
+## 02/01/2027 04h (BRT)
+- Verificado: último commit (07228ed) com CI e Publicar na Cloudflare verdes; WhatsApp online (duas quedas com código 500 às 06h08 e 06h58 UTC, reconectadas em 3s); fila com 280 lembretes pendentes, nenhum atrasado e nenhuma falha em 24h; nenhuma mensagem de WhatsApp com falha em 6h; nenhum lead aguardando resposta; avisos de segurança do Supabase iguais aos de antes (RLS sem política em 4 tabelas, funções security definer, proteção de senha vazada desligada).
+- Corrigido: "chegou lead?" abria o cartão de marcar presença sem nome; "chegou alguém?" abria presença de um paciente "alguem"; "quantos pacientes tem?" mostrava a agenda de hoje.
+- Melhoria: pedido de presença sem nome ("marcar presença") agora responde com exemplo ("Ana chegou") e botões "Quem chegou hoje?" e "Agenda de hoje", em vez de só "Qual paciente?".
+- Respira aprendeu: "chegou lead?", "entrou lead?", "apareceu algum lead?" → leads de hoje; "chegou alguém?", "já chegou?", "alguém já chegou?" → agenda de hoje com quem veio; "quantos pacientes tem?", "quantos alunos a gente atende?" → total de pacientes ativos. 3.983 casos comparados antes/depois: só os novos mudaram.
