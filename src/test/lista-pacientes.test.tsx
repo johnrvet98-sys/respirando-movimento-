@@ -81,7 +81,7 @@ it("recupera a busca e a página quando a lista é reaberta pela mesma conta", a
   const retorno = montar(client);
   expect(screen.getByRole("textbox", { name: "Buscar pacientes" })).toHaveValue("Silva");
   await screen.findByText("Paciente na página seguinte");
-  expect(mocks.consulta).toHaveBeenCalledWith(25, ["s[iíìîï]lv[aáàâãä]"]);
+  expect(mocks.consulta).toHaveBeenCalledWith(25, ['nome.imatch."s[iíìîï]lv[aáàâãä]",apelido.imatch."s[iíìîï]lv[aáàâãä]"']);
 
   retorno.unmount();
   mocks.sessao.userId = "equipe-2";
