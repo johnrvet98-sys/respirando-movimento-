@@ -79,7 +79,7 @@ export type MessageQueueRow = {
   status: string; telefone_e164: string | null; tipo: string; updated_at: string;
 };
 export type PacienteRow = {
-  ativo: boolean; consentimento_whatsapp_at: string | null; contato_emergencia: string | null; cpf: string | null;
+  ativo: boolean; apelido: string | null; consentimento_whatsapp_at: string | null; contato_emergencia: string | null; cpf: string | null;
   created_at: string; created_by: string | null; data_nascimento: string | null; email: string | null;
   endereco: string | null; id: string; nome: string; observacoes: string | null; origem: string | null;
   profissao: string | null; profissional_responsavel_id: string | null; sexo: string | null; telefone: string | null;

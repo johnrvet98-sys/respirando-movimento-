@@ -29,7 +29,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         order: () => query,
         abortSignal: () => query,
         range: (pagina: number) => { inicio = pagina; return query; },
-        regexIMatch: (_coluna: string, termo: string) => { termos.push(termo); return query; },
+        or: (filtro: string) => { termos.push(filtro); return query; },
         then: (resolver: (valor: unknown) => void) => resolver(mocks.consulta(inicio, termos)),
       };
       return query;

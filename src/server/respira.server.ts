@@ -49,13 +49,17 @@ export async function executarFerramenta(ctx: Ctx, nome: string, e: Entrada, aco
       const busca = String(e["busca"] ?? "");
       const dig = busca.replace(/\D/g, "");
       const palavras = norm(busca).split(" ").filter((w) => w.length > 1);
-      let q = db.from("pacientes").select("id, nome, telefone_e164, data_nascimento, ativo").limit(400);
+      let q = db.from("pacientes").select("id, nome, apelido, telefone_e164, data_nascimento, ativo").limit(400);
       if (dig.length >= 8) q = q.ilike("telefone_e164", `%${dig.slice(-8)}%`);
       const { data } = await q.order("nome");
-      const lista = (data ?? []) as { id: string; nome: string; telefone_e164: string | null; data_nascimento: string | null; ativo: boolean }[];
-      const achados = dig.length >= 8 ? lista : lista.filter((p) => palavras.every((w) => norm(p.nome).split(" ").some((n) => n.startsWith(w))));
-      const parciais = achados.length ? achados : lista.filter((p) => palavras.some((w) => w.length > 2 && norm(p.nome).includes(w)));
-      return { encontrados: parciais.slice(0, 8), aviso: achados.length ? undefined : parciais.length ? "Sem correspondência exata; estes são parecidos." : "Nenhum paciente encontrado." };
+      // cadastros excluídos (ativo = false) não aparecem para a Respira
+      const lista = ((data ?? []) as { id: string; nome: string; apelido?: string | null; telefone_e164: string | null; data_nascimento: string | null; ativo: boolean }[]).filter((p) => p.ativo !== false);
+      // o apelido conta como parte do nome: "Zé" acha o José cadastrado com apelido "Zé"
+      const nomeEApelido = (p: (typeof lista)[number]) => norm(`${p.nome} ${p.apelido ?? ""}`);
+      const porApelido = dig.length >= 8 ? [] : lista.filter((p) => p.apelido && norm(p.apelido) === norm(busca));
+      const achados = porApelido.length ? porApelido : dig.length >= 8 ? lista : lista.filter((p) => palavras.every((w) => nomeEApelido(p).split(" ").some((n) => n.startsWith(w))));
+      const parciais = achados.length ? achados : lista.filter((p) => palavras.some((w) => w.length > 2 && nomeEApelido(p).includes(w)));
+      return { encontrados: parciais.slice(0, 8).map(({ apelido: _apelido, ...p }) => p), aviso: achados.length ? undefined : parciais.length ? "Sem correspondência exata; estes são parecidos." : "Nenhum paciente encontrado." };
     }
     case "listar_profissionais_e_servicos": {
       const [p, s] = await Promise.all([

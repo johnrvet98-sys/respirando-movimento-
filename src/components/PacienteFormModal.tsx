@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 type Form = {
   nome: string;
+  apelido: string;
   cpf: string;
   data_nascimento: string;
   sexo: string;
@@ -28,7 +29,7 @@ type Form = {
 };
 
 const vazio: Form = {
-  nome: "", cpf: "", data_nascimento: "", sexo: "", telefone: "", email: "", endereco: "", profissao: "",
+  nome: "", apelido: "", cpf: "", data_nascimento: "", sexo: "", telefone: "", email: "", endereco: "", profissao: "",
   contato_emergencia: "", observacoes: "", origem: "", profissional_responsavel_id: "", consentimento: true,
 };
 
@@ -49,7 +50,7 @@ function PacienteForm({ onClose, paciente, onSaved }: PacienteFormProps) {
   const { data: profs = [] } = useProfissionais(false);
   const [cadastro] = useState(paciente);
   const [f, setF] = useState<Form>(() => cadastro ? {
-    nome: cadastro.nome, cpf: cadastro.cpf ?? "", data_nascimento: cadastro.data_nascimento ?? "", sexo: cadastro.sexo ?? "",
+    nome: cadastro.nome, apelido: cadastro.apelido ?? "", cpf: cadastro.cpf ?? "", data_nascimento: cadastro.data_nascimento ?? "", sexo: cadastro.sexo ?? "",
     telefone: cadastro.telefone ?? cadastro.telefone_e164 ?? "", email: cadastro.email ?? "", endereco: cadastro.endereco ?? "",
     profissao: cadastro.profissao ?? "", contato_emergencia: cadastro.contato_emergencia ?? "",
     observacoes: cadastro.observacoes ?? "", origem: cadastro.origem ?? "",
@@ -84,6 +85,7 @@ function PacienteForm({ onClose, paciente, onSaved }: PacienteFormProps) {
     }
     const row = {
       nome: f.nome.trim(),
+      apelido: f.apelido.trim() || null,
       cpf: f.cpf || null,
       data_nascimento: f.data_nascimento || null,
       sexo: f.sexo || null,
@@ -131,6 +133,9 @@ function PacienteForm({ onClose, paciente, onSaved }: PacienteFormProps) {
       <form autoComplete="off" noValidate onSubmit={(event) => { event.preventDefault(); void salvar(); }}>
         <fieldset disabled={busy} className="grid min-w-0 gap-3 sm:grid-cols-2">
           <Field label="Nome completo *" className="sm:col-span-2"><Input required value={f.nome} onChange={(e) => set("nome", e.target.value)} /></Field>
+          <Field label="Apelido / nome curto" className="sm:col-span-2">
+            <Input value={f.apelido} maxLength={60} onChange={(e) => set("apelido", e.target.value)} placeholder="Como a equipe chama o paciente (ex.: Zé, Dona Cida)" />
+          </Field>
           <Field label="Celular / WhatsApp"><Input type="tel" value={f.telefone} onChange={(e) => set("telefone", e.target.value)} placeholder="(31) 99999-9999" /></Field>
           <Field label="E-mail"><Input ref={campoEmail} type="email" autoCapitalize="none" value={f.email} onChange={(e) => set("email", e.target.value)} /></Field>
           <Field label="Data de nascimento"><Input type="date" max={todayISO()} value={f.data_nascimento} onChange={(e) => set("data_nascimento", e.target.value)} /></Field>

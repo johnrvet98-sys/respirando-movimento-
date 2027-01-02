@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowUp, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowUp, CalendarPlus, ClipboardList, Dumbbell, Link2, MessageCircle, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { unwrap, useModelos, useProfissionais } from "@/lib/queries";
 import { useMe } from "@/lib/session";
@@ -12,6 +13,7 @@ import { Card, Empty, Field, Modal, NativeSelect, Pill } from "@/components/kit"
 import { ComprovanteServico } from "@/components/ComprovanteServico";
 import { FotoPerfilPaciente } from "@/components/FotoPerfilPaciente";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
+import { ExcluirPacienteModal, reativarPaciente } from "@/components/ExcluirPaciente";
 import { AgendamentoModal, draftFromRow, type AgendamentoDraft } from "@/components/AgendamentoModal";
 import { EnviarFichaModal } from "@/components/EnviarFichaModal";
 import { Conversa } from "@/components/Conversa";
@@ -65,6 +67,8 @@ function CadastroPaciente({ id }: { id: string }) {
   const consultaModelos = useModelos();
   const modelos = consultaModelos.data ?? [];
   const [editar, setEditar] = useState(false);
+  const [excluir, setExcluir] = useState(false);
+  const [reativando, setReativando] = useState(false);
   const [draft, setDraft] = useState<AgendamentoDraft | null>(null);
   const [enviarFicha, setEnviarFicha] = useState(false);
   const [novaAv, setNovaAv] = useState(false);
@@ -178,6 +182,7 @@ function CadastroPaciente({ id }: { id: string }) {
           <div className="min-w-0 [overflow-wrap:anywhere]">
             {me.isClinico && <FotoPerfilPaciente key={p.id} pacienteId={p.id} nome={p.nome} />}
             <h1 className="text-2xl font-semibold">{p.nome}</h1>
+            {p.apelido && <p className="text-sm text-muted-foreground">Apelido: {p.apelido}</p>}
             <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
               <span>{formatPhone(p.telefone_e164 ?? p.telefone)}</span>
               {p.data_nascimento && anos !== null && anos >= 0 && <span>{anos} anos ({fmtDate(p.data_nascimento)})</span>}
@@ -188,6 +193,7 @@ function CadastroPaciente({ id }: { id: string }) {
               {agenda.data && <Pill className="bg-success-soft text-success">{sessoes} {sessoes === 1 ? "sessão" : "sessões"}</Pill>}
               {faltas > 0 && <Pill className="bg-warning-soft text-warning">{faltas} faltas</Pill>}
               {!p.consentimento_whatsapp_at && <Pill className="bg-muted text-muted-foreground">sem autorização de WhatsApp</Pill>}
+              {!p.ativo && <Pill className="bg-destructive/10 text-destructive">cadastro excluído</Pill>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -206,6 +212,19 @@ function CadastroPaciente({ id }: { id: string }) {
                 <MessageCircle className="h-4 w-4" /> WhatsApp
               </a>
             )}
+            {me.isAdmin && (p.ativo ? (
+              <Button size="sm" variant="outline" className="text-destructive" onClick={() => setExcluir(true)}><Trash2 /> Excluir cadastro</Button>
+            ) : (
+              <Button size="sm" variant="outline" disabled={reativando} onClick={async () => {
+                setReativando(true);
+                const ok = await reativarPaciente(p.id);
+                setReativando(false);
+                if (!ok) return void toast.error("Não foi possível reativar o cadastro. Tente novamente.");
+                toast.success("Cadastro reativado.");
+                void qc.invalidateQueries({ queryKey: ["paciente", p.id] });
+                void qc.invalidateQueries({ queryKey: ["pacientes"] });
+              }}><RotateCcw /> {reativando ? "Reativando…" : "Reativar cadastro"}</Button>
+            ))}
           </div>
         </div>
       </Card>
@@ -326,7 +345,7 @@ function CadastroPaciente({ id }: { id: string }) {
           <Card>
             <dl className="grid gap-4 text-sm [overflow-wrap:anywhere] sm:grid-cols-2">
               {[
-                ["CPF", p.cpf], ["Sexo", p.sexo], ["Profissão", p.profissao], ["Endereço", p.endereco],
+                ["Apelido", p.apelido], ["CPF", p.cpf], ["Sexo", p.sexo], ["Profissão", p.profissao], ["Endereço", p.endereco],
                 ["Contato de emergência", p.contato_emergencia], ["Origem", p.origem],
                 ["Autorização WhatsApp", p.consentimento_whatsapp_at ? `Sim, desde ${fmtDate(p.consentimento_whatsapp_at)}` : "Não"],
                 ["Cadastro", fmtDate(p.created_at)],
@@ -350,6 +369,7 @@ function CadastroPaciente({ id }: { id: string }) {
       </Tabs>
 
       <PacienteFormModal open={editar} onClose={() => setEditar(false)} paciente={p} />
+      {me.isAdmin && <ExcluirPacienteModal open={excluir} onClose={() => setExcluir(false)} paciente={{ id: p.id, nome: p.nome }} />}
       <AgendamentoModal draft={draft} onClose={() => setDraft(null)} />
       <EnviarFichaModal
         open={enviarFicha}

@@ -61,7 +61,7 @@ export function usePacientesLista(busca: string) {
       const b = busca.trim();
       if (b) {
         const safe = b.replace(/[%,()]/g, " ");
-        q = q.or(`nome.ilike.%${safe}%,telefone.ilike.%${safe}%,cpf.ilike.%${safe}%`);
+        q = q.or(`nome.ilike.%${safe}%,apelido.ilike.%${safe}%,telefone.ilike.%${safe}%,cpf.ilike.%${safe}%`);
       }
       return unwrap(q);
     },

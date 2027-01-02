@@ -4256,3 +4256,22 @@ describe("vistoria 02/01 09h", () => {
     expect(acoes).toHaveLength(1);
   });
 });
+
+describe("Respira acha o paciente pelo apelido", () => {
+  it("apelido exato, parte do apelido e cadastro excluído", async () => {
+    const { acharPaciente } = await import("@/server/respira.server");
+    const data = [
+      { id: "1", nome: "José Carlos da Silva", apelido: "Zé", telefone_e164: null, data_nascimento: null, ativo: true },
+      { id: "2", nome: "Maria Aparecida", apelido: "Dona Cida", telefone_e164: null, data_nascimento: null, ativo: true },
+      { id: "3", nome: "Zenaide Souza", apelido: null, telefone_e164: null, data_nascimento: null, ativo: true },
+      { id: "4", nome: "Rogério Antigo", apelido: null, telefone_e164: null, data_nascimento: null, ativo: false },
+    ];
+    const q: Record<string, unknown> = {};
+    Object.assign(q, { select: () => q, limit: () => q, ilike: () => q, order: async () => ({ data }) });
+    const ctx = { supabase: { from: () => q }, userId: "u1" } as never;
+    expect((await acharPaciente(ctx, "ze")).um?.id).toBe("1");
+    expect((await acharPaciente(ctx, "cida")).um?.id).toBe("2");
+    expect((await acharPaciente(ctx, "zenaide")).um?.id).toBe("3");
+    expect((await acharPaciente(ctx, "rogerio")).um).toBeUndefined();
+  });
+});

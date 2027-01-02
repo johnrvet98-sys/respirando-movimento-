@@ -71,7 +71,7 @@ export function PacientePicker({ value, onChange, permitirCadastro = true, busca
             className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm hover:bg-muted"
             onClick={() => onChange({ id: p.id, nome: p.nome })}
           >
-            <span>{p.nome}</span>
+            <span>{p.nome}{p.apelido && <span className="ml-1 text-muted-foreground">({p.apelido})</span>}</span>
             <span className="text-xs text-muted-foreground">{formatPhone(p.telefone_e164 ?? p.telefone)}</span>
           </button>
         ))}

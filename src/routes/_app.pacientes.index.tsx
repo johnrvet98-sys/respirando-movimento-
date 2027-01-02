@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, FileUp, Plus, Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { prepararBuscaPacientes } from "@/lib/busca-pacientes";
+import { filtroNomeOuApelido, prepararBuscaPacientes } from "@/lib/busca-pacientes";
 import { fmtDate, formatPhone, idade } from "@/lib/format";
 import { Empty, PageHeader } from "@/components/kit";
 import { PacienteFormModal } from "@/components/PacienteFormModal";
@@ -22,9 +22,9 @@ type AbaClinica = keyof typeof destinosClinicos;
 const porPagina = 25;
 const inicioDaLista = { termo: "", pagina: 0 };
 
-function usePaginaPacientes(termo: string, pagina: number, enabled: boolean) {
+function usePaginaPacientes(termo: string, pagina: number, enabled: boolean, excluidos = false) {
   return useQuery({
-    queryKey: ["pacientes", "pagina", termo, pagina],
+    queryKey: ["pacientes", "pagina", termo, pagina, excluidos],
     enabled,
     queryFn: async ({ signal }) => {
       const busca = prepararBuscaPacientes(termo);
@@ -32,15 +32,16 @@ function usePaginaPacientes(termo: string, pagina: number, enabled: boolean) {
 
       const inicio = pagina * porPagina;
       let consulta = supabase.from("pacientes")
-        .select("id,nome,telefone,telefone_e164,data_nascimento,created_at", { count: "exact" })
-        .eq("ativo", true)
+        .select("id,nome,apelido,telefone,telefone_e164,data_nascimento,created_at", { count: "exact" })
+        .eq("ativo", !excluidos)
         .order("nome")
         .order("id")
         .range(inicio, inicio + porPagina - 1)
         .abortSignal(signal);
       if (busca.tipo === "documento") consulta = consulta.or(busca.filtro);
       if (busca.tipo === "nome") {
-        for (const padrao of busca.padroes) consulta = consulta.regexIMatch("nome", padrao);
+        // cada termo precisa aparecer no nome ou no apelido ("Zé" acha o José cadastrado com apelido Zé)
+        for (const padrao of busca.padroes) consulta = consulta.or(filtroNomeOuApelido(padrao));
       }
 
       const { data, error, count } = await consulta;
@@ -78,9 +79,11 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
   const campoBusca = useRef<HTMLInputElement>(null);
   const [novo, setNovo] = useState(false);
   const [importar, setImportar] = useState(false);
+  // Administrador pode ver os cadastros excluídos (ativo = false) para abrir a ficha e reativar
+  const [excluidos, setExcluidos] = useState(false);
   const navigate = useNavigate();
   const aguardandoBusca = busca.trim() !== termo;
-  const consulta = usePaginaPacientes(termo, pagina, !aguardandoBusca && me.isStaff);
+  const consulta = usePaginaPacientes(termo, pagina, !aguardandoBusca && me.isStaff, excluidos && me.isAdmin);
   const data = consulta.data?.pacientes ?? [];
   const total = consulta.data?.total ?? 0;
   const carregando = aguardandoBusca || consulta.isPending;
@@ -118,10 +121,10 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
         </Link>
       )}
       <PageHeader
-        title="Pacientes"
+        title={excluidos && me.isAdmin ? "Cadastros excluídos" : "Pacientes"}
         subtitle={carregando || semResultadosPorErro
           ? "Consulte os pacientes da clínica."
-          : `${total} ${total === 1 ? "paciente" : "pacientes"}${termo ? " na busca" : ""}`}
+          : `${total} ${total === 1 ? "paciente" : "pacientes"}${excluidos && me.isAdmin ? (total === 1 ? " excluído" : " excluídos") : ""}${termo ? " na busca" : ""}`}
         actions={
           <>
             {me.isClinico && <Button variant="outline" onClick={() => setImportar(true)}><FileUp /> Fazer upload de dados do paciente</Button>}
@@ -159,6 +162,15 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
           ><X aria-hidden="true" /></Button>
         )}
       </div>
+      {me.isAdmin && (
+        <button
+          type="button"
+          className="-mt-2 mb-4 block text-xs font-medium text-primary hover:underline"
+          onClick={() => { setExcluidos((x) => !x); alterarPagina(0); }}
+        >
+          {excluidos ? "← Voltar aos pacientes ativos" : "Ver cadastros excluídos"}
+        </button>
+      )}
 
       {carregando ? (
         <p role="status" className="py-6 text-sm text-muted-foreground">Carregando pacientes…</p>
@@ -169,7 +181,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
         </div>
       ) : data.length === 0 ? (
         <div className="space-y-2">
-          <Empty>{pagina > 0 ? "Nenhum paciente nesta página." : termo ? "Nenhum paciente corresponde à busca." : "Nenhum paciente ativo cadastrado."}</Empty>
+          <Empty>{pagina > 0 ? "Nenhum paciente nesta página." : termo ? "Nenhum paciente corresponde à busca." : excluidos && me.isAdmin ? "Nenhum cadastro excluído." : "Nenhum paciente ativo cadastrado."}</Empty>
           {pagina > 0 ? (
             <Button type="button" variant="outline" size="sm" onClick={() => alterarPagina(0)}>Ir à primeira página</Button>
           ) : termo && (
@@ -197,6 +209,7 @@ function ListaPacientes({ me }: { me: ReturnType<typeof useMe> }) {
                     >
                       <span className="min-w-0 [overflow-wrap:anywhere]">
                         {p.nome}
+                        {p.apelido && <span className="ml-1.5 text-sm font-normal text-muted-foreground">({p.apelido})</span>}
                         <span className="block text-xs font-normal text-muted-foreground sm:hidden">
                           {formatPhone(p.telefone_e164 ?? p.telefone)}
                         </span>

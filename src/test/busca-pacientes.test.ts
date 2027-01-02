@@ -30,3 +30,12 @@ describe("busca na lista de pacientes", () => {
     expect(prepararBuscaPacientes("Silva, % _")).toEqual(prepararBuscaPacientes("Silva"));
   });
 });
+
+describe("busca pelo apelido", () => {
+  it("cada termo procura no nome completo ou no apelido", async () => {
+    const { filtroNomeOuApelido } = await import("@/lib/busca-pacientes");
+    const busca = prepararBuscaPacientes("Zé");
+    expect(busca).toEqual({ tipo: "nome", padroes: ["z[eéèêë]"] });
+    expect(filtroNomeOuApelido("z[eéèêë]")).toBe('nome.imatch."z[eéèêë]",apelido.imatch."z[eéèêë]"');
+  });
+});

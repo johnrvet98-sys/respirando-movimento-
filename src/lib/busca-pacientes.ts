@@ -15,6 +15,11 @@ export type BuscaPacientes =
   | { tipo: "nome"; padroes: string[] }
   | { tipo: "documento"; filtro: string };
 
+/** Filtro do PostgREST (.or) para um termo da busca: acha pelo nome completo OU pelo apelido. */
+export function filtroNomeOuApelido(padrao: string): string {
+  return `nome.imatch."${padrao}",apelido.imatch."${padrao}"`;
+}
+
 export function prepararBuscaPacientes(busca: string): BuscaPacientes {
   const texto = busca.trim();
   if (!texto) return { tipo: "todos" };

@@ -55,19 +55,19 @@ export function FotoPerfilPaciente({ pacienteId, nome }: { pacienteId: string; n
   return (
     <div className="mb-3 space-y-1.5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="grid size-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-full border border-primary/20 bg-primary-soft text-primary">
+        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-full border border-primary/20 bg-primary-soft text-primary">
           {url && url !== imagemComErro ? (
             <img
               key={foto.dataUpdatedAt}
               src={url}
               alt={`Foto de perfil de ${nome}`}
-              width={72}
-              height={72}
+              width={96}
+              height={96}
               className="size-full object-cover"
               referrerPolicy="no-referrer"
               onError={() => setImagemComErro(url)}
             />
-          ) : <UserRound className="size-8" aria-hidden="true" />}
+          ) : <UserRound className="size-10" aria-hidden="true" />}
         </div>
         <label className="inline-flex">
           <input
