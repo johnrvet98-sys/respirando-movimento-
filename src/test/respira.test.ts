@@ -4132,3 +4132,31 @@ describe("vistoria 02/01 04h: chegou lead, chegou alguém e quantos pacientes te
     expect(em("Quantos pacientes atendi hoje?")).toMatchObject({ tipo: "agenda", data: "2027-01-02" });
   });
 });
+
+describe("vistoria 02/01 06h: ausência de profissional e \"a Ana fez avaliação?\"", () => {
+  const em = (texto: string) => entenderComando(texto, "2027-01-02", { servicos: ["Pilates"], profissionais: ["Juliana", "Carla"] });
+  it("\"a Juliana vai faltar amanhã\" com profissional cadastrada vira ausência dela (antes desmarcava a paciente \"juliana\")", () => {
+    expect(em("A Juliana vai faltar amanhã")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-03", profissional: "Juliana" });
+    expect(em("A Carla não vem sexta")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-08", profissional: "Carla" });
+    expect(em("A fisio Juliana está doente hoje")).toEqual({ tipo: "bloquear_agenda", data: "2027-01-02", profissional: "Juliana" });
+    expect(em("A Carla pegou atestado")).toEqual({ tipo: "bloquear_agenda", profissional: "Carla" });
+    // paciente (nome que não é de profissional) continua no cartão de desmarcar
+    expect(em("A Ana vai faltar amanhã")).toEqual({ tipo: "cancelar", nome: "ana", data: "2027-01-03" });
+    expect(em("A Ana não vem hoje")).toEqual({ tipo: "cancelar", nome: "ana", data: "2027-01-02" });
+  });
+  it("resposta da ausência oferece a agenda da profissional no dia e não grava nada", async () => {
+    const acoes: AcaoRespira[] = [];
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "bloquear_agenda", data: "2027-01-03", profissional: "Juliana" }, texto: "a Juliana vai faltar amanhã", acoes, hoje: "2027-01-02", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toContain("Juliana não vai atender em 03/01");
+    expect(r?.texto).toContain("desmarcar Juliana 03/01");
+    expect(r?.sugestoes?.[0]).toBe("Agenda de Juliana de 03/01");
+    expect(em("Agenda de Juliana de 03/01")).toEqual({ tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: "Juliana" });
+    expect(acoes).toHaveLength(0);
+  });
+  it("\"a Ana já fez avaliação?\" abre as avaliações da paciente (antes \"não entendi\")", () => {
+    expect(em("A Ana já fez avaliação?")).toEqual({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" });
+    expect(em("A Ana tem avaliação?")).toEqual({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "ana" });
+    expect(em("O Joaquim fez a avaliação?")).toEqual({ tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: "joaquim" });
+    expect(em("Quem já fez avaliação?")).not.toMatchObject({ tipo: "abrir_aba_paciente" });
+  });
+});

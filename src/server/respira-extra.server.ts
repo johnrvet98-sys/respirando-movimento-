@@ -185,6 +185,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     }
     case "bloquear_agenda": {
       const dia = i.data ? `${i.data.slice(8, 10)}/${i.data.slice(5, 7)}` : null;
+      // "a Juliana vai faltar amanhã" (Juliana é profissional): fala da ausência dela e já oferece a agenda dela no dia,
+      // para avisar ou remarcar os pacientes. Se era uma paciente com o mesmo nome, ensina o comando de desmarcar.
+      if (i.profissional) {
+        const p = i.profissional;
+        return {
+          texto: `Entendi que ${p} não vai atender${dia ? ` em ${dia}` : ""}. Ainda não consigo bloquear a agenda de ${p} por aqui — abra a Agenda para organizar esse período. Antes, veja quem já está marcado com ${p} para avisar ou remarcar.\n\nSe era um paciente com esse nome, diga "desmarcar ${p}${dia ? ` ${dia}` : ""}".`,
+          sugestoes: dia ? [`Agenda de ${p} de ${dia}`, "Agenda da semana"] : [`Agenda de ${p} da semana`, "Agenda da semana"],
+          links: [{ rotulo: "Abrir Agenda", para: "/agenda" }],
+        };
+      }
       return {
         // com o dia citado ("vou folgar sexta"), o texto já fala dele para a pessoa saber que foi entendido
         texto: `Ainda não consigo bloquear horários, desmarcar todos de um dia, dar folga, marcar férias ou feriado/recesso na agenda por aqui. Abra a Agenda para organizar esse período — antes, se quiser, eu mostro quem já está marcado ${dia ? `em ${dia}` : "nesses dias"} para você avisar ou remarcar.`,

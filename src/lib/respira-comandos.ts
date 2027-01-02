@@ -41,7 +41,7 @@ export type Intencao =
   | { tipo: "fin_nao_pagou" }
   | { tipo: "pagamento"; nome: string; valor: number | null; forma: string | null }
   | { tipo: "resumo"; data: string }
-  | { tipo: "bloquear_agenda"; data?: string }
+  | { tipo: "bloquear_agenda"; data?: string; profissional?: string }
   | { tipo: "evolucoes_pendentes"; data: string; ate: string }
   | { tipo: "pacientes_novos"; data: string; ate: string }
   | { tipo: "pacientes_ativos" }
@@ -2373,6 +2373,22 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     }
     const r = intervaloPadrao(t, hoje, 6);
     return { tipo: "aniversariantes", ...r };
+  }
+  // "a Juliana vai faltar amanhã", "a Carla não vem sexta", "a fisio Juliana está doente hoje" com o nome de uma
+  // PROFISSIONAL cadastrada: é ausência da profissional, não falta de paciente (antes abria o cartão de DESMARCAR uma
+  // paciente "juliana" ou respondia "não entendi"). Responde como folga, já oferecendo a agenda dela no dia.
+  const ausente = /^(?:(?:a|o) )?(?:(?:fisio|fisioterapeuta|profissional|professora?|instrutora?|dra|dr|doutora?) )?([a-z][a-z ]*?) (?:(?:avisou|disse|falou|mandou mensagem) (?:que )?)?(?:nao (?:vem|vai vir|pode vir|vai poder vir|consegue vir|vai conseguir vir|vai atender|pode atender|vai trabalhar)|vai faltar|vai ter que faltar|precisa faltar|(?:esta|ta|ficou|vai ficar) (?:doente|de atestado|passando mal|gripad[ao])|(?:pegou|vai pegar|tem|deu) atestado)\b(?! mais\b)/.exec(t)?.[1];
+  if (ausente) {
+    const quem = limparNome(ausente, [data?.trecho ?? ""]);
+    const prof = quem ? ctx.profissionais.find((p) => norm(p) === quem || palavraChave(p) === quem || norm(p).startsWith(`${quem} `)) : undefined;
+    if (prof) return data && !data.semana ? { tipo: "bloquear_agenda", data: data.data, profissional: prof } : { tipo: "bloquear_agenda", profissional: prof };
+  }
+  // "a Ana já fez avaliação?", "a Ana tem avaliação?", "o Joaquim já foi avaliado?": abre as avaliações do paciente
+  // (só leitura; antes "não entendi"). Com dia ("a Ana tem avaliação amanhã?") segue para a agenda/consulta.
+  const avaliou = /^(?:(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ja )?(?:fez (?:a |uma )?avaliacao|tem (?:a |uma )?avaliacao|foi avaliad[oa]|passou (?:pela|por) avaliacao)(?: (?:ja|ainda))?$/.exec(t)?.[1];
+  if (avaliou && !data && !/^(?:quem|quant\w*|quais|alguem|ninguem|ele|ela|voce|eu)\b/.test(avaliou)) {
+    const n = limparNome(avaliou, []);
+    if (n) return { tipo: "abrir_aba_paciente", aba: "avaliacoes", nome: n };
   }
   // "a Ana vai faltar amanhã", "o Joaquim precisa faltar sexta": avisos de falta FUTURA também desmarcam (antes
   // abriam o cartão de MARCAR FALTA de um paciente chamado "ana vai").
