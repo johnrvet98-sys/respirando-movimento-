@@ -4301,3 +4301,33 @@ describe("vistoria 02/01 10h: dia mais cheio, férias da profissional e vaga num
     expect(ler("a Ana vai faltar amanhã")).toMatchObject({ tipo: "cancelar", nome: "ana" });
   });
 });
+
+describe("vistoria 02/01 11h: 'quais feriados tem...', próximo horário da profissional", () => {
+  const h = "2027-01-02";
+  const ler = (texto: string) => entenderComando(texto, h, { servicos: ["Pilates"], profissionais: ["Juliana Costa", "Carla Souza"] });
+  it.each([
+    ["Quais feriados tem esse mês?", { data: "2027-01-01", ate: "2027-01-31" }],
+    ["Quais feriados tem em abril?", { data: "2027-04-01", ate: "2027-04-30" }],
+    ["Quantos feriados tem em 2027?", { data: "2027-01-01", ate: "2027-12-31" }],
+    ["Quais feriados caem essa semana?", { data: "2027-01-02", ate: "2027-01-08" }],
+  ])("'%s' lista os feriados (antes 'não entendi')", (texto, esperado) => {
+    expect(ler(texto)).toEqual({ tipo: "feriados", ...esperado });
+  });
+  it.each(["Qual o próximo horário da Juliana?", "Próximo atendimento da Juliana", "Que horas é a próxima sessão com a Juliana?"])(
+    "'%s' mostra o próximo da agenda da profissional (antes buscava a paciente)",
+    (texto) => {
+      expect(ler(texto)).toEqual({ tipo: "agenda", data: h, ate: h, profissional: "Juliana Costa", proximo: true });
+    },
+  );
+  it("mantém o que já funcionava", () => {
+    expect(ler("Qual o próximo horário da Maria?")).toEqual({ tipo: "consultar_paciente", nome: "maria" });
+    expect(ler("Próximo horário livre da Juliana")).toEqual({ tipo: "proximo_livre", profissional: "Juliana Costa", servico: null });
+    expect(ler("Feriado dia 1")).toMatchObject({ tipo: "bloquear_agenda" });
+    expect(ler("Tem feriado esse mês?")).toEqual({ tipo: "feriados", data: "2027-01-01", ate: "2027-01-31" });
+  });
+  it("lista do mês marca o feriado que já passou e sugere a agenda do próximo", async () => {
+    const r = await responderExtra({ ctx: {} as never, i: { tipo: "feriados", data: "2027-01-01", ate: "2027-03-31" }, texto: "", acoes: [], hoje: h, servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toMatch(/01\/01 — .*\(já passou\)/);
+    expect(r?.sugestoes[0]).not.toBe("Agenda de 01/01");
+  });
+});

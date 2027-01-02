@@ -806,7 +806,7 @@ function entenderFeriados(n: string, hoje: string): Intencao | null {
   if (/^(?:(?:qual|quais|quando)(?: (?:e|sao|cai|caem|vai ser|sera|serao))? )?(?:(?:o|os) )?proxim(?:o|os) feriados?(?: nacionais?| prolongados?)?(?: (?:do ano|de \d{4}|que vem|vai ser|sera|cai))?$/.test(t)) {
     return { tipo: "feriados", data: hoje, ate: somaDias(hoje, 365), limite: /proximos feriados/.test(t) ? 5 : 1 };
   }
-  if (/^(?:(?:quais|qual|quantos) (?:sao )?)?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados(?: nacionais)?$/.test(t)) {
+  if (/^(?:(?:quais|qual|quantos) (?:sao )?)?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados(?: nacionais)?(?: (?:tem|temos|vai ter|vamos ter|teremos|ha|caem|cai))?$/.test(t)) {
     return { tipo: "feriados", data: hoje, ate: somaDias(hoje, 365) };
   }
   // "quando é o carnaval?", "que dia cai a Páscoa?", "quando vai ser o Natal?", "carnaval é quando?": a data
@@ -820,12 +820,12 @@ function entenderFeriados(n: string, hoje: string): Intencao | null {
   }
   // "tem feriado semana que vem?", "feriados dessa semana", "tem feriado na próxima semana?": os da semana. Antes
   // "tem feriado semana que vem" caía no aviso de bloquear a agenda.
-  const semana = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?feriados?(?: nacionais?)? (?:(?:d[oae]|em|na|nesta|nessa|esta|essa|desta|dessa) )?((?:esta |essa |proxima )?semana(?: que vem)?)$/.exec(t);
+  const semana = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?feriados?(?: nacionais?)?(?: (?:tem|temos|vai ter|vamos ter|teremos|ha|caem|cai))? (?:(?:d[oae]|em|na|nesta|nessa|esta|essa|desta|dessa) )?((?:esta |essa |proxima )?semana(?: que vem)?)$/.exec(t);
   if (semana) {
     const d = extrairData(semana[1] ?? "", hoje);
     if (d?.semana) return { tipo: "feriados", data: d.data, ate: somaDias(d.data, 6) };
   }
-  const m = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados?(?: nacionais?)? (?:(?:d[oe]|em|neste|nesse|este|esse|deste|desse) )?(ano(?: que vem| novo)?|proximo ano|\d{4}|mes(?: que vem)?|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/.exec(t);
+  const m = /^(?:(?:quais|qual|quantos) (?:sao )?|(?:(?:tem|vai ter|teremos|ha) (?:algum )?))?(?:(?:os|as) )?(?:(?:lista|calendario|datas)(?: dos?| de)? )?feriados?(?: nacionais?)?(?: (?:tem|temos|vai ter|vamos ter|teremos|ha|caem|cai))? (?:(?:d[oe]|em|neste|nesse|este|esse|deste|desse) )?(ano(?: que vem| novo)?|proximo ano|\d{4}|mes(?: que vem)?|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)$/.exec(t);
   if (!m) return null;
   const quando = m[1] ?? "";
   const ano = Number(hoje.slice(0, 4)), mesAtual = Number(hoje.slice(5, 7));
@@ -1141,6 +1141,11 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     || /^(?:e )?(?:quem|qual) (?:e |sera |vai ser )?(?:o |a )?proxim[oa](?: (?:paciente|cliente|aluno|aluna|pessoa|sessao|atendimento|consulta|aula|horario|da agenda|da fila))?(?: (?:de hoje|hoje|agora|ai))?$/.test(n)) {
     return { tipo: "agenda", data: hoje, ate: hoje, profissional: acharNaLista(n, ctx.profissionais), proximo: true };
   }
+  // "qual o próximo horário da Juliana?", "próximo atendimento da Carla", "que horas é a próxima sessão com a Juliana?":
+  // quando o nome é de uma profissional, é o próximo da agenda dela hoje (antes procurava a paciente "Juliana").
+  const proxProf = /^(?:e )?(?:(?:qual|quando|que horas) (?:e |sera |vai ser )?)?(?:o |a )?proxim[oa] (?:horario|atendimento|sessao|consulta|aula|paciente|cliente) (?:d[aeo]|com(?: [oa])?) (.+?)(?: (?:de hoje|hoje|agora))?$/.exec(n);
+  const profProx = proxProf && !/\b(?:livre|vag[oa]|disponivel)\b/.test(n) ? acharNaLista(proxProf[1] ?? "", ctx.profissionais) : null;
+  if (profProx) return { tipo: "agenda", data: hoje, ate: hoje, profissional: profProx, proximo: true };
   const r = entenderComandoBase(quantosFiz ? `${quantosFiz[1]}${quantosFiz[2]}` : texto, hoje, ctx);
   // "tenho vaga amanhã às 15h?", "tem horário livre sexta às 9h?": horários livres com a hora pedida, para a resposta
   // dizer se aquele horário está livre (antes ignorava a hora e listava o dia todo). Só com marcador claro de hora.

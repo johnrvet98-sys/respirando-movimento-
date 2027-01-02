@@ -156,7 +156,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const todos = feriadosEntre(i.data, i.ate);
       const lista = i.limite ? todos.slice(0, i.limite) : todos;
       const br = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-      const quando = (iso: string) => (iso === hoje ? " (hoje)" : iso === somaDiasIso(hoje, 1) ? " (amanhã)" : "");
+      // "feriados desse mês" no começo do mês: marca os que já passaram, para não parecer que ainda vêm
+      const quando = (iso: string) => (iso === hoje ? " (hoje)" : iso === somaDiasIso(hoje, 1) ? " (amanhã)" : iso < hoje ? " (já passou)" : "");
       const linha = (f: { data: string; nome: string }) =>
         `• ${DIAS[new Date(`${f.data}T12:00:00Z`).getUTCDay()]}, ${br(f.data)}${i.data.slice(0, 4) !== f.data.slice(0, 4) || i.ate.slice(0, 4) !== f.data.slice(0, 4) ? `/${f.data.slice(0, 4)}` : ""} — ${f.nome}${quando(f.data)}`;
       const periodo = i.limite ? "" : ` de ${br(i.data)} a ${br(i.ate)}${i.ate.slice(0, 4) !== hoje.slice(0, 4) ? `/${i.ate.slice(0, 4)}` : ""}`;
@@ -169,8 +170,9 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
           sugestoes: [`Agenda de ${br(i.data)}`, "Próximos feriados"],
         };
       }
-      const primeiro = lista[0];
-      const sugestoes = primeiro && primeiro.data >= hoje ? [`Agenda de ${br(primeiro.data)}`, i.limite === 1 ? "Próximos feriados" : "Agenda da semana"] : ["Próximos feriados"];
+      // sugere a agenda do primeiro feriado que ainda vem (antes, se o primeiro da lista já tinha passado, não sugeria nenhum)
+      const primeiro = lista.find((f) => f.data >= hoje);
+      const sugestoes = primeiro ? [`Agenda de ${br(primeiro.data)}`, i.limite === 1 ? "Próximos feriados" : "Agenda da semana"] : ["Próximos feriados"];
       if (!lista.length) {
         // período sem feriado ("tem feriado semana que vem?"): já diz qual é o próximo, para não precisar perguntar de novo
         const depois = i.ate >= hoje ? feriadosEntre(somaDiasIso(i.ate, 1), somaDiasIso(i.ate, 366))[0] : undefined;
