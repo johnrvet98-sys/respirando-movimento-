@@ -583,7 +583,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       if (!lista.length) return { texto: i.servico ? `Não achei o serviço ${i.servico} entre os ativos.` : "Nenhum serviço ativo cadastrado.", sugestoes: ["Tabela de preços"], links: [{ rotulo: "Serviços (Configurações)", para: "/configuracoes" }] };
       const linha = (s: { nome: string; valor: number | null; duracao_min: number }) => `• ${s.nome}: ${s.valor != null ? fmtMoney(Number(s.valor)) : "sem valor cadastrado"} (${s.duracao_min} min)`;
       return {
-        texto: `💲 ${i.servico ? "Valor do serviço" : "Valores dos serviços"}:\n${lista.map(linha).join("\n")}`,
+        // serviço sem valor ganha a dica de onde cadastrar (antes só "sem valor cadastrado", sem caminho)
+        texto: `💲 ${i.servico ? "Valor do serviço" : "Valores dos serviços"}:\n${lista.map(linha).join("\n")}${lista.some((s) => s.valor == null) ? "\n\nℹ️ Para preencher o que está sem valor: Configurações › Serviços." : ""}`,
         sugestoes: i.servico ? ["Tabela de preços", `Horários livres de ${lista[0].nome} amanhã`] : ["Horários livres amanhã"],
         links: [{ rotulo: "Editar em Configurações", para: "/configuracoes" }],
       };

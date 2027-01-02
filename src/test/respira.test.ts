@@ -3931,3 +3931,24 @@ describe("vistoria 01/01 21h: serviços pelo plural/palavra própria e pedidos d
     expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 01/01 22h: preço de serviço com nome genérico e horários por profissional/serviço", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-04", { servicos: ["Pilates", "Avaliação"], profissionais: ["Ana", "Carla"] });
+
+  it.each([
+    ["Quanto custa a avaliação?", { tipo: "precos", servico: "Avaliação" }],
+    ["Qual o valor da avaliação", { tipo: "precos", servico: "Avaliação" }],
+    ["Quanto custa a sessão?", { tipo: "precos", servico: null }],
+    ["quais horários tem a Ana na sexta?", { tipo: "livres", data: "2027-01-08", profissional: "Ana", servico: null }],
+    ["que horários a Carla tem amanhã à tarde?", { tipo: "livres", data: "2027-01-05", profissional: "Carla", turno: "tarde" }],
+    ["quais horários tem pilates quinta?", { tipo: "livres", data: "2027-01-07", profissional: null, servico: "Pilates" }],
+    ["quais horários a Ana tem marcados sexta?", { tipo: "agenda", profissional: "Ana" }],
+    ["quais horários tem na sexta?", { tipo: "livres", data: "2027-01-08", profissional: null }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("sem dia nem turno, 'quais horários tem a Ana?' não vira horários livres", () => {
+    expect(ler("Quais horários tem a Ana?").tipo).not.toBe("livres");
+  });
+});

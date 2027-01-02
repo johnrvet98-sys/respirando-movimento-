@@ -1581,6 +1581,18 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     || /^quem (?:e|vai ser|sera) (?:o |a )?(?:ultim|primeir)[oa](?: (?:de |d[ao] )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))?$/.test(t)) {
     return { tipo: "agenda", data: data?.data ?? hoje, ate: data?.data ?? hoje, profissional: profAgenda };
   }
+  // "quais horários tem a Ana na sexta?", "que horários a Carla tem amanhã?", "quais horários tem pilates quinta?":
+  // horários livres daquela profissional ou serviço cadastrado (antes "não entendi"). "quais horários a Ana tem
+  // marcados?" continua na agenda dela; sem dia nem turno, "quais horários tem a Ana?" segue como antes (pode ser paciente).
+  if (/^(?:e )?(?:quais|que) (?:os |as )?horarios (?:(?:ainda )?(?:tem|temos|ha)\b|(?:a |o )?[a-z]+(?: [a-z]+)? (?:tem|ainda tem)\b)/.test(t)
+    && !/\b(?:marcad|agendad|ocupad|atend|cheg)\w*/.test(t)) {
+    const prof = acharNaLista(t, ctx.profissionais, "");
+    const serv = acharNaLista(t, ctx.servicos);
+    const turno = extrairTurno(t);
+    if (serv || (prof && (data || turno))) {
+      return { tipo: "livres", data: data?.data ?? hoje, profissional: prof, servico: serv, ...(turno ? { turno } : {}) };
+    }
+  }
   if (/\b(livre|livres|vaga|vagas|disponive\w*|horarios? (?:vagos?|abertos?|vazios?)|(?:agenda|dia|tarde|manha|noite)(?: d[aeo] [a-z]+)?(?: (?:de )?(?:hoje|amanha|depois de amanha|segunda|terca|quarta|quinta|sexta|sabado))? (?:(?:esta|ta|fica|vai estar|estara) )?(?:muito |bem |toda |tao )?(?:vazi[oa]|cheia|cheio|lotad[ao]|apertad[ao]|tomad[ao]|limp[ao]|folgad[ao]|tranquil[ao]|corrid[ao])|(?:buracos?|janelas?|brechas?) na agenda)\b/.test(t) || /^(?:tem|temos|ha|teria|tera) (?:algum |um )?horarios?\b/.test(t)
     // "quais horários tem amanhã de manhã?", "que horários temos na sexta?", "quais horários sobram hoje à tarde?":
     // horários livres (antes "não entendi"). Só com dia/turno depois; "quais horários tem a Ana?" não entra aqui.
@@ -1978,6 +1990,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const servico = resto ? acharNaLista(resto, ctx.servicos) : null;
     const so = resto.replace(/^(?:(?:a |uma )?(?:sessao|aula|avaliacao|consulta|atendimento) (?:de|do|da) )/, "");
     const bateServico = servico && norm(so).split(" ").every((w) => norm(servico).split(" ").includes(w) || ["de", "do", "da"].includes(w) || w === palavraChave(servico));
+    // "quanto custa a avaliação?" com um serviço cadastrado chamado "Avaliação": mostra esse serviço (antes a
+    // palavra genérica "avaliação" escondia o serviço e abria a tabela inteira).
+    if (servico && norm(resto).replace(/^(?:a|uma|o|um) /, "") === norm(servico)) return { tipo: "precos", servico };
     if (!resto || generico.test(resto)) return { tipo: "precos", servico: null };
     if (servico && bateServico) return { tipo: "precos", servico };
   }
