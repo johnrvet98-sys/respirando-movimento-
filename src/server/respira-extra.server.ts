@@ -791,8 +791,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "crm_atrasadas": {
       const { data } = await db.from("leads").select("nome, proxima_acao, proxima_acao_em, crm_etapas!inner(tipo)").lt("proxima_acao_em", agora).eq("crm_etapas.tipo", "aberta").order("proxima_acao_em").limit(20);
       const lista = (data ?? []) as { nome: string; proxima_acao: string | null; proxima_acao_em: string }[];
-      if (!lista.length) return { texto: "Nenhuma ação atrasada no CRM. 👏", sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
-      return { texto: `Ações atrasadas (${lista.length}):\n${lista.map((l) => `• ${l.nome}: ${l.proxima_acao ?? "sem descrição"} (${fmtDate(l.proxima_acao_em).slice(0, 5)})`).join("\n")}`, sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
+      // botão para o outro lado do CRM: quem escreveu e ainda espera resposta
+      const sugCrm = ["Quem está esperando resposta?"];
+      if (!lista.length) return { texto: "Nenhuma ação atrasada no CRM. 👏", sugestoes: sugCrm, links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
+      // "venceu há 5 dias" ao lado da data ajuda a decidir quem retomar primeiro (a mais antiga já vem no topo)
+      return { texto: `Ações atrasadas (${lista.length}):\n${lista.map((l) => `• ${l.nome}: ${l.proxima_acao ?? "sem descrição"} (${fmtDate(l.proxima_acao_em).slice(0, 5)}, ${haQuantoTempo(-diasAte(todayISO(new Date(l.proxima_acao_em))))})`).join("\n")}`, sugestoes: sugCrm, links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
     }
     case "crm_novos": {
       // até o início do dia seguinte (antes "< 23:59" deixava de fora quem chegou no último minuto)

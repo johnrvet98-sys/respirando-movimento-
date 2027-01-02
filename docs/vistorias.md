@@ -926,3 +926,9 @@
 - Corrigido: "quanto a Ana já pagou?" procurava uma paciente chamada "quanto ana"; agora abre a aba Financeiro da Ana. "Quanto o Joaquim pagou até agora?" dava "não entendi"; agora também abre.
 - Melhoria: pedido de pagamento sem valor ("Ana pagou", "registrar pagamento da Ana") agora, além de perguntar o valor, traz o botão "Ver financeiro de Ana" para conferir quanto ela deve antes de lançar.
 - Respira aprendeu: "pix da Ana 150", "pix de 150 da Ana", "um pix de 80 reais do João", "dinheiro do Joaquim 80" → cartão de Confirmar o pagamento (nada é gravado sem confirmar). 3.947 casos comparados antes/depois: só os 5 novos mudaram.
+
+## 02/01/2027 03h (BRT)
+- Verificado: último commit (2ce1118) com CI e Publicar na Cloudflare verdes; WhatsApp online (uma queda com código 500 às 05h18 UTC, reconectada em 3s); fila com 280 lembretes pendentes, nenhum atrasado e nenhuma falha em 24h; nenhuma mensagem de WhatsApp com falha em 6h; nenhum lead aguardando resposta há mais de 2h; avisos de segurança do Supabase iguais aos de antes.
+- Corrigido: "a Ana tem quantas sessões?" e "o Joaquim ainda tem quantas aulas marcadas?" mostravam a agenda de hoje da clínica; agora mostram os próximos atendimentos do paciente (igual a "quantas sessões a Ana tem?").
+- Melhoria: a lista de ações atrasadas do CRM agora diz há quanto tempo cada uma venceu ("12/12, há 3 semanas") e traz o botão "Quem está esperando resposta?".
+- Respira aprendeu: "quais leads estão parados?", "tem algum lead parado?", "quem eu preciso chamar no CRM?" → ações atrasadas do CRM; "quem tenho que cobrar?", "tem alguém pra cobrar?" → quem está devendo (só leitura). 6.812 casos comparados antes/depois: só os novos mudaram.

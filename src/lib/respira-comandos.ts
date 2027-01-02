@@ -1453,6 +1453,13 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     const n = limparNome(qtdPaciente, []);
     if (n) return { tipo: "consultar_paciente", nome: n };
   }
+  // "a Ana tem quantas sessões?", "o Joaquim ainda tem quantas aulas marcadas?": mesma coisa com o nome antes
+  // (antes mostrava a agenda de hoje)
+  const pacienteQtd = /^(?:(?:e )?(?:a|o) )?(?:paciente )?([a-z][a-z ]*?) (?:ainda )?(?:tem|tera|vai ter) quant[oa]s (?:sessoes|consultas|atendimentos|aulas|horarios)(?: (?:ainda|marcad[oa]s|agendad[oa]s|restantes|pela frente|no pacote))*$/.exec(t)?.[1];
+  if (pacienteQtd && !/\b(?:eu|voce|nos|gente|quem|clinica|hoje|amanha|ontem|semana|mes|dia|agenda|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(pacienteQtd) && !acharNaLista(pacienteQtd, ctx.profissionais)) {
+    const n = limparNome(pacienteQtd, []);
+    if (n) return { tipo: "consultar_paciente", nome: n };
+  }
   // "horários da Alice", "agendamentos do Joaquim", "consultas da Alice": próximos atendimentos (só leitura;
   // antes "agendamentos da Alice" abria o cartão de AGENDAR)
   const horariosDe = /^(?:quais (?:sao )?)?(?:os |as )?(?:horarios|agendamentos|consultas|sessoes|aulas|atendimentos) (?:marcad[oa]s |agendad[oa]s )?(?:d[aoe]) (?:paciente )?([a-z][a-z ]+)$/.exec(t)?.[1];
@@ -2284,10 +2291,13 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // (antes mostravam só os de hoje). "Quem me procurou hoje?" também entra aqui.
   const crmPeriodo = (): Intencao => PERIODO_CITADO.test(t) ? { tipo: "crm_novos", ...periodoPassado(t, hoje, data) } : { tipo: "crm_novos", data: data?.data ?? hoje };
   if (/^(?:os )?(?:novos contatos|contatos novos)\b|^quem (?:nos |me )?(?:entrou em contato|procurou(?: a clinica)?(?: (?:hoje|ontem|essa|esta|esse|este|nessa|nesta|nesse|neste|no|na|semana|mes)\b|$))/.test(t)) return crmPeriodo();
+  // "quem tenho que cobrar?", "tem alguém pra cobrar?": quem está devendo (antes "não entendi")
+  if (/^(?:(?:tem|ha) )?(?:alguem|quem) (?:(?:eu )?(?:preciso|tenho que|tenho de|devo|falta) |(?:pra|para) |que (?:eu )?(?:preciso|tenho que|devo) )cobrar(?: (?:hoje|ainda|agora|esse mes|este mes))?$/.test(t)) return { tipo: "fin_nao_pagou" };
   // "leads parados", "leads esquecidos", "contatos sem retorno": ações do CRM em atraso
-  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)
+  if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum |alguns )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?(?:atrasad|parad|esquecid)\w*(?: (?:no crm|no funil|ha muito tempo))?$/.test(t)
     // "quem preciso ligar?", "quem tenho que retornar?", "tem alguém pra retornar?": retornos pendentes do CRM (antes "não entendi")
-    || /^(?:(?:tem|ha) )?(?:alguem|quem|algum lead|algum contato) (?:(?:eu )?(?:preciso|tenho que|tenho de|devo|falta) |(?:pra|para) |que (?:eu )?(?:preciso|tenho que|devo) )(?:ligar|retornar|dar (?:um )?retorno|responder de volta)(?: (?:hoje|ainda|agora))?$/.test(t)) return { tipo: "crm_atrasadas" };
+    // "quais leads estão parados?", "quem eu preciso chamar no CRM?": idem (antes "não entendi")
+    || /^(?:(?:tem|ha) )?(?:alguem|quem|algum lead|algum contato) (?:(?:eu )?(?:preciso|tenho que|tenho de|devo|falta) |(?:pra|para) |que (?:eu )?(?:preciso|tenho que|devo) )(?:ligar|retornar|dar (?:um )?retorno|responder de volta|chamar|procurar)(?: (?:de volta|hoje|ainda|agora|no crm|do crm|no funil))*$/.test(t)) return { tipo: "crm_atrasadas" };
   // "quem pediu orçamento?", "quem perguntou o preço?", "orçamentos pendentes", "leads interessados", "quem quer começar
   // pilates?": abre o funil do CRM; com período ("quem pediu orçamento essa semana") lista os contatos que chegaram nele.
   // Só leitura. Antes "não entendi".

@@ -4078,3 +4078,26 @@ describe("Respira — vistoria 02/01 02h: 'pix da Ana 150' e 'quanto a Ana já p
     expect(em("Pix da Maria")).not.toMatchObject({ tipo: "pagamento" });
   });
 });
+
+describe("vistoria 02/01 03h: sessões com o nome antes, leads parados e quem cobrar", () => {
+  const em = (texto: string) => entenderComando(texto, "2027-01-02", { servicos: ["Pilates"], profissionais: ["Carla"] });
+  it("nome antes de \"quantas sessões\" consulta o paciente (antes mostrava a agenda de hoje)", () => {
+    expect(em("A Ana tem quantas sessões?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+    expect(em("O Joaquim ainda tem quantas aulas marcadas?")).toEqual({ tipo: "consultar_paciente", nome: "joaquim" });
+    expect(em("A paciente Maria Souza tem quantas sessões restantes")).toEqual({ tipo: "consultar_paciente", nome: "maria souza" });
+    expect(em("A Carla tem quantas sessões hoje")).toMatchObject({ tipo: "agenda", profissional: "Carla" });
+    expect(em("Quantas sessões a Ana tem?")).toEqual({ tipo: "consultar_paciente", nome: "ana" });
+  });
+  it("leads parados e quem chamar no CRM abrem as ações atrasadas", () => {
+    expect(em("Quais leads estão parados?")).toEqual({ tipo: "crm_atrasadas" });
+    expect(em("Tem algum lead parado?")).toEqual({ tipo: "crm_atrasadas" });
+    expect(em("Quem eu preciso chamar no CRM?")).toEqual({ tipo: "crm_atrasadas" });
+    expect(em("Quem preciso chamar de volta")).toEqual({ tipo: "crm_atrasadas" });
+    expect(em("Quem preciso ligar?")).toEqual({ tipo: "crm_atrasadas" });
+  });
+  it("quem cobrar mostra quem está devendo (só leitura)", () => {
+    expect(em("Quem tenho que cobrar?")).toEqual({ tipo: "fin_nao_pagou" });
+    expect(em("Tem alguém pra cobrar?")).toEqual({ tipo: "fin_nao_pagou" });
+    expect(em("Quem está devendo?")).toEqual({ tipo: "fin_nao_pagou" });
+  });
+});
