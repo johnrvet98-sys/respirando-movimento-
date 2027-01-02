@@ -817,9 +817,11 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const ets = (etapas ?? []) as { id: string; nome: string; tipo: string; chave: string | null }[];
       const alvoEt = acharEtapaCrm(i.etapa, ets);
       if (!alvoEt) return { texto: `Não achei a etapa “${i.etapa}”. Etapas: ${ets.map((e) => e.nome).join(", ")}.`, sugestoes: ets.filter((e) => e.tipo === "aberta").slice(0, 4).map((e) => `Mover ${nomeOriginal(texto, i.nome)} para ${e.nome}`) };
-      if (alvoEt.tipo === "perdido") return { texto: "Para marcar como perdido é preciso escolher o motivo. Faça pelo CRM.", sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
       const ls = ((leads ?? []) as { id: string; nome: string; etapa_id: string }[]).filter((l) => i.nome.split(" ").every((w) => norm(l.nome).split(" ").some((n) => n.startsWith(w))));
       const lead = ls[0];
+      // o link já abre o CRM filtrado pelo nome (antes abria o CRM inteiro e era preciso procurar o lead de novo)
+      const crmDoLead = (nome: string) => ({ rotulo: `Abrir ${primeiro(nome)} no CRM`, url: `/crm?${new URLSearchParams({ busca: nome })}` });
+      if (alvoEt.tipo === "perdido") return { texto: `Para marcar ${lead && ls.length === 1 ? lead.nome : "o lead"} como perdido é preciso escolher o motivo. Faça pelo CRM.`, sugestoes: [], links: [lead && ls.length === 1 ? crmDoLead(lead.nome) : { rotulo: "Abrir CRM", para: "/crm" }] };
       if (!lead) return { texto: `Não achei no CRM nenhum lead com o nome “${nomeOriginal(texto, i.nome)}”. Confira a grafia ou procure direto no CRM.`, sugestoes: [], links: [{ rotulo: "Abrir CRM", para: "/crm" }] };
       if (ls.length > 1) return { texto: `Encontrei ${ls.length} leads com esse nome. Qual deles?`, sugestoes: ls.slice(0, 5).map((l) => `Mover ${l.nome} para ${alvoEt.nome}`) };
       if (lead.etapa_id === alvoEt.id) return { texto: `${lead.nome} já está em “${alvoEt.nome}”.`, sugestoes: [] };

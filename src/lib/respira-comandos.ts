@@ -1191,7 +1191,7 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     .replace(/^(?!(?:quem|quais|quant\w*|ninguem|alguem|pacientes?|tem|ha|eu|voce)\b)((?:a |o )?(?:paciente )?[a-z][a-z ]*?) (?:ja )?(?:acabou de chegar|chegou (?:agora(?: mesmo)?|agorinha)|(?:esta|ta) (?:aqui|na recepcao|esperando|aguardando|na sala de espera))(?: (?:hoje|ja))?$/, "$1 chegou")
     // "a Ana desistiu", "o Joaquim desistiu da sessão de amanhã": é desmarcar (cartão de Confirmar; antes "não entendi").
     // "desistiu do tratamento/pacote/pilates" não é reescrito (não é só um horário).
-    .replace(/^(?!(?:quem|quais|quant\w*)\b)(.*?)\bdesistiu(?! d[aoe] (?:tratamento|pacote|plano|pilates|fisioterapia|rpg|clinica|mensalidade|contrato)\b)(?: d[aoe] (?:sessao|aula|consulta|horario|atendimento|agendamento))?\b/, "$1cancelou")
+    .replace(/^(?!(?:quem|quais|quant\w*)\b|(?:o |a )?lead\b)(.*?)\bdesistiu(?! d[aoe] (?:tratamento|pacote|plano|pilates|fisioterapia|rpg|clinica|mensalidade|contrato)\b)(?: d[aoe] (?:sessao|aula|consulta|horario|atendimento|agendamento))?\b/, "$1cancelou")
     // "troca a Ana das 10 pras 11", "muda o Joaquim das 9h para as 10:30": remarcar para a nova hora (cartão de
     // Confirmar). Antes "não entendi" ("pras" não era reconhecido como "para").
     .replace(/^(?:troc|mud|pass)(?:a|e|ar) (?:a |o )?(?:paciente )?([a-z][a-z ]*?) (?:das|de|do horario das) \d{1,2}(?:h\d{0,2}|:\d{2})? ?(?:horas? )?(?:pras|para as|pra|para) (\d{1,2})(?:h(\d{2})?|:(\d{2}))?(?: ?horas?)?\b/,
@@ -1241,6 +1241,14 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
   if (etapaSemLead && (etapaSemLead[2] || etapaSemLead[4]) && !extrairHora(t) && !extrairData(t, hoje)) {
     const nomeLead = limparNome(etapaSemLead[1], []);
     if (nomeLead && etapaSemLead[3]) return { tipo: "mover_lead", nome: nomeLead, etapa: etapaSemLead[3].trim() };
+  }
+  // "o lead Maria fechou", "lead Joaquim fechou o pacote", "a lead Ana virou paciente", "a Maria virou paciente",
+  // "o lead Pedro desistiu": contar o desfecho do lead é mudar a etapa no CRM (cartão de Confirmar; perdido pede o motivo
+  // no CRM). Antes respondia "não entendi".
+  const desfecho = /^(?:o |a )?(lead )?(?:d[oa] )?([a-z]+(?: [a-z]+)?) (fechou|converteu|matriculou|se matriculou|virou (?:paciente|alun[oa])|desistiu|nao quis|nao vai fechar)(?: (?:o |um |a )?(?:pacote|plano|pilates|fisio\w*|tratamento)(?: d[eo] [a-z]+)?)?$/.exec(semPrefixo);
+  if (desfecho && (desfecho[1] || /^virou/.test(desfecho[3])) && !/^(?:quem|que|qual|quantos?|algum|alguem|ninguem|nenhum)\b/.test(desfecho[2])) {
+    const nomeLead = limparNome(desfecho[2], []);
+    if (nomeLead) return { tipo: "mover_lead", nome: nomeLead, etapa: /^(?:desist|nao)/.test(desfecho[3]) ? "perdido" : "fechou" };
   }
   if (/^(?:(?:tem|temos|ha|chegou|chegaram|algum|alguma) )?(?:(?:novos?|novas?) )?(?:agendamentos?|marcac\w*|solicitac\w*|reservas?)\b/.test(semPrefixo)
     && /\b(?:online|site|internet|pendentes?|aguardando|esperando aprovacao)\b/.test(semPrefixo)

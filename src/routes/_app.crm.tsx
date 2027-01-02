@@ -196,6 +196,11 @@ function Crm() {
   useEffect(() => {
     if (novoPedido === 1 || novoPedido === "1" || novoPedido === true) setNovo(true);
   }, [novoPedido]);
+  // "/crm?busca=Maria" (links da Respira para um lead) já abre o CRM filtrado por esse nome
+  const buscaPedida = useLocation({ select: (l) => (l.search as Record<string, unknown>)["busca"] });
+  useEffect(() => {
+    if (typeof buscaPedida === "string" || typeof buscaPedida === "number") setBusca(String(buscaPedida));
+  }, [buscaPedida]);
   const [ajuda, setAjuda] = useState(false);
   const [indicadores, setIndicadores] = useState(false);
   const [arrastando, setArrastando] = useState<string | null>(null);

@@ -1551,6 +1551,14 @@ describe("vistoria 26/12 01h: 'quando a Ana veio', 'mudar a Ana pra quinta', 'mu
     expect(ler("mudar o lead Ana para agendado")).toEqual({ tipo: "mover_lead", nome: "ana", etapa: "agendado" });
     expect(ler("leva o lead Joaquim pra perdido")).toEqual({ tipo: "mover_lead", nome: "joaquim", etapa: "perdido" });
   });
+  it("'o lead Maria fechou' e 'a Maria virou paciente' movem no CRM; 'o lead Pedro desistiu' não desmarca horário", () => {
+    expect(ler("o lead Maria fechou")).toEqual({ tipo: "mover_lead", nome: "maria", etapa: "fechou" });
+    expect(ler("lead Joaquim fechou o pacote de pilates")).toEqual({ tipo: "mover_lead", nome: "joaquim", etapa: "fechou" });
+    expect(ler("a Maria virou paciente")).toEqual({ tipo: "mover_lead", nome: "maria", etapa: "fechou" });
+    expect(ler("o lead Pedro desistiu")).toEqual({ tipo: "mover_lead", nome: "pedro", etapa: "perdido" });
+    expect(ler("a Ana desistiu")).toMatchObject({ tipo: "cancelar", nome: "ana" });
+    expect(ler("a Ana fechou")).not.toMatchObject({ tipo: "mover_lead" });
+  });
 });
 
 describe("haQuantoTempo (resposta de 'quando a Ana veio')", () => {
