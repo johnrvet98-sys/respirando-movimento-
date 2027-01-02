@@ -712,6 +712,19 @@ export function acharNaLista(t: string, nomes: string[], prefixo = ""): string |
 const GENERICAS_LISTA = ["dra", "dr", "fisio", "consulta", "sessao", "aula", "atendimento"];
 const palavraChave = (n: string) => norm(n).split(" ").find((w) => w.length > 2 && !GENERICAS_LISTA.includes(w));
 
+/** "acupunturas", "vestibular", "reavaliacoes": o serviço cadastrado pelo plural ou por uma palavra própria do nome
+ *  ("vestibular" → "Reabilitação Vestibular", o nome mais curto quando há vários). Pilates/fisio ficam com a regra antiga. */
+function servicoPorPalavra(serv: string, servicos: string[]): string | null {
+  if (!/^[a-z]{4,20}$/.test(serv) || /^(?:pilates|fisio|fisioterapia|rpg)$/.test(serv)) return null;
+  const sing = serv.replace(/oes$/, "ao").replace(/s$/, "");
+  if (GENERICAS_LISTA.includes(sing)) return null;
+  const achados = servicos.filter((s) => {
+    const w = norm(s).split(" ");
+    return norm(s) === serv || norm(s) === sing || (w.length > 1 && w.includes(sing));
+  });
+  return achados.sort((a, b) => a.length - b.length)[0] ?? null;
+}
+
 /** O pedaço do texto que casou com o item da lista (nome inteiro ou a palavra-chave), para tirá-lo do nome do paciente. */
 function trechoDaLista(t: string, item: string): string {
   return new RegExp(`\\b${norm(item)}\\b`).test(t) ? norm(item) : (palavraChave(item) ?? norm(item));
@@ -1017,9 +1030,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
       }
     }
     // "avaliação de hoje" sozinho é ambíguo (formulário de avaliação) e continua sem palpite
-    if (d && serv && (m?.[1] || !/^avaliac/.test(serv)) && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv))) {
-      // serviço cadastrado ("Pilates", "Fisioterapia" para "fisio"): a lista mostra só ele
-      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(serv));
+    if (d && serv && (m?.[1] || !/^avaliac/.test(serv)) && (/^(?:pilates|fisio|fisioterapia|rpg|reabilitacao)$/.test(serv) || ctx.servicos.some((s) => norm(s) === serv) || servicoPorPalavra(serv, ctx.servicos))) {
+      // serviço cadastrado ("Pilates", "Fisioterapia" para "fisio"): a lista mostra só ele. "vestibular amanhã",
+      // "acupunturas da semana": pelo plural ou pela palavra própria do nome (antes "não entendi")
+      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(serv)) ?? servicoPorPalavra(serv, ctx.servicos);
       const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
       return base.tipo === "agenda" && servico ? { ...base, servico } : base;
     }
@@ -1033,8 +1047,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     if (d && q) {
       const serv = q[1] ?? "";
       const prefixo = /^reavaliac/.test(serv) ? "reavaliac" : /^avaliac/.test(serv) ? "avaliac" : serv;
-      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(prefixo));
-      if (servico && (/^(?:(?:re)?avaliac|pilates|fisio|rpg)/.test(serv) || norm(servico) === serv)) {
+      // "quantas acupunturas essa semana?", "quantos vestibular amanhã?": plural/palavra própria (antes "não entendi")
+      const porPalavra = servicoPorPalavra(serv, ctx.servicos);
+      const servico = ctx.servicos.find((s) => norm(s) === serv) ?? ctx.servicos.find((s) => norm(s).startsWith(prefixo)) ?? porPalavra;
+      if (servico && (/^(?:(?:re)?avaliac|pilates|fisio|rpg)/.test(serv) || norm(servico) === serv || servico === porPalavra)) {
         const base: Intencao = d.semana ? entenderComandoBase(`agenda ${d.trecho}`, hoje, ctx) : { tipo: "agenda", data: d.data, ate: d.data, profissional: null };
         if (base.tipo === "agenda") return { ...base, servico };
       }
@@ -2195,6 +2211,12 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   if (/\b(acoes|tarefas|follow ?ups?|retornos?) (atrasad\w*|vencid\w*|pendentes?)\b|\batrasados do crm\b|^(?:os )?(?:leads?|contatos) (?:parad[oa]s|esquecid[oa]s|sem retorno|sem follow ?up)\b|^(?:quais |tem )?(?:os |algum )?(?:leads?|contatos? do crm) (?:que )?(?:estao |esta |tao |ta )?atrasad\w*$/.test(t)
     // "quem preciso ligar?", "quem tenho que retornar?", "tem alguém pra retornar?": retornos pendentes do CRM (antes "não entendi")
     || /^(?:(?:tem|ha) )?(?:alguem|quem|algum lead|algum contato) (?:(?:eu )?(?:preciso|tenho que|tenho de|devo|falta) |(?:pra|para) |que (?:eu )?(?:preciso|tenho que|devo) )(?:ligar|retornar|dar (?:um )?retorno|responder de volta)(?: (?:hoje|ainda|agora))?$/.test(t)) return { tipo: "crm_atrasadas" };
+  // "quem pediu orçamento?", "quem perguntou o preço?", "orçamentos pendentes", "leads interessados", "quem quer começar
+  // pilates?": abre o funil do CRM; com período ("quem pediu orçamento essa semana") lista os contatos que chegaram nele.
+  // Só leitura. Antes "não entendi".
+  if (/^(?:e )?(?:quem|quais (?:os )?(?:leads|contatos)) (?:me |nos )?(?:pediu|pediram|perguntou|perguntaram|quis saber|quiseram saber|quer saber|querem saber) (?:o |os |a |um |uma |d[oa] )?(?:orcamentos?|precos?|valor(?:es)?|mensalidades?)\b|^(?:os )?orcamentos(?: (?:pendentes|em aberto|abertos|pedidos|sem resposta))?$|^(?:os )?(?:leads?|contatos) interessad[oa]s\b|^(?:os )?interessad[oa]s (?:em|no|na|pel[oa]) |^(?:e )?quem (?:quer|queria|querem) (?:comecar|iniciar|experimentar|conhecer) (?:o |a |no |na )?(?:pilates|fisio|fisioterapia|acupuntura|tratamento)\b/.test(t)) {
+    return PERIODO_CITADO.test(t) || data ? crmPeriodo() : { tipo: "navegar", pagina: "crm" };
+  }
   // "leads da semana", "leads novos do mês", "contatos do mês passado": leads que chegaram no período (antes
   // "leads da semana" caía em "não entendi")
   // "quantos leads esse mês?", "quantos contatos novos essa semana?": leads do período (antes "não entendi")

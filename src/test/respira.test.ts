@@ -3910,3 +3910,24 @@ describe("vistoria 01/01 20h: parabéns do dia, sessões acabando e último cada
     expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
   });
 });
+
+describe("vistoria 01/01 21h: serviços pelo plural/palavra própria e pedidos de orçamento no CRM", () => {
+  const h = "2027-01-04";
+  const ctx = { servicos: ["Reavaliação", "Acupuntura", "Reabilitação Vestibular", "Consulta Reabilitação Vestibular", "Avaliação fisioterapêutica", "Sessão de fisioterapia", "Pilates"], profissionais: ["Ana", "Bruna"] };
+  it.each([
+    ["quantas acupunturas essa semana", { tipo: "agenda", data: h, ate: "2027-01-09", servico: "Acupuntura" }],
+    ["acupunturas da semana", { tipo: "agenda", data: h, ate: "2027-01-09", servico: "Acupuntura" }],
+    ["vestibular amanhã", { tipo: "agenda", data: "2027-01-05", servico: "Reabilitação Vestibular" }],
+    ["pilates amanhã", { tipo: "agenda", data: "2027-01-05", servico: "Pilates" }],
+    ["sessões amanhã", { tipo: "agenda", data: "2027-01-05", ate: "2027-01-05" }],
+    ["quem pediu orçamento?", { tipo: "navegar", pagina: "crm" }],
+    ["quem perguntou o valor?", { tipo: "navegar", pagina: "crm" }],
+    ["orçamentos pendentes", { tipo: "navegar", pagina: "crm" }],
+    ["quem quer começar pilates?", { tipo: "navegar", pagina: "crm" }],
+    ["quem pediu orçamento essa semana?", { tipo: "crm_novos" }],
+    ["quem pediu horário?", { tipo: "pedidos" }],
+    ["quanto custa o pilates?", { tipo: "precos", servico: "Pilates" }],
+  ])("%s", (frase, esperado) => {
+    expect(entenderComando(frase, h, ctx)).toMatchObject(esperado as Partial<Intencao>);
+  });
+});
