@@ -956,3 +956,9 @@
 - Corrigido: nada quebrado encontrado.
 - Melhoria: a lista de pacientes parados agora oferece um botão de outro período — vazia → "Pacientes parados há mais de 15 dias"; com mais de 20 nomes → "Pacientes parados há mais de 60 dias" para focar nos mais antigos (só leitura).
 - Respira aprendeu: "quem some faz tempo?", "quem abandonou?", "pacientes que abandonaram o tratamento", "quem some há 2 meses?" → pacientes parados; "o que está atrasado no financeiro?", "o que tem atrasado no financeiro?", "atrasados do financeiro" → mensalidades vencidas; "o que você faz?", "o que posso te pedir?", "o que dá pra pedir?" → catálogo de comandos. 4.057 frases comparadas antes/depois: só as novas mudaram.
+
+## 02/01/2027 08h (BRT)
+- Verificado: último commit (2c8e87d) com CI, Publicar na Cloudflare e Fila do WhatsApp verdes; WhatsApp online (uma queda com código 500 às 10h19 UTC, reconectada no mesmo segundo); fila com 280 lembretes pendentes, nenhum atrasado e nenhuma falha em 24h; nenhuma mensagem de WhatsApp com falha em 6h e nenhuma conversa recebida em 12h (nenhum lead aguardando); sem erros 500 na API nem erros no banco desde 10h UTC; avisos de segurança do Supabase iguais aos de antes.
+- Corrigido: "quanto a gente recebeu essa semana?" e "quanto nós recebemos hoje" caíam em "não entendi".
+- Melhoria: "quanto entrou" de vários dias (semana, mês) agora mostra também o dia que mais entrou, com o valor (só leitura).
+- Respira aprendeu: "quanto a gente recebeu essa semana?", "quanto nós recebemos hoje", "quanto já entrou hoje?", "quanto a clínica recebeu ontem?", "quanto a gente já recebeu esse mês?" → total recebido no período. 14.130 frases comparadas antes/depois: 0 diferenças nas antigas.

@@ -4203,3 +4203,29 @@ describe("vistoria 02/01 07h", () => {
     expect(acoes).toHaveLength(0);
   });
 });
+
+describe("vistoria 02/01 08h", () => {
+  it.each([
+    ["Quanto a gente recebeu essa semana?", { tipo: "fin_recebido", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quanto nós recebemos hoje", { tipo: "fin_recebido", data: "2026-12-12", rotulo: "hoje" }],
+    ["Quanto já entrou hoje?", { tipo: "fin_recebido", data: "2026-12-12", rotulo: "hoje" }],
+    ["Quanto a clínica recebeu ontem?", { tipo: "fin_recebido", data: "2026-12-11", rotulo: "ontem" }],
+    ["Quanto a gente já recebeu esse mês?", { tipo: "fin_recebido", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Recebi da Ana 150", { tipo: "pagamento", nome: "ana", valor: 150 }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("recebido da semana mostra o dia que mais entrou", async () => {
+    const linhas = [
+      { valor: 100, forma: "pix", data: "2026-12-07", pacientes: { nome: "Ana" } },
+      { valor: 300, forma: "pix", data: "2026-12-09", pacientes: { nome: "Bia" } },
+      { valor: 50, forma: "dinheiro", data: "2026-12-09", pacientes: { nome: "Caio" } },
+    ];
+    const consulta = { select: () => consulta, gte: () => consulta, lte: () => consulta, order: () => consulta, limit: async () => ({ data: linhas, error: null }) };
+    const ctx = { supabase: { from: () => consulta, rpc: async () => ({ data: true }) }, userId: "u1" };
+    const r = await responderExtra({ ctx, i: { tipo: "fin_recebido", data: "2026-12-06", ate: "2026-12-12", rotulo: "nos últimos 7 dias" }, texto: "Quanto a gente recebeu essa semana?", acoes: [], hoje: "2026-12-12", servicos: [], profissionais: [], meuProf: null } as never);
+    expect(r?.texto).toMatch(/R\$\s450,00/);
+    expect(r?.texto).toContain("Dia que mais entrou: 09/12");
+  });
+});

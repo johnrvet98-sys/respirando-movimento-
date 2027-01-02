@@ -851,8 +851,8 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
     case "fin_nao_pagou": {
       if (!(await ehAdmin(ctx))) return { texto: "Informações do financeiro são só para administradores.", sugestoes: [] };
       if (i.tipo === "fin_recebido") {
-        const { data } = await db.from("fin_recebimentos").select("valor, forma, pacientes(nome)").gte("data", i.data).lte("data", i.ate).order("created_at", { ascending: false }).limit(10000);
-        const rows = (data ?? []) as unknown as { valor: number; forma: string; pacientes: { nome: string } | null }[];
+        const { data } = await db.from("fin_recebimentos").select("valor, forma, data, pacientes(nome)").gte("data", i.data).lte("data", i.ate).order("created_at", { ascending: false }).limit(10000);
+        const rows = (data ?? []) as unknown as { valor: number; forma: string; data: string; pacientes: { nome: string } | null }[];
         const total = rows.reduce((n, r) => n + Number(r.valor), 0);
         // por forma: valor e quantidade ("Pix: R$ 300,00 (3)") para conferir o caixa com o extrato
         const porForma = new Map<string, { v: number; n: number }>();
@@ -861,11 +861,16 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const quemPagou = i.data === i.ate && rows.length
           ? `\n\nQuem pagou:\n${rows.slice(0, 8).map((r) => `• ${r.pacientes?.nome ?? "Sem paciente"} – ${fmtMoney(Number(r.valor))} (${FORMA_TXT[r.forma] ?? r.forma})`).join("\n")}${rows.length > 8 ? `\n• … e mais ${rows.length - 8}` : ""}`
           : "";
+        // em período de vários dias, mostra o dia que mais entrou (ajuda a ver o ritmo do caixa sem abrir o Financeiro)
+        const porDia = new Map<string, number>();
+        if (i.data !== i.ate) for (const r of rows) if (r.data) porDia.set(r.data, (porDia.get(r.data) ?? 0) + Number(r.valor));
+        const melhor = porDia.size > 1 ? [...porDia].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] : null;
+        const melhorDia = melhor ? `\n\nDia que mais entrou: ${ddmm(melhor[0])} – ${fmtMoney(melhor[1])}` : "";
         // botões para o próximo passo natural: do dia para o mês e para quem ainda falta pagar
         const sugestoes = [i.rotulo === "este mês" ? "Quanto entrou hoje?" : "Quanto entrou este mês?", "Quem ainda não pagou este mês?"];
         if (!rows.length) return { texto: `Nenhum pagamento registrado ${i.rotulo}.`, sugestoes, links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }] };
         return {
-          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1].v - a[1].v).map(([f, { v, n }]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}${rows.length > 1 ? ` (${n})` : ""}`).join("\n")}` : ""}${quemPagou}`,
+          texto: `Recebido ${i.rotulo}: ${fmtMoney(total)} (${rows.length} pagamento${rows.length === 1 ? "" : "s"})${porForma.size ? `\n${[...porForma].sort((a, b) => b[1].v - a[1].v).map(([f, { v, n }]) => `• ${FORMA_TXT[f] ?? f}: ${fmtMoney(v)}${rows.length > 1 ? ` (${n})` : ""}`).join("\n")}` : ""}${quemPagou}${melhorDia}`,
           sugestoes,
           links: [{ rotulo: "Abrir Financeiro", para: "/financeiro" }],
         };
