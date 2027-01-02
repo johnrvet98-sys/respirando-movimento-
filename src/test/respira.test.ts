@@ -3952,3 +3952,38 @@ describe("vistoria 01/01 22h: preço de serviço com nome genérico e horários 
     expect(ler("Quais horários tem a Ana?").tipo).not.toBe("livres");
   });
 });
+
+describe("vistoria 01/01 23h: cadastrar lead, lista de serviços, minhas tarefas e adicionar na agenda", () => {
+  const ler = (texto: string) => entenderComando(texto, "2027-01-04", { servicos: ["Pilates", "Avaliação"], profissionais: ["Ana", "Carla"] });
+
+  it.each([
+    ["cadastrar lead", { tipo: "navegar", pagina: "novo lead" }],
+    ["criar um novo lead", { tipo: "navegar", pagina: "novo lead" }],
+    ["adicionar contato no CRM", { tipo: "navegar", pagina: "novo lead" }],
+    ["cadastrar lead Maria 31999998888", { tipo: "navegar", pagina: "novo lead" }],
+    ["novo lead Maria 31 99999-8888", { tipo: "navegar", pagina: "novo lead" }],
+    ["novo lead", { tipo: "crm_novos" }],
+    ["novo lead essa semana", { tipo: "crm_novos" }],
+    ["cadastrar paciente Maria", { tipo: "cadastrar_paciente", nome: "maria" }],
+    ["quais serviços?", { tipo: "precos", servico: null }],
+    ["serviços da clínica", { tipo: "precos", servico: null }],
+    ["que serviços vocês oferecem?", { tipo: "precos", servico: null }],
+    ["minhas tarefas", { tipo: "resumo" }],
+    ["adiciona a Maria na agenda amanhã 9h", { tipo: "agendar", nome: "maria", data: "2027-01-05", hora: "09:00" }],
+    ["adicione o João Silva na agenda sexta às 10", { tipo: "agendar", nome: "joao silva", data: "2027-01-08", hora: "10:00" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(ler(frase)).toMatchObject(esperado);
+  });
+
+  it("'adiciona uma despesa' não vira agendamento", () => {
+    expect(ler("adiciona uma despesa de 50 reais").tipo).not.toBe("agendar");
+  });
+
+  it("o link de Novo lead abre o CRM com o formulário aberto e não grava nada", async () => {
+    const x = args("cadastrar lead");
+    const r = await responderExtra({ ...x, i: { tipo: "navegar", pagina: "novo lead" } });
+    expect(r?.links?.[0]?.url).toBe("/crm?novo=1");
+    expect(r?.texto).toMatch(/Novo lead/);
+    expect(x.ctx.supabase.from).not.toHaveBeenCalled();
+  });
+});

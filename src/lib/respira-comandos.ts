@@ -67,6 +67,7 @@ export const PAGINAS_RESPIRA = {
   agenda: { rotulo: "Agenda", para: "/agenda", clinico: false },
   pacientes: { rotulo: "Pacientes", para: "/pacientes", clinico: false },
   crm: { rotulo: "CRM", para: "/crm", clinico: false },
+  "novo lead": { rotulo: "Novo lead (CRM)", para: "/crm?novo=1", clinico: false },
   whatsapp: { rotulo: "WhatsApp", para: "/whatsapp", clinico: false },
   "mensagens com falha": { rotulo: "Mensagens com falha (WhatsApp)", para: "/whatsapp?aba=fila&status=failed", clinico: false },
   financeiro: { rotulo: "Financeiro", para: "/financeiro", clinico: false },
@@ -223,6 +224,13 @@ function comandoInterno(original: string, t: string, hoje?: string): Intencao | 
   // (antes caía em "cadastrar paciente" e abria a lista de Pacientes)
   if (/^(?:(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|criar|crie)(?: (?:um |uma |o |a ))?(?: (?:novo|nova))? |(?:um |uma )?(?:novo|nova) )(?:fisioterapeutas?|fisios?|profissionais|profissional|colaborador(?:a|es)?|funcionari[oa]s?|instrutor(?:a|es)?|professor(?:a)? de pilates)$/.test(pedido)) {
     return { tipo: "navegar", pagina: "fisioterapeutas" };
+  }
+  // "cadastrar lead", "criar um lead", "adicionar contato no CRM", "novo lead Maria 3199…": abre o CRM já com o
+  // formulário "Novo lead" aberto (/crm?novo=1); a Respira não cria lead sozinha (antes "cadastrar lead" abria o cadastro de um paciente chamado "lead")
+  if (/^(?:cadastr(?:ar|e|a)|incluir|inclua|adicionar|adicione|adiciona|criar|crie|cria|registrar|registre|registra|lancar|lanca|lance|colocar|coloca|botar|bota) (?:um |uma |o |a )?(?:novo |nova )?(?:(?:lead|interessad[oa]|oportunidade)(?: (?:no|ao|na) (?:crm|funil))?(?: .+)?|contato (?:no|ao|na) (?:crm|funil)(?: .+)?|(?:novo |nova )?contato(?: novo| nova)?)$/.test(pedido)
+    || /^(?:um )?novo lead (?:no crm )?[a-z]+(?: [a-z]+)*(?: \+?\d[\d ]{7,}\d)?$|^(?:um )?novo lead \+?\d[\d ]{7,}\d$/.test(pedido)
+      && !/\b(?:hoje|ontem|anteontem|amanha|semana|mes|ano|dia|essa|esta|nessa|nesta|dessa|desta|passad[oa]|ultim[oa]s?|recentes?|chegou|entrou|tem|temos|teve)\b/.test(pedido)) {
+    return { tipo: "navegar", pagina: "novo lead" };
   }
   // "cadastrar paciente", "novo cadastro", "cadastrar a Maria": leva à lista de Pacientes (botão "Novo paciente");
   // a Respira não cria cadastro sozinha
@@ -1157,7 +1165,8 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     // "coloca a Ana às 10 amanhã", "põe a Ana amanhã às 10", "inclui a Ana sexta às 9": hora escrita só com "às"
     // também vale (antes "não entendi"). "coloca a Ana sexta", "põe o Joaquim amanhã de manhã": com dia e sem hora
     // também vira agendar, como "marca a Ana amanhã" (o cartão de Confirmar pede a hora).
-    .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha|inclu(?:i|a|ir)) /, (m: string, _i: number, str: string) =>
+    // "adiciona a Ana na agenda amanhã 9h": idem, só com "na agenda" logo após o nome (antes mostrava a agenda do dia)
+    .replace(/^(?:(?:bot|coloc)(?:a|e|ar)|poe|ponha|inclu(?:i|a|ir)|adicion(?:a|e|ar)(?= (?:a |o )?(?:paciente )?[a-z]+(?: [a-z]+){0,3} na agenda\b)) /, (m: string, _i: number, str: string) =>
       (/\b\d{1,2}(?:h\d{0,2}|:\d{2}| ?horas?)\b/.test(str) || /\bas \d{1,2}\b(?! (?:pacientes|sessoes|aulas|vezes|semanas|dias|reais)\b)/.test(str)
         || /\b(?:hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/.test(str)) &&
       !/\b(?:ficha|prontuario|nota|observacao|evolucao|espera)\b/.test(str) && !/\b(?:falta|presenca|lembretes?|mensagens?|msg|etapa|lead|crm)\b/.test(str) ? "agendar " : m));
@@ -1698,6 +1707,8 @@ export const EXEMPLOS = [
   "Abra o acompanhamento de Ana Silva",
   "Atualizar telefone de Ana Silva",
   "Resumo do dia",
+  "Cadastrar lead",
+  "Quais serviços?",
   "Agenda do próximo dia útil",
   "Check-in da Ana Silva",
   "Dar baixa na sessão da Ana",
@@ -1983,6 +1994,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // ativos com valor e duração (só leitura; antes "não entendi"). Com complemento, ele precisa ser um serviço
   // cadastrado ou uma palavra genérica (sessão, aula, avaliação…); "valor recebido hoje" e "valor da sessão da Ana"
   // seguem para os outros comandos.
+  // "quais serviços?", "serviços da clínica", "que serviços vocês oferecem?": a tabela de serviços e preços
+  // (antes "não entendi"; "quais os serviços" já funcionava)
+  if (/^(?:e )?(?:(?:quais|que) (?:sao )?(?:os )?servicos|(?:os )?servicos (?:d[ae]|da|na) clinica|(?:os )?servicos (?:cadastrados|disponiveis|oferecidos))(?: (?:temos|tem|tenho|a gente tem|oferecemos|fazemos|(?:voces|a clinica) (?:tem|oferece|oferecem|faz|fazem)|cadastrados|disponiveis|oferecidos|existem|ha))?(?: (?:aqui|na clinica|hoje))?$/.test(t)) {
+    return { tipo: "precos", servico: null };
+  }
   const preco = /^(?:(?:me )?(?:mostr(?:a|e|ar)|diga|diz|fala|passa|ver|quero ver|abr(?:e|a|ir)) )?(?:(?:a |os |as )?(?:tabela|lista) de (?:precos|valores|servicos)|(?:os |as )?(?:precos|valores)|quais (?:sao )?os (?:precos|valores|servicos)(?: (?:da clinica|que (?:voces|a clinica) (?:tem|oferece|oferecem)))?|quanto (?:custa|custam|sai|fica|e)|qual (?:e )?o (?:valor|preco)|(?:o )?(?:valor|preco))(?: (?:d[oa]s?|de|um|uma|o|a|os|as))?(?: (.+?))?$/.exec(t);
   if (preco) {
     const resto = (preco[1] ?? "").replace(/^(?:d[oa]s?|de|um|uma|o|a|os|as) /, "").trim();
@@ -2044,7 +2060,7 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
   // "o que tenho pra fazer hoje?", "o que temos pra resolver?" também (antes "não entendi")
   // "ver pendências", "me mostra as pendências", "tarefas de hoje", "minhas tarefas do dia" também (antes "ver
   // pendências" procurava uma paciente chamada "pendencias" e "tarefas de hoje" dava "não entendi")
-  if (/^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver|checar|conferir|confere) )?(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^(?:(?:ver|veja|mostra|me mostra|quais (?:sao )?) )?(?:as |minhas |nossas )?tarefas (?:de hoje|do dia|de amanha|pra hoje|para hoje|pra amanha|para amanha)$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
+  if (/^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver|checar|conferir|confere) )?(?:quais (?:sao )?(?:as )?|minhas |nossas |as |tem )?pendencias(?: d[eo] (?:hoje|dia|amanha))?$|^(?:(?:ver|veja|mostra|me mostra|quais (?:sao )?) )?(?:as |minhas |nossas )?tarefas (?:de hoje|do dia|de amanha|pra hoje|para hoje|pra amanha|para amanha)$|^(?:(?:ver|veja|mostra|me mostra|quais (?:sao )?) )?(?:as )?(?:minhas|nossas) tarefas$|^o que (?:eu )?(?:tenho|temos|tem|esta|ta|ficou) (?:de )?pendente\b|^o que (?:ainda )?falta (?:fazer|resolver)\b|^o que (?:eu )?(?:tenho|temos|tem|preciso|precisamos) (?:pra|para|de|a)? ?(?:fazer|resolver)(?: (?:hoje|agora|ainda|amanha))?$/.test(t)) {
     return { tipo: "resumo", data: data?.data ?? hoje };
   }
   // "meu dia", "como vai ser meu dia?", "como fica o meu dia amanhã?", "meu dia de hoje": o resumo do dia (antes "meu

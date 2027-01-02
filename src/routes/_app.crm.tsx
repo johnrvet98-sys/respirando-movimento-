@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -191,6 +191,11 @@ function Crm() {
   const [fechados, setFechados] = useState(false);
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
+  // "/crm?novo=1" (Respira: "cadastrar lead") já abre o formulário de Novo lead
+  const novoPedido = useLocation({ select: (l) => (l.search as Record<string, unknown>)["novo"] });
+  useEffect(() => {
+    if (novoPedido === 1 || novoPedido === "1" || novoPedido === true) setNovo(true);
+  }, [novoPedido]);
   const [ajuda, setAjuda] = useState(false);
   const [indicadores, setIndicadores] = useState(false);
   const [arrastando, setArrastando] = useState<string | null>(null);

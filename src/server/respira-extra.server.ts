@@ -139,6 +139,10 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         const url = `${para}${para.includes("?") ? "&" : "?"}mes=${i.mes}`;
         return { texto: `Abri a página ${rotulo} em ${nomeMes}.`, sugestoes: [], links: [{ rotulo: `Abrir ${rotulo} de ${nomeMes}`, url }] };
       }
+      // "cadastrar lead": o CRM abre com o formulário "Novo lead"; quem salva é a pessoa (a Respira não cria lead sozinha)
+      if (i.pagina === "novo lead") {
+        return { texto: "Abri o CRM com o formulário de Novo lead — preencha nome, telefone e origem e toque em Salvar.", sugestoes: ["Leads novos de hoje", "Quem está esperando resposta?"], links: [{ rotulo: "Abrir Novo lead", url: para }] };
+      }
       const link = para.includes("?") ? { rotulo: `Abrir ${rotulo}`, url: para } : { rotulo: `Abrir ${rotulo}`, para };
       return { texto: `Encontrei a página ${rotulo}.`, sugestoes: [], links: [link] };
     }
