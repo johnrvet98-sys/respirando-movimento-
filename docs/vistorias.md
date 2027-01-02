@@ -962,3 +962,9 @@
 - Corrigido: "quanto a gente recebeu essa semana?" e "quanto nós recebemos hoje" caíam em "não entendi".
 - Melhoria: "quanto entrou" de vários dias (semana, mês) agora mostra também o dia que mais entrou, com o valor (só leitura).
 - Respira aprendeu: "quanto a gente recebeu essa semana?", "quanto nós recebemos hoje", "quanto já entrou hoje?", "quanto a clínica recebeu ontem?", "quanto a gente já recebeu esse mês?" → total recebido no período. 14.130 frases comparadas antes/depois: 0 diferenças nas antigas.
+
+## 02/01/2027 09h (BRT)
+- Verificado: último commit (ac8da91) com CI e Publicar na Cloudflare verdes; WhatsApp online (duas quedas com código 500, às 11h09 e 11h59 UTC, reconectadas na hora); fila com 280 lembretes pendentes, nenhum atrasado e nenhuma falha em 24h; nenhuma mensagem de WhatsApp com falha em 6h e nenhuma conversa recebida em 12h (nenhum lead aguardando); sem erros 500 na API nem erros no Postgres desde 11h UTC; avisos do Supabase iguais aos anteriores (funções SECURITY DEFINER, proteção de senha vazada desligada).
+- Corrigido: "agenda 10 sessões para a Ana toda terça" marcava só 4 semanas (agora 10; "2 vezes por semana" não conta como quantidade); "quantos pacientes vieram esse mês?" e "quem vem esse mês" mostravam só a agenda de hoje (agora o mês; "quem veio no mês passado?" mostra o mês passado inteiro).
+- Melhoria: o agendamento fixo semanal avisa quando alguma sessão cai em feriado nacional ("21/04 é Tiradentes"), sem mudar o que o cartão de Confirmar grava.
+- Respira aprendeu: "quais pagamentos entraram hoje?", "que pagamentos caíram ontem?", "pagamentos que entraram essa semana", "quais recebimentos entraram no mês?" → recebido do período. 4.151 frases comparadas antes/depois: só as 2 mudanças pretendidas.

@@ -484,6 +484,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
       const dur = (s?.duracao_min ?? 50) * 60000;
       const horarios: { inicio: string; fim: string }[] = [];
       const conflitos: string[] = [];
+      const diasMarcados: string[] = [];
       for (let k = 0; k < i.semanas; k++) {
         const dia = somaDiasIso(i.data, 7 * k);
         const inicio = localToISO(dia, i.hora);
@@ -492,7 +493,7 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         // Grupo é permitido: só pula se o próprio paciente já tiver algo nesse horário.
         const { data: c } = pac ? await db.from("agendamentos").select("id").eq("paciente_id", pac.id).neq("status", "cancelado").lt("inicio", fim).gt("fim", inicio).limit(1) : { data: [] };
         if (c?.length) conflitos.push(ddmm(dia));
-        else horarios.push({ inicio, fim });
+        else { horarios.push({ inicio, fim }); diasMarcados.push(dia); }
       }
       const primeiroHorario = horarios[0];
       if (!primeiroHorario) return { texto: `O paciente já tem atendimento em todos esses horários. Tente outra hora.`, sugestoes: [] };
@@ -506,7 +507,12 @@ export async function responderExtra(x: Args): Promise<Resposta | null> {
         servico_id: servico?.id ?? null,
         horarios,
       });
-      return { texto: `${conflitos.length ? `Pulei ${conflitos.join(", ")} (o paciente já tem atendimento nesse horário). ` : ""}Confira e confirme no cartão abaixo:`, sugestoes: [] };
+      // Sessão que cai em feriado nacional: só avisa (o horário continua no cartão; quem decide é a clínica)
+      const emFeriado = diasMarcados
+        .map((dia) => ({ dia, nome: feriadoNacional(dia) }))
+        .filter((f) => f.nome);
+      const avisoFeriado = emFeriado.length ? `Atenção: ${emFeriado.map((f) => `${ddmm(f.dia)} é ${f.nome}`).join("; ")} (feriado nacional) — se a clínica não abrir, desmarque depois. ` : "";
+      return { texto: `${conflitos.length ? `Pulei ${conflitos.join(", ")} (o paciente já tem atendimento nesse horário). ` : ""}${avisoFeriado}Confira e confirme no cartão abaixo:`, sugestoes: [] };
     }
 
     // ------------------------------------------------------------ pedidos online

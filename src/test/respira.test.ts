@@ -4229,3 +4229,30 @@ describe("vistoria 02/01 08h", () => {
     expect(r?.texto).toContain("Dia que mais entrou: 09/12");
   });
 });
+
+describe("vistoria 02/01 09h", () => {
+  it.each([
+    ["Quais pagamentos entraram hoje?", { tipo: "fin_recebido", data: "2026-12-12", rotulo: "hoje" }],
+    ["Que pagamentos caíram ontem?", { tipo: "fin_recebido", data: "2026-12-11", rotulo: "ontem" }],
+    ["Pagamentos que entraram essa semana", { tipo: "fin_recebido", data: "2026-12-06", ate: "2026-12-12" }],
+    ["Quantos pacientes vieram esse mês?", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-12" }],
+    ["Quem veio no mês passado?", { tipo: "agenda", data: "2026-11-01", ate: "2026-11-30" }],
+    ["Quem vem esse mês", { tipo: "agenda", data: "2026-12-01", ate: "2026-12-31" }],
+    ["Agenda 10 sessões para a Ana toda terça às 8h", { tipo: "agendar_serie", nome: "ana", hora: "08:00", semanas: 10 }],
+    ["Agenda pacote de oito aulas pra Ana toda sexta 9h", { tipo: "agendar_serie", semanas: 8 }],
+    ["Agendar Ana toda quarta 15h por 6 semanas", { tipo: "agendar_serie", semanas: 6 }],
+    ["Agendar a Ana toda terça 8h", { tipo: "agendar_serie", semanas: 4 }],
+    ["Quem veio hoje?", { tipo: "agenda", data: "2026-12-12", ate: "2026-12-12" }],
+  ])("%s", (frase, esperado) => {
+    expect(interpretar(frase)).toMatchObject(esperado);
+  });
+
+  it("série semanal avisa a sessão que cai em feriado nacional", async () => {
+    const acoes: AcaoRespira[] = [];
+    const ctx = { supabase: { from: () => { throw new Error("não deveria consultar"); }, rpc: async () => ({ data: true }) }, userId: "u1" };
+    const i = { tipo: "agendar_serie", nome: "ana nova", novo: true, data: "2035-04-14", hora: "08:00", servico: null, profissional: null, telefone: null, semanas: 2 };
+    const r = await responderExtra({ ctx, i, texto: "Agendar paciente nova Ana Nova toda sábado 8h por 2 semanas", acoes, hoje: "2035-04-10", servicos: [], profissionais: [{ id: "p1", nome: "Carla" }], meuProf: null } as never);
+    expect(r?.texto).toContain("21/04 é Tiradentes");
+    expect(acoes).toHaveLength(1);
+  });
+});

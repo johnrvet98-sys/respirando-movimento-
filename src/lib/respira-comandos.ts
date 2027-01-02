@@ -1675,6 +1675,9 @@ function entenderComandoBase(texto: string, hoje: string, ctx: { servicos: strin
     return { tipo: "livres", data: data?.data ?? hoje, profissional: profAgenda, servico };
   }
   if (/\bagenda\b|\bpacientes (?:de|d[ao])\b|\bquem (?:vem|tem|volta|retorna)\b|\bquant[oa]s (?:pacientes|atendimentos|alunos|sessoes|agendamentos|consultas|aulas)\b|\bproximo paciente\b|^(?:qual (?:e )?|quando e )?(?:o |a )?proxim[oa] (?:atendimento|sessao|consulta|aula|horario)(?: d[aeo] (?:hoje|dia))?$|\bquem (eu )?atend[io]\b|\bquais (?:os |as )?(?:pacientes|alunos) (?:vem|tem|tenho|temos|estao|chegam)\b|\bpacientes atendidos\b|\batendimentos d[aeo] (hoje|ontem|amanha|semana)\b|\bquem e o proximo\b|^(?:a )?que horas (?:e|vai ser|sera|chega|vem|comeca) (?:o |a )?proxim[oa]\b|\bhorario d[oa] proxim[oa] (?:paciente|sessao|atendimento|consulta|aula)\b|^(?:qual (?:e |a )?|como (?:esta|ta) )?(?:a )?(?:taxa de )?(?:ocupacao|lotacao)(?: d[aeo] agenda)?(?: (?:d[aeo] |pra |para |dessa |desta |nesta |nessa )?(?:hoje|amanha|depois de amanha|semana|mes|segunda|terca|quarta|quinta|sexta|sabado))?$|\bquem (?:esta|ta|estao|tao) (?:agendad|marcad)\w*|\b(?:agendad|marcad)[oa]s (?:d[aeo] |pra |para )?(?:hoje|amanha|depois de amanha|ontem|semana|segunda|terca|quarta|quinta|sexta|sabado)\b|\b(?:primeir|ultim)[oa] (?:paciente|atendimento|horario)\b|\bquem (?:chega|vem|entra) primeiro\b|\bquem e (?:o |a )?primeir[oa]\b|^(?:(?:quem sao )?(?:os )?)?proxim[oa]s (?:pacientes|atendimentos|horarios)(?: d[aeo] (?:hoje|amanha))?$|^(?:os |meus |nossos )?horarios (?:d[eo] |pra |para )?(?:hoje|amanha|depois de amanha|(?:na |no |essa |esta |da )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado))\b|^o que (?:tem|temos|tenho|eu tenho|ficou|ficaram)(?: (?:marcad|agendad)[oa]s?)? (?:pra |para )?(?:hoje|amanha|depois de amanha|ontem|(?:na |no |essa |esta )?(?:semana|segunda|terca|quarta|quinta|sexta|sabado|domingo)|(?:dia )?\d{1,2}\/)/.test(t) && !/\b(agendar|agende|agenda[rs]?\b (?!d[aoe]\b)|marcar|marque|marca)\b/.test(t.replace(/\b(?:(?:na|da|minha|nossa) agenda|agenda (?:de|do|da))\b/g, ""))) {
+    // "quem vem esse mês?", "quantos pacientes vieram esse mês?", "quem vem no mês passado?": o mês inteiro
+    // (antes mostrava só a agenda de hoje). Só leitura.
+    if (!data && /\bmes\b/.test(t) && !/\b(?:mes que vem|proximo mes)\b/.test(t)) return { tipo: "agenda", ...intervaloPadrao(t, hoje, 0), profissional: profAgenda };
     const ate = data?.semana ? somaDias(data.data, 6 - dow(data.data) || 6) : (data?.data ?? hoje);
     return { tipo: "agenda", data: data?.data ?? hoje, ate, profissional: profAgenda };
   }
@@ -2268,6 +2271,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     // "pix de hoje", "pagamentos no pix", "recebimentos em dinheiro de ontem", "cartão do mês": o recebido do período
     // (antes "não entendi"). Só leitura; "pix" sozinho continua sem palpite.
     || /^(?:(?:os |as )?(?:pagamentos?|recebimentos?)(?: recebidos)? (?:no |em |de |via |por |pelo )|(?:o |os )?pix(?= (?:de |d[ao] |dess[ea] |dest[ea] |nest[ea] |ness[ea] )?(?:hoje|ontem|semana|mes|dia)\b))(?:pix|dinheiro|especie|cartao(?: de (?:credito|debito))?|credito|debito)?(?: recebidos?)?(?: (?:de |d[ao] |dess[ea] |dest[ea] |nest[ea] |ness[ea] )?(?:hoje|ontem|semana|semana passada|mes|mes passado|dia))?$/.test(t)
+    // "quais pagamentos entraram hoje?", "que pagamentos caíram ontem?", "pagamentos que entraram essa semana":
+    // o recebido do período (antes "não entendi"). Só leitura.
+    || /^(?:quais |que )?(?:os |as )?(?:pagamentos?|recebimentos?|pix|entradas)(?: que)? (?:ja )?(?:entraram|entrou|cairam|caiu|chegaram|chegou|recebemos|tivemos)(?: (?:na conta|no pix|no caixa))?(?: (?:de |d[ao] |n[ao] |em |dess[ea] |dest[ea] |nest[ea] |ness[ea] |ess[ea] |est[ea] )?(?:hoje|ontem|anteontem|semana(?: passada)?|mes(?: passado)?|dia))?$/.test(t)
     || /^(?:e )?o que (?:ja )?(?:entrou|recebemos|recebi|caiu|pingou)(?: (?:na conta|no pix|no caixa))?(?: (?:hoje|ontem|anteontem|(?:n?essa|n?esta) semana|(?:n?esse|n?este) mes|no mes|na semana|mes passado|do mes|da semana))?$/.test(t)) {
     if (MES_PASSADO.test(t)) return { tipo: "fin_recebido", ...mesPassado(hoje), rotulo: "no mês passado" };
     const porMes = data ? null : mesCitado(t, hoje);
@@ -2571,6 +2577,9 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
       const ini = data.data === hoje ? somaDias(hoje, -((dow(hoje) + 6) % 7)) : data.data;
       return { tipo: "agenda", data: ini, ate: data.data === hoje ? hoje : somaDias(ini, 6 - dow(ini) || 6), profissional: acharNaLista(t, ctx.profissionais) };
     }
+    // "quantos pacientes vieram esse mês?", "quem veio no mês passado?": do dia 1 até hoje / o mês passado inteiro
+    // (antes mostrava só hoje). Só leitura.
+    if (!data && /\bmes\b/.test(t) && !/\b(?:mes que vem|proximo mes)\b/.test(t)) return { tipo: "agenda", ...periodoPassado(t, hoje, data), profissional: acharNaLista(t, ctx.profissionais) };
     const d = data?.data ?? hoje;
     return { tipo: "agenda", data: d, ate: d, profissional: acharNaLista(t, ctx.profissionais) };
   }
@@ -2623,6 +2632,11 @@ function entenderExtra(original: string, t: string, hoje: string, ctx: { servico
     const n = /\bpor (\w+) (semanas|meses|mes)\b/.exec(t);
     let semanas = 4;
     if (n?.[1] && n[2]) semanas = (numeroPalavra(n[1]) ?? 4) * (/mes/.test(n[2]) ? 4 : 1);
+    // "agenda 10 sessões pra Ana toda terça", "pacote de 8 aulas toda sexta": com um só dia da semana, cada sessão
+    // é uma semana (antes ficava sempre em 4). "2 vezes por semana" não conta como quantidade.
+    const qtd = /\b(\d{1,2}|[a-z]+) (?:sessoes|aulas|vezes|atendimentos|consultas)\b(?! (?:por|na|a|em) semana)/.exec(t);
+    const dias = t.match(/\b(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)s?\b/g) ?? [];
+    if (!n && qtd?.[1] && numeroPalavra(qtd[1]) && dias.length === 1) semanas = numeroPalavra(qtd[1]) ?? 4;
     if (base.tipo === "agendar") return { ...base, tipo: "agendar_serie", semanas: Math.min(Math.max(semanas, 2), 26) };
   }
   return null;
