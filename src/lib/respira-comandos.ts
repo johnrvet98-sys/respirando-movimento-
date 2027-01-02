@@ -850,6 +850,10 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
   const n = norm(texto).replace(/^respira /, "");
   const feriados = entenderFeriados(n, hoje);
   if (feriados) return feriados;
+  // "quem vai ser atendido amanhã?", "quem será atendida pela Juliana hoje?": a agenda (só leitura). Antes abria o
+  // cartão de MARCAR PRESENÇA para um paciente chamado "quem vai ser".
+  const seraAtendido = /^(?:e )?quem (?:(?:vai|vao) ser|sera|serao) atendid[oa]s?\b(.*)$/.exec(n);
+  if (seraAtendido) return entenderComando(`quem vem${seraAtendido[1].replace(/\bpel[ao]\b/g, "com")}`, hoje, ctx);
   // "agenda de segunda a quarta", "quem vem de segunda a sexta?", "agenda da Carla de 04/01 a 06/01", "atendimentos
   // de hoje até sexta": a agenda do intervalo inteiro (só leitura). Antes mostrava só o primeiro dia.
   const intervalo = /^(?:(?:ver|veja|mostra|mostrar|mostre|me mostra|abrir|abre|abra|quero ver) )?(?:a |os |as )?(?:agenda|atendimentos|consultas|sessoes|aulas|quem vem|quem tem|quem tenho|quem eu tenho)((?: d[aoe] [a-z]+(?: [a-z]+)?)?) (?:de|desde) (.+?) (?:a|ate) (.+?)((?: (?:com|d[aoe]|pr[ao]) [a-z]+(?: [a-z]+)?)?)$/.exec(n);
@@ -1063,7 +1067,9 @@ export function entenderComando(texto: string, hoje: string, ctx: { servicos: st
     const resto = (d ? n.replace(d.trecho, " ") : n).replace(/\s+/g, " ").trim().replace(/ (?:de|do|da|no|na|pra|para)$/, "");
     // "quem tem pilates hoje?", "quem faz fisioterapia amanhã?", "agenda de pilates da semana": também (antes a agenda
     // inteira, sem o filtro do serviço)
-    const m = /^((?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?|quem (?:tem|faz|vem (?:pr[ao]|para|pra)|vai (?:pr[ao]|para|pra|fazer))|(?:a )?agenda|tem|temos|vai ter) (?:de |do |da |no |na )?)?([a-z ]{3,30})$/.exec(resto);
+    // "lista os pilates de amanhã", "me mostra as fisioterapias de hoje", "quais as avaliações da semana?": idem, com o
+    // verbo de listar na frente (antes "não entendi" ou abria a ficha de um paciente chamado "pilates")
+    const m = /^((?:(?:me )?(?:lista|listar|liste|mostra|mostrar|mostre|ver|veja|quero ver|quais(?: sao)?) (?:as |os |a |o )?)?(?:(?:e )?(?:as |os |a |o )?(?:aulas?|sessoes?|atendimentos?|consultas?|turmas?|alunos?|alunas?|pacientes?|quem (?:tem|faz|vem (?:pr[ao]|para|pra)|vai (?:pr[ao]|para|pra|fazer))|(?:a )?agenda|tem|temos|vai ter) (?:de |do |da |no |na )?)?)([a-z ]{3,30})$/.exec(resto);
     const serv = m?.[2]?.trim().replace(/\s+(?:de|do|da|no|na)$/, "");
     // "avaliações da semana", "reavaliações de amanhã", "quem tem avaliação hoje?": agenda só com o serviço de
     // avaliação/reavaliação da clínica ("Avaliação fisioterapêutica", "Reavaliação"). Antes "não entendi".

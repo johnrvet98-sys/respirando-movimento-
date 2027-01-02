@@ -4351,3 +4351,24 @@ describe("vistoria 02/01 12h: taxa de faltas e resumo com verbo na frente", () =
     for (const f of ["Taxa de falta do mês", "Quantos por cento faltaram?", "Percentual de faltas da semana"]) expect(interpretar(f).tipo).toBe("faltas");
   });
 });
+
+describe("vistoria 02/01 13h: listar por serviço e 'quem vai ser atendido'", () => {
+  const ctx = { servicos: ["Pilates", "Fisioterapia", "Avaliação fisioterapêutica", "RPG"], profissionais: ["Juliana", "Marcos Silva"] };
+  const h = "2027-01-02";
+  it.each([
+    ["Lista os pilates de amanhã", { tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", servico: "Pilates" }],
+    ["Me mostra as fisioterapias de hoje", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-02", servico: "Fisioterapia" }],
+    ["Quais as avaliações da semana?", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-08", servico: "Avaliação fisioterapêutica" }],
+    ["Quem vai ser atendido amanhã?", { tipo: "agenda", data: "2027-01-03", ate: "2027-01-03", profissional: null }],
+    ["Quem será atendida pela Juliana hoje?", { tipo: "agenda", data: "2027-01-02", ate: "2027-01-02", profissional: "Juliana" }],
+    ["Quem vai ser atendido pelo Marcos na segunda?", { tipo: "agenda", data: "2027-01-04", profissional: "Marcos Silva" }],
+    ["Pilates de amanhã", { tipo: "agenda", data: "2027-01-03", servico: "Pilates" }],
+    ["Mostra a Ana", { tipo: "abrir", nome: "ana" }],
+  ])("entende %s", (frase, esperado) => {
+    expect(entenderComando(frase, h, ctx)).toMatchObject(esperado);
+  });
+
+  it("'quem vai ser atendido' nunca abre o cartão de marcar presença", () => {
+    for (const f of ["Quem vai ser atendido amanhã?", "Quem será atendido hoje?", "Quem vão ser atendidos na sexta?"]) expect(entenderComando(f, h, ctx).tipo).toBe("agenda");
+  });
+});

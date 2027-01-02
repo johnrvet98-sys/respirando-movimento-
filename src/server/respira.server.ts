@@ -332,9 +332,13 @@ export async function responderComando(ctx: Ctx, texto: string, acoes: AcaoRespi
         ];
         // "acupuntura amanhã" sem nenhuma: diz quantos atendimentos de outros serviços há no dia e oferece a agenda
         // completa (antes parecia que o dia estava vazio)
-        const outros = i.servico && i.data === i.ate ? (r.atendimentos ?? []).filter(noHorario).filter(noTurno).length : 0;
-        if (outros) sugestoes.unshift(i.data === hoje ? "Agenda de hoje" : i.data === somaDiasIso(hoje, 1) ? "Agenda de amanhã" : `Agenda do dia ${ddmm(i.data)}`);
-        const outrosTxt = outros ? ` Há ${outros} ${outros === 1 ? "atendimento" : "atendimentos"} de outros serviços nesse dia.` : "";
+        // "avaliações da semana" sem nenhuma: idem para o período inteiro (antes só avisava num dia só)
+        const outros = i.servico ? (r.atendimentos ?? []).filter(noHorario).filter(noTurno).length : 0;
+        const agendaCompleta = i.data === i.ate
+          ? (i.data === hoje ? "Agenda de hoje" : i.data === somaDiasIso(hoje, 1) ? "Agenda de amanhã" : `Agenda do dia ${ddmm(i.data)}`)
+          : i.data.slice(0, 4) === i.ate.slice(0, 4) ? `Agenda de ${ddmm(i.data)} a ${ddmm(i.ate)}` : null;
+        if (outros && agendaCompleta) sugestoes.unshift(agendaCompleta);
+        const outrosTxt = outros ? ` Há ${outros} ${outros === 1 ? "atendimento" : "atendimentos"} de outros serviços ${i.data === i.ate ? "nesse dia" : "nesse período"}.` : "";
         return { texto: `Nenhum atendimento${quem} ${periodo}${turnoTxt}${feriado ? ` (feriado: ${feriado})` : ""}.${outrosTxt}`, sugestoes: [...new Set(sugestoes)] };
       }
       // mês inteiro ("quantos atendimentos fizemos esse mês?"): resumo com totais em vez de centenas de linhas
